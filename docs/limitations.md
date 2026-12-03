@@ -1,14 +1,18 @@
-# Known limitations (v0.2.1)
+# Known limitations (v0.3.0)
 
-Everything here was observed and measured on the test corpus (`corpus/manifest.json`) or the synthetic demo model.
-Viewer numbers are in [viewer-comparison.md](viewer-comparison.md); backend ingestion numbers are in
-`bench/results/ingest-v0.2.1.json` (v0.2.0: `ingest-v0.2.0.json`). What v0.2.1 fixed, and what it left open, is
-in [review-v0.2.1.md](review-v0.2.1.md).
+Everything here was observed and measured on the test corpus (`corpus/manifest.json`) or the synthetic demo
+models. Viewer numbers are in [viewer-comparison.md](viewer-comparison.md) and
+`bench/results/regression-v0.3.0.json`; backend ingestion numbers are in `bench/results/ingest-v0.3.0.json`
+(earlier: `ingest-v0.2.1.json`, `ingest-v0.2.0.json`). What v0.2.1 fixed, and what it left open, is in
+[review-v0.2.1.md](review-v0.2.1.md). The design of roles and tasks is in
+[ADR-003](adr/003-roles-tasks-and-history.md).
 
 ## Scope (deliberately not in this version)
 
-- No tasks, logistics, service manuals or AI features. v0.2.0 added accounts, projects, stored IFC files and
-  extracted element data; v0.2.1 fixes reliability issues in them and adds nothing else.
+- No logistics, service manuals or AI features; they are later milestones.
+- Construction management covers tasks on elements, their status and history, and progress. There is no task
+  deletion or archiving, no scheduling (dependencies, Gantt), no notifications (email or push), no photos or
+  attachments, no time tracking, no bulk assignment and no export (CSV, BCF).
 - One model at a time in the viewer; opening a new file or saved version replaces the current one.
 - Input is IFC STEP (`.ifc`) only. `.ifczip` is detected and rejected with an "unzip it first" message;
   ifcXML and IFC5 (IFCX) are not supported.
@@ -66,8 +70,9 @@ affected.
 
 ## Backend: projects, storage and ingestion
 
-- **Roles.** Every project member is an owner. The `viewer` role exists in the schema but is not used yet; there is
-  no way to invite another user to a project. Projects are private to their creator.
+- **Roles.** Owner, manager, worker and viewer per project; see [Construction management](#construction-management).
+  There are no organisation-wide roles: every project is shared member by member. Any signed-in user can create
+  projects.
 - **Accounts.** Username and password only. No password reset, e-mail verification or single sign-on.
   Self-registration is on by default only in development (`ALLOW_SIGNUP`).
 - **What is extracted.** Every `IfcElement` (openings flagged) and every spatial element. Annotations, grids,
@@ -87,11 +92,12 @@ affected.
 - **Rate limits are not denial-of-service protection.** Login, registration and upload limits are counted in
   PostgreSQL in production, so they hold across server processes, but throttled requests still reach Django and
   the database.
-- **Ambiguous element identities are flagged, not resolved.** An element whose GlobalId was duplicated in a file
-  or whose IFC class changed carries `needs_review` until a person reviews it; there is no review screen yet.
+- **Ambiguous element identities are flagged, not resolved automatically.** An element whose GlobalId was
+  duplicated in a file or whose IFC class changed carries `needs_review` until a manager confirms it in the
+  element panel (with a note, kept in the audit trail). Nothing is merged or transferred automatically.
 - **No geometry is cached.** Reopening a saved model downloads the original IFC and converts it in the browser
-  again (about 9 s for the 73 MB file); Fragments caching is planned.
-- **Extraction memory grows with file size**: about 11 × the file + 150 MB (measured: 12.1 s and 0.8 GB peak for
+  again (about 9 s for the 73 MB file).
+- **Extraction memory grows with file size**: about 11 × the file + 150 MB (measured: 11.3 s and 0.8 GB peak for
   the 73 MB file, 11,298 elements). A job above `INGEST_MEMORY_LIMIT_MB` (3 GB) is stopped and fails with
   `memory_limit`; it is not retried automatically. Rows are built in memory before the transaction; streaming
   inserts are future work.
@@ -104,11 +110,58 @@ affected.
 - **Re-extraction.** Changing the extractor does not update stored versions; there is no command to re-extract a
   version yet. Retry applies only to failed versions; to re-extract a ready one, upload the file to a new model.
 - **Deleting** a project deletes its rows; the stored files stay until `manage.py gc_files` is run.
-- **No packaged deployment.** The backend README documents a venv + PostgreSQL setup with example nginx and
-  systemd settings ([backend/README.md](../backend/README.md#production-notes)); those examples are not tested
-  configuration. Docker Compose is planned.
+- **Deployment.** The tested deployment is Docker Compose ([deploy/README.md](../deploy/README.md)). The nginx
+  and systemd examples in [backend/README.md](../backend/README.md#production-notes) for a setup without Docker
+  are not tested configuration.
 - **Development database on the build VM** lives on the container's local disk and is lost if the container is
   reset; uploaded files are on persistent storage. Use `pg_dump` for anything worth keeping.
+
+## Construction management
+
+- **Other users' changes appear after up to 30 seconds.** Open project pages poll every 30 s while the tab is
+  visible, and after every change the user makes; **Refresh** updates at once. There are no WebSockets.
+- **Tasks cannot be deleted.** A wrong task can be reassigned, edited or completed; it stays in the lists and
+  counts, with its history. Deleting a project deletes its tasks.
+- **One assignee per task, and only workers.** Owners and managers cannot be assignees. Several people working
+  on one element need one task each.
+- **Members are added by exact username.** There are no invitations by email and no user search. Answering
+  "user not found" tells an owner whether a username exists; the endpoint is throttled. Members can leave a
+  project through the API (`DELETE /api/projects/{id}/members/{own id}/`), but the interface has no button for
+  it.
+- **Task colours are shown on the model's current version only.** An older version shows its elements without
+  colours and says so; the 3D model tab always opens the current version. Removed elements cannot be drawn
+  (they are not in the current geometry); their tasks are listed with a warning.
+- **Elements needing review** (duplicated GlobalId or changed IFC class) get no colour and no new tasks until a
+  manager confirms the identity with a written note. Confirmation is refused while the current file still
+  duplicates the GlobalId: the file must be fixed and uploaded again.
+- **Completion counts tasks, not work.** Every task counts the same, whatever its size or priority. The
+  *verified* completion leaves out tasks whose element was removed or needs review.
+- **The storey filter** matches the storey name exactly (the field suggests the names in the project).
+- **Deadlines are dates** without a time or time zone; a task is overdue from the day after its deadline, by the
+  server's date (UTC).
+- **Workers see their own tasks only**, including only the history since a task was assigned to them; they
+  cannot list the project's members. Managers see all members and all history.
+- **Colours are not the only signal.** Status is always written next to the colour (badges, legend counts), but
+  the colours themselves were not tested for colour-vision deficiencies.
+- Task colours are pixel-tested with That Open only. The benchmark-only ifc-lite engine implements them, but
+  without pixel tests.
+
+## Deployment (Docker Compose)
+
+See [deploy/README.md](../deploy/README.md#limitations). In short:
+- **One host.** No high availability, no scaling across machines, no scheduled or off-host backups (run
+  `backup.sh` from cron and copy the result elsewhere). Backups are not encrypted.
+- **Self-signed certificate** for `localhost` by default; a real host name needs a real certificate.
+- **Per-client limits behind Docker's port publishing.** nginx's request and connection limits use the address
+  it sees. Connections through Docker's userland proxy can all appear as the Docker gateway address, so local
+  clients may share one limit.
+- **Base images are pinned by tag, not by digest:** rebuilds pick up security updates but are not
+  byte-identical. Python packages are pinned with hashes, npm packages by the lockfile.
+- **PostgreSQL major upgrades** need a dump and restore; not automated.
+- **Tested on GitHub Actions' Ubuntu runners only**, not on Docker Desktop (macOS, Windows) or rootless Docker.
+- **The worker's health check notices a stuck worker only after about 30 minutes**, the per-file time limit.
+- The memory limits add up to about 7 GB (worker 4 GB, API 2 GB, database 1 GB); hosts with less memory need
+  lower limits, and therefore a lower maximum IFC file size.
 
 ## Benchmark-only engine (ifc-lite)
 
@@ -119,5 +172,6 @@ so it is not suitable for large models, and it is not optimised further.
 
 - Headless Chromium on the development VM renders WebGL in software (SwiftShader). Load times are pessimistic, and
   frame rate is not measured. Check orbit smoothness on large models in a desktop browser.
-- Interaction tests use the synthetic demo model, so CI needs no private data. The corpus benchmark and the corpus
+- Interaction tests use the synthetic demo models, so CI needs no private data. The Compose deployment is
+  tested only in CI, because the development VM cannot run Docker. The corpus benchmark and the corpus
   ingestion tests (`pytest -m corpus`) run only where the corpus files are present.

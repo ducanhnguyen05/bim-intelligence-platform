@@ -1,72 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { byName } from "./helpers";
-import { addMember, call, open3D, person, project, signIn, taskColors } from "./team";
+import { call, open3D, signIn, taskColors } from "./team";
 
-// Documentation screenshots (docs/screenshots). Run on demand: SCREENSHOTS=1 npx playwright test screenshots
+// Documentation screenshots (docs/screenshots), all from the synthetic demo data (`manage.py seed_demo`):
+// the Riverside Clinic project, the demo.* accounts and the seeded tasks, whose deadlines are relative to the day
+// of seeding. Run on demand: SCREENSHOTS=1 npx playwright test screenshots
 test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to refresh the documentation screenshots");
 
 const OUT = fileURLToPath(new URL("../../../../docs/screenshots/", import.meta.url));
-
-test("workspace screenshots", async ({ browser }) => {
-  test.setTimeout(300_000);
-  const owner = await person(browser, "olivia");
-  const maria = await person(browser, "maria");
-  const wendy = await person(browser, "wendy");
-  const walt = await person(browser, "walt");
-  const { projectId, versionId } = await project(owner, "Riverside block A");
-  await addMember(owner, projectId, maria, "manager");
-  await addMember(owner, projectId, wendy, "worker");
-  await addMember(owner, projectId, walt, "worker");
-  const task = async (name: string, title: string, who: typeof wendy, extra: Record<string, unknown> = {}) =>
-    call<{ id: string }>(maria.page, "POST", `/api/projects/${projectId}/tasks/`, {
-      version_id: versionId, global_id: byName(name).globalId, title, assignee_id: who.id, ...extra,
-    });
-  const status = (who: typeof wendy, id: string, rv: number, s: string, comment = "") =>
-    call(who.page, "POST", `/api/tasks/${id}/status/`, { row_version: rv, status: s, comment });
-  const south = await task("Wall South", "Plaster and paint south wall", wendy, { deadline: "2030-06-30", priority: "high", instructions: "Two coats, white." });
-  await status(wendy, south.id, 1, "in_progress");
-  await task("Wall East", "Install window frames", wendy, { deadline: "2026-11-30" });
-  const column = await task("Column C1", "Fire protection coating", walt);
-  await status(walt, column.id, 1, "blocked", "Coating not delivered yet");
-  const slab = await task("Ground Slab", "Pour screed", walt);
-  await status(walt, slab.id, 1, "completed");
-
-  const m = maria.page;
-  await m.setViewportSize({ width: 1440, height: 900 });
-  await open3D(m, projectId);
-  await expect.poll(async () => Object.keys(await taskColors(m)).length).toBe(4);
-  await m.evaluate((g) => window.__bim1.selectElement(g), byName("Wall South").globalId);
-  await expect(m.getByTestId("element-tasks").locator(".task-item")).toHaveCount(1);
-  await m.waitForTimeout(500);
-  await m.screenshot({ path: `${OUT}manager-3d-progress.png` });
-
-  await m.goto(`/#/projects/${projectId}/tasks`);
-  await m.locator("tr[data-task-id]", { hasText: "Fire protection" }).getByRole("button", { name: "Fire protection coating" }).click();
-  await expect(m.getByTestId("task-history")).toContainText("Coating not delivered");
-  await m.screenshot({ path: `${OUT}manager-tasks.png` });
-
-  const w = wendy.page;
-  await w.setViewportSize({ width: 1440, height: 900 });
-  await open3D(w, projectId);
-  await expect.poll(async () => Object.keys(await taskColors(w)).length).toBe(2);
-  await w.waitForTimeout(500);
-  await w.screenshot({ path: `${OUT}worker-3d-my-tasks.png` });
-
-  await w.setViewportSize({ width: 390, height: 844 });
-  await w.goto(`/#/projects/${projectId}/tasks`);
-  await expect(w.getByTestId("my-tasks").locator(".task-card")).toHaveCount(2);
-  await w.screenshot({ path: `${OUT}worker-my-tasks-mobile.png` });
-
-  const o = owner.page;
-  await o.setViewportSize({ width: 1280, height: 800 });
-  await o.goto(`/#/projects/${projectId}/members`);
-  await expect(o.getByTestId("member-table").locator("tbody tr")).toHaveCount(4);
-  await o.screenshot({ path: `${OUT}owner-members.png` });
-
-  for (const p of [owner, maria, wendy, walt]) await p.context.close();
-});
+const DESKTOP = { width: 1440, height: 900 };
 
 /** Runs `manage.py seed_demo` against the e2e backend's database and returns username → password. */
 function seedDemo(): Record<string, string> {
@@ -85,42 +28,110 @@ function seedDemo(): Record<string, string> {
   return Object.fromEntries([...out.matchAll(/^ {2}(?:owner|manager|worker)\s+(\S+)\s+(\S+)/gm)].map((m) => [m[1], m[2]]));
 }
 
-test("demo data screenshots", async ({ browser }) => {
+/** GlobalIds of the open model's elements by name. */
+async function elementIds(page: Page): Promise<(name: string) => string> {
+  const versionId = (await page.evaluate(() => window.__bim1.source().versionId))!;
+  const { results } = await call<{ results: { global_id: string; name: string }[] }>(page, "GET", `/api/versions/${versionId}/elements/?page_size=1000`);
+  return (name) => results.find((e) => e.name === name)!.global_id;
+}
+
+/** The roof hidden with the viewer's Hide tool, as a user would do to look inside. */
+async function hideRoof(page: Page, gid: (name: string) => string) {
+  await page.evaluate((g) => window.__bim1.engine!.hide([g]), gid("Roof slab"));
+}
+
+const settle = (page: Page) => page.waitForTimeout(600);
+
+test("portfolio screenshots from the demo data", async ({ browser }) => {
   test.setTimeout(300_000);
   const pw = seedDemo();
+
+  // --- Manager ---------------------------------------------------------------------------------------------
   const manager = await signIn(browser, "demo.manager", pw["demo.manager"]);
   const m = manager.page;
-  await m.setViewportSize({ width: 1440, height: 900 });
-  await m.goto("/#/projects");
-  await m.getByRole("link", { name: "Riverside Clinic (demo)" }).first().click();
-  const projectId = m.url().match(/projects\/([0-9a-f-]+)/)![1];
+  await m.setViewportSize(DESKTOP);
+  const projects = await call<{ id: string; name: string }[]>(m, "GET", "/api/projects/");
+  const projectId = projects.find((p) => p.name === "Riverside Clinic (demo)")!.id;
+
+  // The model is opened first, so the top bar shows the saved model (not the guest "processed locally" badge).
   await open3D(m, projectId);
   await expect.poll(async () => Object.keys(await taskColors(m)).length).toBe(14);
+  const gid = await elementIds(m);
+  await m.goto(`/#/projects/${projectId}/overview`);
+  await expect(m.getByTestId("summary-total")).toContainText("15");
+  await settle(m);
+  await m.screenshot({ path: `${OUT}01-manager-overview.png` });
+
+  await m.getByRole("link", { name: "3D model" }).first().click();
+  await expect.poll(async () => Object.keys(await taskColors(m)).length).toBe(14);
+  await hideRoof(m, gid);
   // The distribution board has two tasks (one completed, one in progress): the panel lists both.
-  const versionId = (await m.evaluate(() => window.__bim1.source().versionId))!;
-  const elements = await call<{ results: { global_id: string; name: string }[] }>(m, "GET", `/api/versions/${versionId}/elements/?page_size=1000`);
-  const gidOf = (name: string) => elements.results.find((e) => e.name === name)!.global_id;
-  // Roof off, as a manager would look inside: the first floor's installations show their task colours.
-  await m.evaluate((g) => window.__bim1.engine!.hide([g]), gidOf("Roof slab"));
-  await m.evaluate((g) => window.__bim1.selectElement(g), gidOf("Main distribution board"));
+  await m.evaluate((g) => window.__bim1.selectElement(g), gid("Main distribution board"));
   await expect(m.getByTestId("element-tasks").locator(".task-item")).toHaveCount(2);
-  await m.waitForTimeout(500);
-  await m.screenshot({ path: `${OUT}demo-manager-3d.png` });
+  await settle(m);
+  await m.screenshot({ path: `${OUT}02-manager-3d-progress.png` });
 
   await m.goto(`/#/projects/${projectId}/tasks`);
   await m.locator("tr[data-task-id]", { hasText: "socket outlet 1-01" }).getByRole("button").first().click();
   await expect(m.getByTestId("task-history")).toContainText("drywall");
-  await m.screenshot({ path: `${OUT}demo-manager-tasks.png` });
+  await settle(m);
+  await m.screenshot({ path: `${OUT}03-manager-tasks.png` });
 
-  const worker = await signIn(browser, "demo.electrician", pw["demo.electrician"]);
+  // A new task on an element selected in 3D (filled in, not submitted, so the other screenshots stay as seeded).
+  await m.getByRole("link", { name: "3D model" }).first().click();
+  await expect.poll(async () => Object.keys(await taskColors(m)).length).toBe(14);
+  await m.evaluate((g) => window.__bim1.selectElement(g), gid("Ceiling light 1-01"));
+  const section = m.getByTestId("element-tasks");
+  await expect(section).toContainText("No tasks on this element.");
+  await section.getByText("New task on this element").click();
+  const form = m.getByTestId("new-task-form");
+  const deadline = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  await form.getByLabel("Title").fill("Mount ceiling light 1-01");
+  await form.getByLabel("Instructions").fill("Same fixture as on the ground floor. Check the ceiling grid before drilling.");
+  await form.getByLabel("Assign to worker").selectOption({ label: "demo.electrician" });
+  await form.getByLabel("Deadline").fill(deadline);
+  await form.getByLabel("Priority").selectOption("normal");
+  await form.getByLabel("Deadline").blur();
+  // The side panel scrolled to the selected element's heading, with the form below it.
+  await m.evaluate(() => {
+    document.querySelector('section[aria-labelledby="props-title"]')!.scrollIntoView({ block: "start" });
+    window.scrollTo(0, 0);
+  });
+  await expect(form.getByRole("button", { name: "Create task" })).toBeInViewport();
+  await settle(m);
+  await m.screenshot({ path: `${OUT}04-manager-new-task.png` });
+
+  // --- Worker ----------------------------------------------------------------------------------------------
+  // demo.installer: the default view of the whole building (nothing hidden); the facade windows carry tasks.
+  const worker = await signIn(browser, "demo.installer", pw["demo.installer"]);
   const w = worker.page;
-  await w.setViewportSize({ width: 1440, height: 900 });
+  await w.setViewportSize(DESKTOP);
   await open3D(w, projectId);
-  await expect.poll(async () => Object.keys(await taskColors(w)).length).toBeGreaterThan(3);
+  await expect.poll(async () => Object.keys(await taskColors(w)).length).toBe(6);
+  await settle(w);
+  await w.screenshot({ path: `${OUT}05-worker-3d-highlighted.png` });
+
   await w.getByRole("button", { name: "Isolate my tasks" }).click();
   await w.evaluate(() => window.__bim1.engine!.fit(Object.keys(window.__bim1.taskColors())));
-  await w.waitForTimeout(800);
-  await w.screenshot({ path: `${OUT}demo-worker-3d-isolated.png` });
+  await settle(w);
+  await w.screenshot({ path: `${OUT}06-worker-3d-isolated.png` });
 
-  for (const p of [manager, worker]) await p.context.close();
+  await w.getByRole("button", { name: "Show whole building" }).click();
+  await w.setViewportSize({ width: 390, height: 844 });
+  await w.goto(`/#/projects/${projectId}/tasks`);
+  await expect(w.getByTestId("my-tasks").locator(".task-card").first()).toBeVisible();
+  await settle(w);
+  await w.screenshot({ path: `${OUT}07-worker-mobile-tasks.png` });
+
+  // --- Owner -----------------------------------------------------------------------------------------------
+  const owner = await signIn(browser, "demo.owner", pw["demo.owner"]);
+  const o = owner.page;
+  await o.setViewportSize(DESKTOP);
+  await open3D(o, projectId);
+  await o.goto(`/#/projects/${projectId}/members`);
+  await expect(o.getByTestId("member-table").locator("tbody tr")).toHaveCount(4);
+  await settle(o);
+  await o.screenshot({ path: `${OUT}08-owner-members.png` });
+
+  for (const p of [manager, worker, owner]) await p.context.close();
 });

@@ -1,7 +1,7 @@
 {
   "name": "@bim-intelligence-platform/viewer",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "copy-runtime": "node scripts/copy-runtime.mjs",

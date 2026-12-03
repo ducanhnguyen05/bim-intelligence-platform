@@ -2,7 +2,7 @@
 
 For each file: upload -> worker (child process) -> stored rows, compared field by field with the IfcOpenShell
 reference samples in tools/reference/out (generate them with tools/reference/extract_reference.py).
-Writes bench/results/ingest-v0.2.1.json (v0.2.0 results: ingest-v0.2.0.json).
+Writes bench/results/ingest-v0.3.0.json (earlier releases: ingest-v0.2.0.json, ingest-v0.2.1.json).
 """
 
 import json
@@ -23,7 +23,7 @@ from .conftest import REPO
 
 CORPUS = REPO / "corpus/files"
 REFERENCE = REPO / "tools/reference/out"
-RESULTS = REPO / "bench/results/ingest-v0.2.1.json"
+RESULTS = REPO / "bench/results/ingest-v0.3.0.json"
 FILES = sorted(p.stem for p in CORPUS.glob("*.ifc")) if CORPUS.exists() else []
 UNREADABLE = {"kit_road_ifc4x3rc2"}  # IFC4X3_RC2: a pre-release schema IfcOpenShell cannot read
 
@@ -121,7 +121,7 @@ def test_write_results():
         json.dumps(
             {
                 "date": date.today().isoformat(),
-                "what": "v0.2.1 corpus ingestion: upload -> worker child process (default limits) -> PostgreSQL, "
+                "what": "v0.3.0 corpus ingestion: upload -> worker child process (default limits) -> PostgreSQL, "
                 "stored rows compared with the IfcOpenShell reference samples (50 per file)",
                 "environment": f"Linux VM, Python {platform.python_version()}, PostgreSQL 14, single worker",
                 "results": [results[k] for k in sorted(results)],
