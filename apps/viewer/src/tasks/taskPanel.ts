@@ -9,6 +9,7 @@ import { STATUS_COLOR, STATUS_LABEL, STATUSES } from "./colors";
 import { hasTasks, isManager, legendCounts, overlayColors, overlayScope } from "./model";
 import { deadlineText, elementWarningLine, newTaskForm, PRIORITY_LABEL, statusBadge, statusControls } from "./taskViews";
 import type { Workspace } from "./workspace";
+import { readinessBadge } from "../logistics/views";
 
 export type ViewMode = "tasks" | "off";
 
@@ -289,6 +290,8 @@ export class TaskLayer {
         li.dataset.taskId = t.id;
         const top = el("div", undefined, "task-top");
         top.append(statusBadge(t.status), el("strong", t.title));
+        // Material readiness as text only: the 3D colours stay the task status colours.
+        if (t.readiness) top.append(readinessBadge(t.readiness));
         const meta = el("div", `${t.assignee ? t.assignee.username : "Unassigned"} · ${deadlineText(t)} · ${PRIORITY_LABEL[t.priority]} priority`, "muted small");
         li.append(top, meta);
         const warn = elementWarningLine(t);

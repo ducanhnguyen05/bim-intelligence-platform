@@ -6,22 +6,24 @@ import { api, ApiError, USABLE, type IfcModelDto, type Me, type Project, type Ve
 import { STATUS_LABEL, STATUSES } from "../tasks/colors";
 import { formatDate, isManager } from "../tasks/model";
 import { summaryCards } from "../tasks/taskViews";
+import { logistics } from "../api/logistics";
 import { roleLabel, workspaceTabs, type Tab } from "./workspacePages";
 
 export type Route =
   | { kind: "viewer" }
   | { kind: "login" }
   | { kind: "projects" }
-  | { kind: "project"; id: string; tab: Tab; taskId?: string }
+  | { kind: "project"; id: string; tab: Tab; taskId?: string; path?: string[] }
   | { kind: "version"; id: string };
 
-const TABS: Tab[] = ["overview", "model", "tasks", "members"];
+const TABS: Tab[] = ["overview", "model", "tasks", "logistics", "members"];
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "login") return { kind: "login" };
   if (parts[0] === "projects" && parts[1]) {
     const tab = TABS.includes(parts[2] as Tab) ? (parts[2] as Tab) : "overview";
+    if (tab === "logistics") return { kind: "project", id: parts[1], tab, path: parts.slice(3) };
     return tab === "tasks" && parts[3] ? { kind: "project", id: parts[1], tab, taskId: parts[3] } : { kind: "project", id: parts[1], tab };
   }
   if (parts[0] === "projects") return { kind: "projects" };
@@ -346,9 +348,22 @@ export function projectHeader(project: Project, ctx: PageContext, active: Tab): 
   return h;
 }
 
+/** Overview for Logistics members: what waits for them, with a link to the Logistics workspace. */
+async function logisticsOverview(project: Project): Promise<HTMLElement> {
+  const s = await logistics.summary(project.id);
+  const wrap = el("section", undefined, "summary");
+  wrap.dataset.testid = "logistics-overview";
+  wrap.append(
+    el("p", `${s.pending_reviews} requirement(s) awaiting your review · ${s.shortages} material(s) short of approved demand · ${s.overdue_lines} overdue delivery line(s) · ${s.tasks.by_state.ready} task(s) materially ready`),
+    link("Open the Logistics workspace", `#/projects/${project.id}/logistics`),
+  );
+  return wrap;
+}
+
 /** Overview: project progress (owners, managers) or the worker's own tasks. */
 async function overviewSummary(project: Project): Promise<HTMLElement | null> {
   if (isManager(project.role)) return summaryCards(await api.summary(project.id));
+  if (project.role === "logistics") return logisticsOverview(project);
   if (project.role !== "worker") return null;
   const s = await api.mySummary(project.id);
   const wrap = el("section", undefined, "summary");

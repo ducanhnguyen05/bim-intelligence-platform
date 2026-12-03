@@ -1,5 +1,6 @@
 /** Task UI pieces shared by the 3D panel and the workspace pages. textContent only. */
-import { api, ApiError, type Member, type Priority, type ProjectSummary, type Task, type TaskDetail, type TaskEventDto } from "../api/client";
+import { api, ApiError, type Member, type Priority, type ProjectSummary, type ReadinessCounts, type Task, type TaskDetail, type TaskEventDto } from "../api/client";
+import { READINESS_LABEL, READINESS_STATES } from "../logistics/views";
 import { busy, button, el, labelled, message, select } from "../ui/dom";
 import { STATUS_COLOR, STATUS_LABEL, STATUSES, type TaskStatus } from "./colors";
 import { actionLabel, commentRequired, elementWarning, formatDate, formatPct, TRANSITIONS } from "./model";
@@ -152,7 +153,48 @@ function describeEvent(e: TaskEventDto): string {
     const [, to] = e.changes.assignee ?? [null, null];
     return to ? `assigned the task to ${(to as { username: string }).username}` : "unassigned the task";
   }
+  if (e.kind === "materials") return describeMaterials(e.changes as unknown as MaterialChange);
   return `edited ${Object.entries(e.changes).map(([f, c]) => describeChange(f, c)).join("; ")}`;
+}
+
+interface MaterialChange {
+  material?: { code?: string; name?: string };
+  action?: string;
+  quantity?: [string | null, string];
+  status?: [string | null, string];
+  note?: [string, string];
+  released?: string;
+}
+
+const REQUIREMENT_STATUS: Record<string, string> = {
+  pending_review: "awaiting review",
+  approved: "approved",
+  changes_requested: "changes requested",
+  cancelled: "cancelled",
+};
+
+/** A requirement change: quantities, review decisions and statuses only (no stock, suppliers or prices). */
+function describeMaterials(c: MaterialChange): string {
+  const what = c.material?.code ?? "a material";
+  const q = c.quantity;
+  switch (c.action) {
+    case "added":
+      return `requested ${q?.[1] ?? ""} × ${what}`;
+    case "approve":
+      return `approved the requirement for ${what}`;
+    case "request_changes":
+      return `requested changes to the requirement for ${what}`;
+    case "cancelled":
+      return `cancelled the requirement for ${what}${c.released ? ` (reservation of ${c.released} released)` : ""}`;
+    default: {
+      const parts: string[] = [];
+      if (q) parts.push(`quantity ${q[0]} → ${q[1]}`);
+      if (c.note) parts.push("note");
+      if (c.status) parts.push(`now ${REQUIREMENT_STATUS[c.status[1]] ?? c.status[1]}`);
+      if (c.released) parts.push(`${c.released} released`);
+      return `changed the requirement for ${what}${parts.length ? `: ${parts.join(", ")}` : ""}`;
+    }
+  }
 }
 
 export function historyList(t: TaskDetail): HTMLElement {
@@ -195,6 +237,7 @@ export function summaryCards(s: ProjectSummary): HTMLElement {
     card("Unassigned", String(s.unassigned), s.unassigned ? "alert" : ""),
   );
   wrap.append(cards);
+  if (s.readiness) wrap.append(readinessCards(s.readiness));
   const unverified = s.unverified_completed + s.unverified_open;
   if (unverified || s.needs_attention.removed_elements || s.needs_attention.needs_review) {
     const p = el("p", undefined, "task-warning");
@@ -206,6 +249,24 @@ export function summaryCards(s: ProjectSummary): HTMLElement {
     wrap.append(p);
   }
   return wrap;
+}
+
+/** Open tasks by material readiness, next to the status cards (and styled apart from them). */
+export function readinessCards(r: ReadinessCounts): HTMLElement {
+  const wrap = el("div", undefined, "summary-cards readiness-cards");
+  wrap.dataset.testid = "readiness-summary";
+  const card = (label: string, value: number, cls: string, state: string) => {
+    const c = el("div", undefined, `summary-card readiness ${cls}`);
+    c.dataset.state = state;
+    c.append(el("div", String(value), "value"), el("div", label, "label"));
+    return c;
+  };
+  for (const st of READINESS_STATES) wrap.append(card(READINESS_LABEL[st], r.by_state[st], st, st));
+  wrap.append(card("Materials at risk", r.at_risk, r.at_risk ? "alert" : "", "at_risk"));
+  const caption = el("p", "Material readiness of open tasks. Only reserved or issued material counts as ready.", "muted small");
+  const box = el("div");
+  box.append(caption, wrap);
+  return box;
 }
 
 export function deadlineText(t: Task): string {

@@ -24,7 +24,7 @@ export interface Me {
   signup_enabled: boolean;
 }
 
-export type Role = "owner" | "manager" | "worker" | "viewer";
+export type Role = "owner" | "manager" | "logistics" | "worker" | "viewer";
 
 export interface Project {
   id: string;
@@ -151,12 +151,32 @@ export interface Task {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  /** A manager marked the task as needing no materials. */
+  materials_not_required: boolean;
+  /** Material readiness (v0.4.0), independent of the task status. */
+  readiness: Readiness | null;
+}
+
+export type ReadinessState = "not_defined" | "not_required" | "awaiting_review" | "not_ready" | "partial" | "ready";
+
+export interface Readiness {
+  state: ReadinessState;
+  /** Requirements still short of their quantity. */
+  missing_count: number;
+  at_risk: boolean;
+  /** The element's identity is unresolved: materials may be allocated, the location is not verified. */
+  element_issue: "removed" | "needs_review" | null;
+}
+
+export interface ReadinessCounts {
+  by_state: Record<ReadinessState, number>;
+  at_risk: number;
 }
 
 export interface TaskEventDto {
   id: number;
   at: string;
-  kind: "created" | "status" | "assignment" | "edit";
+  kind: "created" | "status" | "assignment" | "edit" | "materials";
   actor: string;
   changes: Record<string, [unknown, unknown]>;
   comment: string;
@@ -190,6 +210,8 @@ export interface ProjectSummary {
   blocked: number;
   unassigned: number;
   needs_attention: { removed_elements: number; needs_review: number };
+  /** Open tasks by material readiness. */
+  readiness?: ReadinessCounts;
 }
 
 export interface MySummary {
@@ -197,6 +219,7 @@ export interface MySummary {
   by_status: StatusCounts;
   overdue: number;
   next_deadlines: { id: string; title: string; deadline: string; status: TaskStatus }[];
+  readiness?: ReadinessCounts;
 }
 
 export interface OverlayElement {
@@ -225,13 +248,15 @@ export interface NewTask {
   priority?: Priority;
 }
 
-export type TaskEdit = Partial<Pick<NewTask, "title" | "instructions" | "deadline" | "priority" | "assignee_id">>;
+export type TaskEdit = Partial<Pick<NewTask, "title" | "instructions" | "deadline" | "priority" | "assignee_id">> & {
+  materials_not_required?: boolean;
+};
 
 export type TaskFilters = Partial<
-  Record<"status" | "assignee" | "priority" | "model" | "storey" | "overdue" | "global_id" | "page", string>
+  Record<"status" | "assignee" | "priority" | "model" | "storey" | "overdue" | "global_id" | "readiness" | "at_risk" | "page", string>
 >;
 
-const query = (params: Record<string, string | undefined>) => {
+export const query = (params: Record<string, string | undefined>) => {
   const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1]));
   return q.toString() ? `?${q}` : "";
 };
@@ -250,18 +275,19 @@ async function csrfToken(): Promise<string> {
 }
 
 /** A file sent as the raw request body (the backend accepts no multipart or form requests). */
-class RawFile {
+export class RawFile {
   constructor(
     readonly bytes: Uint8Array,
     readonly name: string,
+    readonly type = "application/octet-stream",
   ) {}
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   let payload: BodyInit | undefined;
   if (body instanceof RawFile) {
-    headers["Content-Type"] = "application/octet-stream";
+    headers["Content-Type"] = body.type;
     headers["X-File-Name"] = encodeURIComponent(body.name);
     payload = body.bytes as BlobPart as BodyInit;
   } else if (body !== undefined) {
@@ -274,7 +300,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data: unknown = (r.headers.get("Content-Type") ?? "").includes("json") ? await r.json() : null;
   if (!r.ok) {
     const d = (data ?? {}) as { detail?: unknown; code?: string };
-    const message = typeof d.detail === "string" ? d.detail : `Request failed (HTTP ${r.status}).`;
+    // Field errors ({field: message}) name the field; anything else gets a generic message.
+    const field = Object.entries(d).find(([k, v]) => k !== "code" && (typeof v === "string" || (Array.isArray(v) && typeof v[0] === "string")));
+    const message =
+      typeof d.detail === "string" ? d.detail : field ? `${field[0]}: ${String(field[1])}` : `Request failed (HTTP ${r.status}).`;
     throw new ApiError(r.status, d.code, message);
   }
   return data as T;

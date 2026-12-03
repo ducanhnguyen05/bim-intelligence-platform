@@ -7,6 +7,7 @@ import { TaskLayer } from "./tasks/taskPanel";
 import { Workspace } from "./tasks/workspace";
 import { el, link } from "./ui/dom";
 import { renderMembers, renderTasks, roleLabel, workspaceTabs, type WorkspaceContext } from "./ui/workspacePages";
+import { renderLogistics } from "./logistics/pages";
 import { markTreeSelection, renderElementInfo, renderTree } from "./ui/propertyPanel";
 import { storedSection } from "./ui/storedPanel";
 import { descendantElements, indexSpatial } from "./ui/tree-model";
@@ -472,7 +473,11 @@ function renderWorkspaceNav() {
 
 /** "Show in 3D": the 3D tab opens the task's model (current version) and frames the element. */
 async function focusTask(task: Task) {
-  pendingFocus = { modelId: task.model.id, globalId: task.element.global_id };
+  await focusElement(task.model.id, task.element.global_id);
+}
+
+async function focusElement(modelId: string, globalId: string) {
+  pendingFocus = { modelId, globalId };
   const hash = `#/projects/${ws.project?.id}/model`;
   if (location.hash === hash) await route();
   else location.hash = hash;
@@ -515,6 +520,7 @@ const workspaceCtx: WorkspaceContext = {
   ws,
   navigate: (hash) => (location.hash = hash),
   focusTask: (t) => focusTask(t),
+  focusElement: (m, g) => focusElement(m, g),
 };
 
 async function route() {
@@ -552,6 +558,8 @@ async function route() {
   if (r.tab === "model") return showProjectModel(project.id);
   if (r.tab === "tasks") {
     pageCleanup = await renderTasks(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "tasks"), r.taskId ?? null);
+  } else if (r.tab === "logistics") {
+    pageCleanup = await renderLogistics(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "logistics"), r.path ?? []);
   } else if (r.tab === "members") {
     pageCleanup = await renderMembers(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "members"));
   } else pageCleanup = await renderProject(overlayBody, pageCtx, project.id);

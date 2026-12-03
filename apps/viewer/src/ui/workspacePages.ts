@@ -2,7 +2,7 @@
  * Project workspace pages: navigation, Tasks (management for owners and managers, "My tasks" for workers) and
  * Members. Rendered in the page overlay above the viewer, so the 3D model stays loaded while they are open.
  */
-import { api, type IfcModelDto, type Member, type Priority, type Project, type Role, type Task, type TaskDetail, type TaskFilters } from "../api/client";
+import { api, type IfcModelDto, type Member, type Priority, type Project, type ReadinessCounts, type Role, type Task, type TaskDetail, type TaskFilters } from "../api/client";
 import { STATUS_LABEL, STATUSES, type TaskStatus } from "../tasks/colors";
 import { isManager } from "../tasks/model";
 import {
@@ -16,6 +16,8 @@ import {
   summaryCards,
 } from "../tasks/taskViews";
 import type { Workspace } from "../tasks/workspace";
+import { managerMaterials, workerMaterials } from "../logistics/taskMaterials";
+import { READINESS_LABEL, READINESS_STATES, readinessBadge } from "../logistics/views";
 import { busy, button, el, errorLine, labelled, link, message, select } from "./dom";
 
 export interface WorkspaceContext {
@@ -23,11 +25,16 @@ export interface WorkspaceContext {
   navigate(hash: string): void;
   /** Opens the task's model (its current version) in the 3D view and selects and frames the element. */
   focusTask(task: Task): Promise<void>;
+  /** The same for an element of a model (the Logistics workspace knows tasks only by their element). */
+  focusElement(modelId: string, globalId: string): Promise<void>;
 }
 
-export type Tab = "overview" | "model" | "tasks" | "members";
+export type Tab = "overview" | "model" | "tasks" | "logistics" | "members";
 
-const ROLE_LABEL: Record<Role, string> = { owner: "Owner", manager: "Manager", worker: "Worker", viewer: "Viewer" };
+const ROLE_LABEL: Record<Role, string> = { owner: "Owner", manager: "Manager", logistics: "Logistics", worker: "Worker", viewer: "Viewer" };
+
+/** Owners and Logistics members work in the Logistics workspace. */
+export const hasLogistics = (role: Role | null | undefined) => role === "owner" || role === "logistics";
 
 export function roleLabel(role: Role | null): string {
   return role ? ROLE_LABEL[role] : "";
@@ -48,6 +55,7 @@ export function workspaceTabs(project: Project, active: Tab | null): HTMLElement
   tab("model", "3D model", `${base}/model`);
   if (isManager(project.role)) tab("tasks", "Tasks", `${base}/tasks`);
   else if (project.role === "worker") tab("tasks", "My tasks", `${base}/tasks`);
+  if (hasLogistics(project.role)) tab("logistics", "Logistics", `${base}/logistics`);
   if (isManager(project.role)) tab("members", "Members", `${base}/members`);
   return nav;
 }
@@ -118,9 +126,19 @@ async function renderManagement(
   overdue.type = "checkbox";
   const overdueLabel = labelled(" Overdue only", overdue, "check");
   overdueLabel.prepend(overdue);
-  for (const c of [status, assignee, priority, model, overdue]) c.addEventListener("change", () => apply());
+  const readiness = select<string>(
+    [["", "Any materials state"], ...READINESS_STATES.map((s): [string, string] => [s, READINESS_LABEL[s]])],
+    "",
+    "Materials",
+  );
+  const atRisk = el("input");
+  atRisk.type = "checkbox";
+  const atRiskLabel = labelled(" Materials at risk", atRisk, "check");
+  atRiskLabel.prepend(atRisk);
+  atRiskLabel.title = "Open tasks due within 7 days (or overdue) whose materials are not ready";
+  for (const c of [status, assignee, priority, model, overdue, readiness, atRisk]) c.addEventListener("change", () => apply());
   storey.addEventListener("change", () => apply());
-  bar.append(status, assignee, priority, model, storey, storeyOptions, overdueLabel);
+  bar.append(status, assignee, priority, model, storey, storeyOptions, overdueLabel, readiness, atRiskLabel);
   bar.addEventListener("submit", (e) => {
     e.preventDefault();
     apply();
@@ -146,6 +164,8 @@ async function renderManagement(
     filters.model = model.value || undefined;
     filters.storey = storey.value.trim() || undefined;
     filters.overdue = overdue.checked ? "1" : undefined;
+    filters.readiness = readiness.value || undefined;
+    filters.at_risk = atRisk.checked ? "1" : undefined;
     page = 1;
     void load();
   }
@@ -173,14 +193,14 @@ async function renderManagement(
 
   function renderTable(tasks: Task[]) {
     const headRow = el("tr");
-    for (const h of ["Task", "Element", "Storey", "Assignee", "Status", "Priority", "Deadline", ""]) headRow.append(el("th", h));
+    for (const h of ["Task", "Element", "Storey", "Assignee", "Status", "Materials", "Priority", "Deadline", ""]) headRow.append(el("th", h));
     const thead = el("thead");
     thead.append(headRow);
     const tbody = el("tbody");
     if (!tasks.length) {
       const tr = el("tr");
       const td = el("td", Object.values(filters).some(Boolean) ? "No tasks match these filters." : "No tasks yet. Open a model, select an element and create a task.", "muted");
-      td.colSpan = 8;
+      td.colSpan = 9;
       tr.append(td);
       tbody.append(tr);
     }
@@ -200,7 +220,9 @@ async function renderManagement(
       actions.append(focusButton(ctx, t));
       statusCell.className = "nowrap";
       actions.className = "nowrap";
-      tr.append(titleCell, elementCell, el("td", t.element.storey ?? "—"), el("td", t.assignee?.username ?? "Unassigned", "nowrap"), statusCell, el("td", PRIORITY_LABEL[t.priority], "nowrap"), deadline, actions);
+      const materialsCell = el("td");
+      materialsCell.append(readinessBadge(t.readiness));
+      tr.append(titleCell, elementCell, el("td", t.element.storey ?? "—"), el("td", t.assignee?.username ?? "Unassigned", "nowrap"), statusCell, materialsCell, el("td", PRIORITY_LABEL[t.priority], "nowrap"), deadline, actions);
       tbody.append(tr);
     }
     table.replaceChildren(thead, tbody);
@@ -220,7 +242,7 @@ async function renderManagement(
     if (stopped || drawerTaskId !== taskId) return;
     for (const tr of table.querySelectorAll("tr[data-task-id]")) tr.classList.toggle("selected", (tr as HTMLElement).dataset.taskId === taskId);
     drawer.hidden = false;
-    drawer.replaceChildren(...taskDrawer(t, workers, ctx, async () => {
+    drawer.replaceChildren(...taskDrawer(project.id, t, workers, ctx, async () => {
       await ctx.ws.changed();
     }, () => {
       drawerTaskId = null;
@@ -242,6 +264,7 @@ async function renderManagement(
 }
 
 function taskDrawer(
+  projectId: string,
   t: TaskDetail,
   workers: Member[],
   ctx: WorkspaceContext,
@@ -316,7 +339,17 @@ function taskDrawer(
   statusSection.append(el("h4", "Change status"), statusControls(t, () => onChanged()));
   const actions = el("div", undefined, "card-actions");
   actions.append(focusButton(ctx, t));
-  return [head, info, ...(warn ? [warn] : []), actions, statusSection, el("h4", "Edit"), form, historyList(t)];
+  const materials = managerMaterials(projectId, t, onChanged, (e) => ctx.ws.onRefused(e));
+  return [head, info, ...(warn ? [warn] : []), actions, statusSection, materials, el("h4", "Edit"), form, historyList(t)];
+}
+
+/** " · Materials: 2 ready, 1 not ready" for the worker's open tasks. */
+function materialsLine(r: ReadinessCounts | undefined): string {
+  if (!r) return "";
+  const parts = (["ready", "partial", "not_ready", "awaiting_review"] as const)
+    .filter((s) => r.by_state[s])
+    .map((s) => `${r.by_state[s]} ${READINESS_LABEL[s].replace(/^Materials /, "").toLowerCase()}`);
+  return parts.length ? ` · Materials: ${parts.join(", ")}` : "";
 }
 
 async function renderMyTasks(root: HTMLElement, ctx: WorkspaceContext, project: Project, head: HTMLElement): Promise<() => void> {
@@ -352,7 +385,8 @@ async function renderMyTasks(root: HTMLElement, ctx: WorkspaceContext, project: 
       summaryEl.textContent =
         `${summary.total} task(s) assigned to you: ` +
         STATUSES.map((st) => `${summary.by_status[st]} ${STATUS_LABEL[st].toLowerCase()}`).join(", ") +
-        (summary.overdue ? ` · ${summary.overdue} overdue` : "");
+        (summary.overdue ? ` · ${summary.overdue} overdue` : "") +
+        materialsLine(summary.readiness);
       list.replaceChildren(...page.results.map((t) => taskCard(t)));
       if (!page.results.length) list.append(el("p", s === "open" ? "No open tasks. Well done!" : "No tasks match.", "muted"));
     } catch (e) {
@@ -368,6 +402,12 @@ async function renderMyTasks(root: HTMLElement, ctx: WorkspaceContext, project: 
     card.append(top, el("p", `${elementLabel(t)} · ${t.element.storey ?? "no storey"} · ${t.model.name}`, "small"), el("p", `${deadlineText(t)} · ${PRIORITY_LABEL[t.priority]} priority`, t.overdue ? "small overdue" : "muted small"));
     const warn = elementWarningLine(t);
     if (warn) card.append(warn);
+    if (t.readiness && t.readiness.state !== "not_defined") {
+      const r = el("div", undefined, "card-readiness");
+      r.append(readinessBadge(t.readiness));
+      card.append(r);
+      if (t.status !== "completed" && t.readiness.state !== "not_required") card.append(workerMaterials(t.id, (e) => ctx.ws.onRefused(e)));
+    }
     card.append(statusControls(t, () => ctx.ws.changed()));
     const actions = el("div", undefined, "card-actions");
     const details = el("details");
@@ -399,7 +439,7 @@ async function renderMyTasks(root: HTMLElement, ctx: WorkspaceContext, project: 
 
 // ---- members --------------------------------------------------------------------------------
 
-const ROLES: [Role, string][] = [["worker", "Worker"], ["manager", "Manager"], ["viewer", "Viewer"], ["owner", "Owner"]];
+const ROLES: [Role, string][] = [["worker", "Worker"], ["manager", "Manager"], ["logistics", "Logistics"], ["viewer", "Viewer"], ["owner", "Owner"]];
 
 export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, project: Project, head: HTMLElement): Promise<() => void> {
   let stopped = false;
@@ -425,7 +465,7 @@ export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, pr
     });
   });
   const intro = owner
-    ? el("p", "Add people who already have an account, by their exact username. Workers receive tasks; managers create and assign them.", "muted")
+    ? el("p", "Add people who already have an account, by their exact username. Workers receive tasks; managers create and assign them; Logistics manages materials, stock and deliveries.", "muted")
     : el("p", "Only the project owner can change members.", "muted");
   root.replaceChildren(head, intro, ...(owner ? [form] : []), err, tableEl);
 
