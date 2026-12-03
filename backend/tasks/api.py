@@ -13,6 +13,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from logistics import readiness
 from projects import access
 from projects.api import MAX_DESCRIPTION, json_object, optional_text, required_text
 from projects.models import ProjectMembership
@@ -38,7 +39,7 @@ def error(e: services.TaskError) -> Response:
 
 
 def fresh(pk) -> Task:
-    return Task.objects.select_related("bim_object__model", "assignee").get(pk=pk)
+    return readiness.annotate(Task.objects.select_related("bim_object__model", "assignee")).get(pk=pk)
 
 
 def parse_uuid(field, value) -> uuid.UUID:
@@ -123,6 +124,13 @@ def apply_filters(qs, params, role):
         qs = qs.filter(deadline__gte=parse_date("deadline_after", v))
     if params.get("overdue") in ("1", "true"):
         qs = qs.filter(read.overdue_q())
+    if v := params.get("readiness"):  # material readiness (ADR-004); the queryset is annotated
+        wanted = v.split(",")
+        for s in wanted:
+            parse_choice("readiness", s, readiness.STATES)
+        qs = qs.filter(readiness_state__in=wanted)
+    if params.get("at_risk") in ("1", "true"):
+        qs = qs.filter(readiness_at_risk=True)
     return qs
 
 
@@ -130,7 +138,7 @@ class TaskListView(APIView):
     def get(self, request, pk):
         project = access.get_project(request.user, pk)
         role, qs = scope_for(request.user, project)
-        qs = apply_filters(qs, request.query_params, role)
+        qs = apply_filters(readiness.annotate(qs), request.query_params, role)
         qs = qs.select_related("bim_object__model", "assignee").order_by("deadline", "-created_at", "id")
         paginator = TaskPagination()
         page = paginator.paginate_queryset(qs, request, view=self)
@@ -172,7 +180,7 @@ def detail(task: Task, user, full: bool) -> dict:
 class TaskDetailView(APIView):
     def get(self, request, pk):
         task, role = services.visible_task(request.user, pk)
-        return Response(detail(task, request.user, full=role != Role.WORKER))
+        return Response(detail(fresh(task.pk), request.user, full=role != Role.WORKER))
 
     def patch(self, request, pk):
         task, _ = services.visible_task(request.user, pk)
@@ -190,6 +198,10 @@ class TaskDetailView(APIView):
             fields["priority"] = parse_choice("priority", data["priority"], Task.Priority.values)
         if "assignee_id" in data:
             fields["assignee_id"] = parse_assignee(data["assignee_id"])
+        if "materials_not_required" in data:
+            if not isinstance(data["materials_not_required"], bool):
+                raise ParseError({"materials_not_required": "Must be true or false."})
+            fields["materials_not_required"] = data["materials_not_required"]
         try:
             task = services.update_task(request.user, pk, row_version, fields)
         except services.TaskError as e:

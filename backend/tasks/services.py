@@ -28,7 +28,7 @@ TRANSITIONS: dict[str, set[str]] = {
 }
 MANAGERS = (ProjectMembership.Role.OWNER, ProjectMembership.Role.MANAGER)
 WORKER = ProjectMembership.Role.WORKER
-EDITABLE = ("title", "instructions", "deadline", "priority")
+EDITABLE = ("title", "instructions", "deadline", "priority", "materials_not_required")
 
 
 class TaskError(Exception):
@@ -66,6 +66,13 @@ def resolve_assignee(project: Project, assignee_id):
     if user is None or not is_worker(project.pk, user.pk):
         raise TaskError(400, "assignee_not_worker", "Tasks can only be assigned to workers of this project.")
     return user
+
+
+def has_requirements(task: Task) -> bool:
+    """Active material requirements; checked under the task row lock, which adding a requirement also takes."""
+    from logistics.models import TaskMaterialRequirement
+
+    return TaskMaterialRequirement.objects.filter(task=task).exclude(status="cancelled").exists()
 
 
 def element_problem(obj: BimObject) -> TaskError | None:
@@ -194,6 +201,11 @@ def update_task(user, task_pk, row_version, fields: dict) -> Task:
         task, _ = locked_task(user, task_pk)
         access.require(user, task.project, "tasks.manage")
         check_row_version(task, row_version)
+        if fields.get("materials_not_required") and not task.materials_not_required and has_requirements(task):
+            raise TaskError(
+                409, "has_requirements", "The task has material requirements. Cancel them before marking it as "
+                "needing no materials.", task,
+            )  # fmt: skip
 
         edits = {}
         for name in EDITABLE:

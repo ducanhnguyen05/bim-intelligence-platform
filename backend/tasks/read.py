@@ -14,6 +14,19 @@ from bim.models import BimObject, ElementSnapshot
 
 from .models import Task, TaskEvent
 
+
+def readiness_item(task):
+    from logistics.readiness import item
+
+    return item(task)
+
+
+def readiness_counts(qs):
+    from logistics.readiness import counts
+
+    return counts(qs)
+
+
 S = Task.Status
 # 3D colour precedence when several tasks share an element: anything blocked shows as blocked, and so on.
 # An element is "completed" only when all its tasks are.
@@ -68,6 +81,9 @@ def task_item(task: Task, snap: ElementSnapshot | None) -> dict:
         "created_at": task.created_at.isoformat(),
         "updated_at": task.updated_at.isoformat(),
         "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+        "materials_not_required": task.materials_not_required,
+        # material readiness (ADR-004), present when the queryset was annotated by logistics.readiness
+        "readiness": readiness_item(task) if hasattr(task, "readiness_state") else None,
     }
 
 
@@ -152,6 +168,7 @@ def project_summary(qs) -> dict:
             "removed_elements": qs.filter(bim_object__status=BimObject.Status.REMOVED).count(),
             "needs_review": qs.filter(bim_object__needs_review=True).count(),
         },
+        "readiness": readiness_counts(qs),  # open tasks only
     }
 
 
@@ -162,6 +179,7 @@ def my_summary(qs) -> dict:
         "total": sum(counts.values()),
         "by_status": counts,
         "overdue": qs.filter(overdue_q()).count(),
+        "readiness": readiness_counts(qs),  # open tasks only
         "next_deadlines": [
             {"id": str(t.pk), "title": t.title, "deadline": t.deadline.isoformat(), "status": t.status}
             for t in upcoming
