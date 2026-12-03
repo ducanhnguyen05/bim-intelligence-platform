@@ -138,6 +138,17 @@ jobs:
         run: docker compose config --quiet
       - name: Build images
         run: docker compose build
+      - name: Check the nginx configuration
+        # nginx -t in the built web image, as Compose runs it: read-only root, /tmp in memory, the certificates
+        # mounted. nginx resolves upstream host names when it loads its configuration and the api service is not
+        # running yet, so for this check only its name points at a placeholder address.
+        run: |
+          image=$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["web"]["image"])')
+          if ! out=$(docker run --rm --read-only --tmpfs /tmp --add-host api:127.0.0.1 \
+                     -v "$PWD/certs:/etc/nginx/certs:ro" "$image" nginx -t 2>&1); then
+            echo "$out"; out=${out//'%'/'%25'}; echo "::error title=nginx -t::${out//$'\n'/'%0A'}"; exit 1
+          fi
+          echo "$out"
       - name: Start; wait until every service is healthy
         run: docker compose up -d --wait --wait-timeout 300 && docker compose ps
       - name: No demo data unless asked for

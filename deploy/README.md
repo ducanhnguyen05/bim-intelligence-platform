@@ -159,7 +159,8 @@ everything, and runs `storage_check` to confirm that every file the database ref
 The development VM cannot run Docker, so the deployment is tested where Docker runs: the `compose` job in
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) builds the images and runs, on every push:
 
-1. `docker compose up --wait`: every service healthy, in order.
+1. `nginx -t` on the built web image (read-only, with the certificates), then `docker compose up --wait`: every
+   service healthy, in order.
 2. A normal start has no accounts, and `seed_demo` refuses to run without `ALLOW_DEMO_DATA`.
 3. [`tests/smoke.py`](tests/smoke.py) over HTTPS through nginx, verifying the certificate:
    - `basic`: security headers, CSRF enforcement (missing token and foreign origin refused), Django admin and
