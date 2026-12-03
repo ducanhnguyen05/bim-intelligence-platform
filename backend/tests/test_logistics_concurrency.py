@@ -166,3 +166,98 @@ def test_a_correction_waits_for_a_reservation_of_the_same_stock(lx, monkeypatch)
     assert (code(r1), code(r2)) == ("ok", "below_reserved")
     assert StockBalance.objects.get(pk=lx.hinge.pk).reserved == 3
     assert consistent()
+
+
+# --- Excel import confirmation -----------------------------------------------------------------------------------
+
+
+def import_preview(site, data):
+    from logistics import importer
+
+    return importer.create_preview(site.lena, site.project, data, "stock.xlsx")
+
+
+def confirming(site, imp):
+    from logistics import importer
+
+    return lambda: importer.confirm(site.lena, imp.pk, imp.digest)
+
+
+def test_two_confirmations_of_one_preview_apply_it_once(lx, monkeypatch):
+    from logistics import importer
+
+    from .test_logistics_import import valid_workbook
+
+    imp = import_preview(lx, valid_workbook())
+    r1, r2 = race(monkeypatch, importer, "_apply_materials", confirming(lx, imp), confirming(lx, imp))
+    assert (code(r1), code(r2)) == ("ok", "already_applied")
+    assert InventoryTxn.objects.filter(kind="opening", source_import=imp).count() == 2
+    assert consistent()
+
+
+def test_two_previews_of_one_file_confirmed_at_once_apply_it_once(lx, monkeypatch):
+    from logistics import importer
+    from logistics.models import Material
+
+    from .test_logistics_import import valid_workbook
+
+    data = valid_workbook()
+    first, second = import_preview(lx, data), import_preview(lx, data)
+    r1, r2 = race(monkeypatch, importer, "_apply_opening", confirming(lx, first), confirming(lx, second))
+    assert (code(r1), code(r2)) == ("ok", "already_imported")
+    assert Material.objects.filter(code="HINGE-100").count() == 1
+    assert balance(Material.objects.get(code="HINGE-100")) == ("40", "0", "0")
+    assert consistent()
+
+
+def test_an_opening_stock_import_waits_for_a_stock_correction_and_is_refused(lx, monkeypatch):
+    from .logistics_helpers import material
+    from .test_logistics_import import workbook
+
+    m = material(lx, "FRESH-1")
+    imp = import_preview(lx, workbook(opening=[["FRESH-1", 10]]))
+    r1, r2 = race(
+        monkeypatch, services, "insert_txn",
+        lambda: services.post_transaction(lx.lena, lx.project, kind="correction", material_id=str(m.pk),
+                                          quantity="2", reason="Found on site", request_id=rid()),
+        confirming(lx, imp),
+    )  # fmt: skip
+    assert (code(r1), code(r2)) == ("ok", "preview_outdated")
+    assert balance(m) == ("2", "0", "0")
+    assert consistent()
+
+
+def test_a_stock_correction_waits_for_an_opening_stock_import(lx, monkeypatch):
+    from logistics import importer
+
+    from .logistics_helpers import material
+    from .test_logistics_import import workbook
+
+    m = material(lx, "FRESH-1")
+    imp = import_preview(lx, workbook(opening=[["FRESH-1", 10]]))
+    r1, r2 = race(
+        monkeypatch, importer, "_apply_opening",
+        confirming(lx, imp),
+        lambda: services.post_transaction(lx.lena, lx.project, kind="correction", material_id=str(m.pk),
+                                          quantity="-3", reason="Damaged", request_id=rid()),
+    )  # fmt: skip
+    assert (code(r1), code(r2)) == ("ok", "ok")
+    assert balance(m) == ("7", "0", "0")
+    assert list(InventoryTxn.objects.filter(material=m).order_by("id").values_list("kind", flat=True)) == [
+        "opening", "correction"
+    ]  # fmt: skip
+    assert consistent()
+
+
+def test_a_confirmation_waits_for_an_edit_of_its_material_and_is_refused(lx, monkeypatch):
+    from .test_logistics_import import workbook
+
+    imp = import_preview(lx, workbook(materials=[["HINGE-01", "Door hinge", "pcs", "Hardware"]]))
+    r1, r2 = race(
+        monkeypatch, services, "check_row_version",
+        lambda: services.update_material(lx.lena, lx.project, lx.hinge.pk, 1, {"category": "Doors"}),
+        confirming(lx, imp),
+    )  # fmt: skip
+    assert (code(r1), code(r2)) == ("ok", "preview_outdated")
+    lx.hinge.refresh_from_db()
+    assert lx.hinge.category == "Doors"

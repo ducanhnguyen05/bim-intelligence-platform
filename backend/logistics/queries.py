@@ -24,7 +24,7 @@ from tasks.read import element_snapshots, is_overdue
 
 from . import readiness
 from .errors import LogisticsError
-from .models import Delivery, DeliveryLine, InventoryTxn, Material, Supplier, TaskMaterialRequirement
+from .models import Delivery, DeliveryLine, InventoryTxn, Material, MaterialImport, Supplier, TaskMaterialRequirement
 from .quantities import money, text
 from .services import require_for_task, task_role
 
@@ -429,3 +429,47 @@ def ensure_kind(value):
     if value and value not in InventoryTxn.Kind.values:
         raise LogisticsError(400, "invalid_kind", f"kind: one of {', '.join(InventoryTxn.Kind.values)}.")
     return value
+
+
+# --- Excel imports (owners and logistics only) ----------------------------------------------------------------------
+
+
+def import_item(imp: MaterialImport, detail: bool = False) -> dict:
+    from .importer import effective_status
+
+    item = {
+        "id": str(imp.pk),
+        "file_name": imp.file_name,
+        "size_bytes": imp.size_bytes,
+        "status": effective_status(imp),
+        "summary": imp.summary,
+        "created_by": imp.created_by_name,
+        "created_at": imp.created_at.isoformat(),
+        "expires_at": imp.expires_at.isoformat(),
+        "applied_by": imp.applied_by.username if imp.applied_by else None,
+        "applied_at": imp.applied_at.isoformat() if imp.applied_at else None,
+        # What a confirmation must name: the server applies its own stored rows, never rows from the client.
+        "digest": imp.digest,
+    }
+    if detail:
+        item |= {"errors": imp.errors, "warnings": imp.warnings, "rows": imp.rows,
+                 "currency": settings.LOGISTICS_CURRENCY}  # fmt: skip
+    return item
+
+
+def imports(user, project: Project):
+    """Import history, newest first. A queryset: paginate, then call import_item."""
+    _project_role(user, project, "imports.manage")
+    return MaterialImport.objects.filter(project=project).select_related("applied_by").order_by("-created_at", "id")
+
+
+def import_detail(user, import_id) -> dict:
+    imp = (
+        MaterialImport.objects.select_related("project", "applied_by")
+        .filter(pk=import_id, project__in=access.visible_projects(user))
+        .first()
+    )
+    if imp is None:
+        raise Http404
+    access.require(user, imp.project, "imports.manage")
+    return import_item(imp, detail=True)

@@ -123,6 +123,7 @@ ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
 LOGISTICS_CURRENCY = env_str("LOGISTICS_CURRENCY", "EUR")
 # An open task whose materials are not ready is "at risk" when its deadline is at most this many days away.
 LOGISTICS_RISK_DAYS = env_int("LOGISTICS_RISK_DAYS", 7)
+IMPORT_MAX_ROWS = env_int("IMPORT_MAX_ROWS", 2000)  # data rows per sheet of an Excel import
 
 # --- Clients behind a reverse proxy ------------------------------------------------------------
 # Number of reverse proxies in front of Django that append the client address to X-Forwarded-For (and set
@@ -149,6 +150,7 @@ REST_FRAMEWORK = {
         "auth": env_str("THROTTLE_AUTH", "20/min"),
         "upload": env_str("THROTTLE_UPLOAD", "60/hour"),
         "members": env_str("THROTTLE_MEMBERS", "30/min"),  # adding members reveals whether a username exists
+        "import": env_str("THROTTLE_IMPORT", "30/hour"),  # Excel import uploads (parsing costs CPU)
     },
 }
 

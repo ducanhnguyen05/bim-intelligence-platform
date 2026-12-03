@@ -109,6 +109,60 @@ class Supplier(models.Model):
         return self.name
 
 
+class MaterialImport(models.Model):
+    """One uploaded Excel workbook: its normalized rows, validation errors and outcome (owners and logistics only).
+
+    The workbook itself is not stored. Confirmation applies exactly the stored rows, after validating them again
+    against the current data; the client only names the import and the digest of the preview it was shown.
+    """
+
+    class Status(models.TextChoices):
+        PREVIEW = "preview"  # valid, waiting for confirmation
+        REJECTED = "rejected"  # had errors; can never be applied
+        APPLIED = "applied"
+        EXPIRED = "expired"  # not confirmed in time
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="material_imports")
+    file_name = models.CharField(max_length=255)
+    file_sha256 = models.CharField(max_length=64)
+    size_bytes = models.PositiveIntegerField()
+    status = models.CharField(max_length=16, choices=Status.choices)
+    rows = models.JSONField(default=dict)  # normalized: materials, opening stock, deliveries
+    digest = models.CharField(max_length=64)  # sha256 of the rows' canonical JSON
+    errors = models.JSONField(default=list)  # [{sheet, row, column, message}]
+    warnings = models.JSONField(default=list)
+    summary = models.JSONField(default=dict)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_by_name = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    applied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    applied_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "material_import"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=["preview", "rejected", "applied", "expired"]), name="import_status_valid"
+            ),
+            # The same workbook is applied at most once per project.
+            models.UniqueConstraint(
+                fields=["project", "file_sha256"], condition=Q(status="applied"), name="uniq_applied_import_file"
+            ),
+            models.CheckConstraint(
+                condition=Q(status="applied", applied_at__isnull=False) | (~Q(status="applied") & Q(applied_at=None)),
+                name="import_applied_at_iff_applied",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.file_name} ({self.status})"
+
+
 class Delivery(models.Model):
     """A supplier order expected on site: commercial data, visible to owners and logistics only."""
 
@@ -117,6 +171,9 @@ class Delivery(models.Model):
     supplier = models.ForeignKey(Supplier, on_delete=models.RESTRICT, related_name="deliveries")
     reference = models.CharField(max_length=64, help_text="Purchase order or delivery reference, unique per project")
     note = models.TextField(blank=True, default="")
+    source_import = models.ForeignKey(
+        MaterialImport, null=True, blank=True, on_delete=models.RESTRICT, related_name="deliveries"
+    )
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -292,6 +349,9 @@ class InventoryTxn(models.Model):
     delivery_line = models.ForeignKey(
         DeliveryLine, null=True, blank=True, on_delete=models.RESTRICT, related_name="transactions"
     )
+    source_import = models.ForeignKey(  # opening stock from an Excel import
+        MaterialImport, null=True, blank=True, on_delete=models.RESTRICT, related_name="transactions"
+    )
     reason = models.TextField(blank=True, default="")  # private: owners and logistics only
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     actor_name = models.CharField(max_length=150)
@@ -306,6 +366,9 @@ class InventoryTxn(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["project", "request_id"], name="uniq_txn_request"),
             models.CheckConstraint(condition=kind_rules(), name="inventory_txn_kind_rules"),
+            models.CheckConstraint(
+                condition=Q(source_import__isnull=True) | Q(kind="opening"), name="inventory_txn_import_only_opening"
+            ),
         ]
         indexes = [
             models.Index(fields=["material", "id"], name="idx_txn_material"),

@@ -84,6 +84,12 @@ urlpatterns = [
     ),
     path("api/projects/<uuid:pk>/requirements/", logistics_api.RequirementQueueView.as_view(), name="requirement-list"),
     path(
+        "api/projects/<uuid:pk>/imports/template/", logistics_api.ImportTemplateView.as_view(), name="import-template"
+    ),
+    path("api/projects/<uuid:pk>/imports/", logistics_api.ImportListView.as_view(), name="import-list"),
+    path("api/imports/<uuid:pk>/", logistics_api.ImportDetailView.as_view(), name="import-detail"),
+    path("api/imports/<uuid:pk>/confirm/", logistics_api.ImportConfirmView.as_view(), name="import-confirm"),
+    path(
         "api/projects/<uuid:pk>/logistics/summary/",
         logistics_api.LogisticsSummaryView.as_view(),
         name="logistics-summary",

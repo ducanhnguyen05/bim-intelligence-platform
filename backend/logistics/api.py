@@ -6,15 +6,20 @@ movements, 4xx with {code, detail} for refused operations.
 
 from __future__ import annotations
 
+import re
+from urllib.parse import unquote
+
+from django.http import HttpResponse
 from rest_framework.exceptions import ParseError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from projects import access
-from projects.api import json_object
+from projects.api import DeferredBodyParser, json_object
 
-from . import queries, readiness, services
+from . import importer, queries, readiness, services, template
 from .errors import LogisticsError
 from .models import DeliveryLine, TaskMaterialRequirement
 
@@ -291,3 +296,77 @@ class RequirementQueueView(LogisticsView):
 class LogisticsSummaryView(LogisticsView):
     def get(self, request, pk):
         return Response(queries.logistics_summary(request.user, access.get_project(request.user, pk)))
+
+
+# --- Excel import ---------------------------------------------------------------------------------------------------
+
+
+class AnyBodyParser(DeferredBodyParser):
+    """Leaves the body unread whatever its declared type (.xlsx or octet-stream); the view checks the type."""
+
+    media_type = "*/*"
+
+
+def import_file_name(request) -> str:
+    """For display only, never used as a path."""
+    name = unquote(request.headers.get("X-File-Name", ""))
+    name = re.sub(r"[\x00-\x1f\x7f]", "", re.split(r"[\\/]", name)[-1]).strip()
+    return name[:255] or "import.xlsx"
+
+
+class ImportTemplateView(LogisticsView):
+    def get(self, request, pk):
+        project = access.get_project(request.user, pk)
+        access.require(request.user, project, "imports.manage")
+        response = HttpResponse(template.build(), content_type=importer.XLSX)
+        response["Content-Disposition"] = 'attachment; filename="logistics-import-template.xlsx"'
+        return response
+
+
+class ImportListView(LogisticsView):
+    """GET: import history. POST: upload a workbook as the raw request body -> its preview.
+
+    As for IFC uploads, every check runs before the body is read: session + CSRF, membership (404), role (403),
+    content type (415), declared length (411/413), rate (429). The body is then read once, bounded.
+    """
+
+    parser_classes = [AnyBodyParser]
+
+    def get_throttles(self):
+        if self.request.method == "POST":
+            self.throttle_scope = "import"
+            return [ScopedRateThrottle()]
+        return []
+
+    def get(self, request, pk):
+        project = access.get_project(request.user, pk)
+        return self.paginated(queries.imports(request.user, project), request,
+                              lambda page: [queries.import_item(i) for i in page])  # fmt: skip
+
+    def post(self, request, pk):
+        project = access.get_project(request.user, pk)
+        access.require(request.user, project, "imports.manage")
+        content_type = request.content_type.split(";")[0].strip().lower()
+        if content_type not in (importer.XLSX, "application/octet-stream"):
+            return Response({"code": "unsupported_media_type",
+                             "detail": "Upload the .xlsx file as the request body."}, status=415)  # fmt: skip
+        try:
+            declared = int(request.META["CONTENT_LENGTH"])
+        except (KeyError, ValueError):
+            return Response({"code": "length_required", "detail": "Content-Length is required."}, status=411)
+        if declared > importer.MAX_BYTES:
+            return Response({"code": "too_large", "detail": "The workbook is larger than 1 MB."}, status=413)
+        data = request._request.read(importer.MAX_BYTES + 1)  # bounded by Content-Length as well
+        imp = importer.create_preview(request.user, project, data, import_file_name(request))
+        return Response(queries.import_detail(request.user, imp.pk), status=201)
+
+
+class ImportDetailView(LogisticsView):
+    def get(self, request, pk):
+        return Response(queries.import_detail(request.user, pk))
+
+
+class ImportConfirmView(LogisticsView):
+    def post(self, request, pk):
+        imp = importer.confirm(request.user, pk, json_object(request).get("digest"))
+        return Response(queries.import_detail(request.user, imp.pk))

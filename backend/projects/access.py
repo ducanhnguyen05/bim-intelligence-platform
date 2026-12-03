@@ -88,6 +88,7 @@ CAN: dict[str, frozenset[str]] = {
     # suppliers, delivery references, prices, delivery notes, imports
     "commercial.view": frozenset({OWNER, LOGISTICS}),
     "commercial.manage": frozenset({OWNER, LOGISTICS}),
+    "imports.manage": frozenset({OWNER, LOGISTICS}),  # Excel import of materials, stock and deliveries
     "requirements.manage": frozenset({OWNER, MANAGER}),
     "requirements.review": frozenset({OWNER, LOGISTICS}),
     # every task's requirements and readiness (workers: their own tasks, checked per task)
@@ -107,6 +108,7 @@ MESSAGES = {
     "inventory.history": "Only owners and logistics can see the stock ledger.",
     "commercial.view": "Only owners and logistics can see suppliers and deliveries.",
     "commercial.manage": "Only owners and logistics can change suppliers and deliveries.",
+    "imports.manage": "Only owners and logistics can import materials, stock and deliveries.",
     "requirements.manage": "Only owners and managers can define material requirements.",
     "requirements.review": "Only owners and logistics can review material requirements.",
     "requirements.view_all": "Your role in this project does not include material requirements.",

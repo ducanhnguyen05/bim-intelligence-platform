@@ -203,7 +203,8 @@ def replayed(project: Project, request_id, digest: str) -> InventoryTxn | None:
 
 
 def insert_txn(user, project: Project, material: Material, kind: str, *, on_hand=0, reserved=0, issued=0,
-               requirement=None, line=None, reason="", request_id=None, digest="") -> InventoryTxn:  # fmt: skip
+               requirement=None, line=None, reason="", request_id=None, digest="",
+               source_import=None) -> InventoryTxn:  # fmt: skip
     try:
         with transaction.atomic():  # savepoint: a lost race on the request id must not abort the outer transaction
             return InventoryTxn.objects.create(
@@ -215,6 +216,7 @@ def insert_txn(user, project: Project, material: Material, kind: str, *, on_hand
                 issued_delta=issued,
                 requirement=requirement,
                 delivery_line=line,
+                source_import=source_import,
                 reason=reason,
                 actor=user,
                 actor_name=user.username if user is not None else "system",

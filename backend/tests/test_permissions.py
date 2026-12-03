@@ -12,6 +12,7 @@ from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver
 
 from bim.ingest import ingest
+from logistics import importer
 from logistics import services as logistics
 from projects.models import ProjectMembership
 from projects.services import add_version
@@ -179,10 +180,30 @@ MATRIX = {
     "requirement-list": [
         ("get", "/api/projects/{p}/requirements/", None, write(200, OWNER, MANAGER, LOGISTICS)),
     ],
+    "import-template": [
+        ("get", "/api/projects/{p}/imports/template/", None, write(200, OWNER, LOGISTICS)),
+    ],
+    "import-list": [
+        ("get", "/api/projects/{p}/imports/", None, write(200, OWNER, LOGISTICS)),
+        ("xlsx", "/api/projects/{p}/imports/", None, write(201, OWNER, LOGISTICS)),
+    ],
+    "import-detail": [
+        ("get", "/api/imports/{imp}/", None, write(200, OWNER, LOGISTICS)),
+    ],
+    "import-confirm": [
+        ("post", "/api/imports/{imp}/confirm/", {"digest": "{digest}"}, write(200, OWNER, LOGISTICS)),
+    ],
     "logistics-summary": [
         ("get", "/api/projects/{p}/logistics/summary/", None, write(200, OWNER, LOGISTICS)),
     ],
 }  # fmt: skip
+
+
+def import_workbook(code: str) -> bytes:
+    """A one-row Materials workbook."""
+    from .test_logistics_import import workbook
+
+    return workbook(materials=[[code, "Imported material", "pcs"]])
 
 
 def fill(body, world):
@@ -242,6 +263,7 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     delivery = logistics.create_delivery(alice, project, supplier_id=str(supplier.pk), reference="PO-1", lines=[
         {"material_id": str(hinge.pk), "ordered_quantity": "30", "expected_date": SOON.isoformat()}])  # fmt: skip
     requirement = logistics.add_requirement(alice, task.pk, material_id=str(hinge.pk), quantity="2")
+    preview = importer.create_preview(alice, project, import_workbook("PRE-1"), "pre.xlsx")
     return {
         "p": project.pk,
         "m": ifc_model.pk,
@@ -258,6 +280,8 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         "d": delivery.pk,
         "dl": delivery.lines.get().pk,
         "r": requirement.pk,
+        "imp": preview.pk,
+        "digest": preview.digest,
         "users": users,
     }
 
@@ -270,6 +294,8 @@ def test_permission_matrix(world, name, method, path, body, who, expected):
     url = path.format(**world)
     if method == "upload":
         r = client.post(url, MINIMAL_IFC4, content_type="application/octet-stream", headers={"X-File-Name": "new.ifc"})
+    elif method == "xlsx":
+        r = client.post(url, import_workbook("UP-1"), content_type=importer.XLSX)
     elif method == "get":
         r = client.get(url)
     else:
@@ -297,7 +323,7 @@ def state_of(world):
     from django.contrib.auth import get_user_model
 
     from bim.models import BimObject
-    from logistics.models import Delivery, DeliveryLine, InventoryTxn, Material, StockBalance, Supplier
+    from logistics.models import Delivery, DeliveryLine, InventoryTxn, Material, MaterialImport, StockBalance, Supplier
     from logistics.models import TaskMaterialRequirement as Requirement
     from projects.models import IfcModel, ModelVersion, Project
     from tasks.models import Task, TaskEvent
@@ -322,10 +348,13 @@ def state_of(world):
             Requirement.objects.values_list("status", "required_quantity", "reserved_quantity", "row_version")
         ),
         "ledger": InventoryTxn.objects.count(),
+        "imports": sorted(MaterialImport.objects.values_list("file_name", "status")),
     }
 
 
 def send(client, method, url, body, **extra):
+    if method == "xlsx":
+        return client.post(url, import_workbook("UP-1"), content_type=importer.XLSX, **extra)
     if method == "upload":
         return client.post(
             url, MINIMAL_IFC4, content_type="application/octet-stream", headers={"X-File-Name": "n.ifc"}, **extra
