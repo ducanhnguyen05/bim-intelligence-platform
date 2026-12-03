@@ -19,6 +19,12 @@ djangorestframework==3.18.3 \
     # via
     #   -c requirements.txt
     #   -r requirements.in
+gunicorn==27.0.1 \
+    --hash=sha256:378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10 \
+    --hash=sha256:b1514965361c8b7e8107a80aa2a92636878df1ccfac6dd204a676426e04d9e3e
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 ifcopenshell==0.8.3.post2 \
     --hash=sha256:0070c15a80feb5d22bd573692096148ca0beaff85b44fc8391311c051997ae80 \
     --hash=sha256:08d55305d692860aef88f784c51d2fc9477f01c9b2c1af9d4a87f968798ee78d \

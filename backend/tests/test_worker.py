@@ -85,3 +85,9 @@ def test_management_command_once(queued, capsys):
     queued.refresh_from_db()
     assert queued.status == "ready"
     assert "stopped after 1 job(s)" in capsys.readouterr().out
+
+
+def test_management_command_heartbeat_file(queued, tmp_path):
+    beat = tmp_path / "heartbeat"
+    call_command("ingest_worker", "--once", "--heartbeat-file", str(beat))
+    assert beat.is_file()  # touched on every queue check, so a container health check can see the loop is alive

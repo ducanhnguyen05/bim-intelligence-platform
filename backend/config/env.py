@@ -22,10 +22,24 @@ def load_dotenv(path: Path) -> None:
             continue
         key, value = line.split("=", 1)
         key, value = key.strip(), value.strip().strip("'\"")
+        if f"{key}_FILE" in os.environ:  # the secret comes from a file; the .env value must not compete with it
+            continue
         os.environ.setdefault(key, value)
 
 
 def env_str(name: str, default: str | None = None) -> str:
+    """The variable's value, or the contents of the file named by NAME_FILE (Docker/Compose secrets)."""
+    file = os.environ.get(f"{name}_FILE")
+    if file:
+        if name in os.environ:
+            raise RuntimeError(f"Set either {name} or {name}_FILE, not both")
+        try:
+            value = Path(file).read_text(encoding="utf-8").strip()
+        except OSError as e:
+            raise RuntimeError(f"{name}_FILE: cannot read {file}: {e.strerror}") from None
+        if not value:
+            raise RuntimeError(f"{name}_FILE: {file} is empty")
+        return value
     value = os.environ.get(name, default)
     if value is None:
         raise RuntimeError(f"Missing required setting: environment variable {name}")

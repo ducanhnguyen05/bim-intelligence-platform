@@ -13,6 +13,7 @@ Notes:
 | asgiref | 3.13.0 | BSD-3-Clause | https://github.com/django/asgiref/ |
 | Django | 5.2.20 | BSD-3-Clause | https://www.djangoproject.com/ |
 | djangorestframework | 3.18.3 | BSD-3-Clause | https://www.django-rest-framework.org |
+| gunicorn | 27.0.1 | MIT | https://gunicorn.org |
 | ifcopenshell | 0.8.3.post2 | GNU Lesser General Public License v3 or later (LGPLv3+) | http://ifcopenshell.org |
 | isodate | 0.7.2 | BSD License | https://github.com/gweis/isodate/ |
 | lark | 1.3.1 | MIT License | https://github.com/lark-parser/lark |
@@ -412,6 +413,34 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### gunicorn 27.0.1 — MIT
+
+```text
+2009-2026 (c) Benoît Chesneau <benoitc@gunicorn.org>
+2009-2015 (c) Paul J. Davis <paul.joseph.davis@gmail.com>
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### ifcopenshell 0.8.3.post2 — GNU Lesser General Public License v3 or later (LGPLv3+)

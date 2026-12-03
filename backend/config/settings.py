@@ -93,7 +93,7 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = Path(env_str("STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 
 # --- Application settings -------------------------------------------------------------------
 # Uploaded IFC files, content-addressed by SHA-256. Never served directly; only via the authorized API.
@@ -155,8 +155,10 @@ if BIM_ENV == "prod":
     SECURE_SSL_REDIRECT = True
     if TRUSTED_PROXY_COUNT:  # only a proxy we trust may tell Django that the client used HTTPS
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_HSTS_SECONDS = 31536000
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # One year by default. A local deployment on "localhost" sets 0: browsers would otherwise force HTTPS on
+    # every localhost port for a year (HSTS is per host name, not per port).
+    SECURE_HSTS_SECONDS = env_int("SECURE_HSTS_SECONDS", 31536000)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
     # Preloading is a hard-to-undo decision for each deployment's domain, so it is not on by default.
     SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", False)
     if not SECURE_HSTS_PRELOAD:

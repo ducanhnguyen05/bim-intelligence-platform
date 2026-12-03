@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db import DatabaseError, connection
 from django.urls import path
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
@@ -13,6 +14,12 @@ from tasks import api as tasks_api
 @authentication_classes([])
 @permission_classes([AllowAny])
 def health(request):
+    """Liveness and readiness for load balancers and container health checks: 503 if PostgreSQL is unreachable."""
+    try:
+        with connection.cursor() as c:
+            c.execute("SELECT 1")
+    except DatabaseError:
+        return Response({"status": "unavailable", "database": "unreachable"}, status=503)
     return Response({"status": "ok"})
 
 
