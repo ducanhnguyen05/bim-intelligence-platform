@@ -219,12 +219,16 @@ limits this sets.
 | Backend (pytest, real PostgreSQL), 233 tests | extraction golden test against the demo model's expected values, upload validation and storage, ingestion transactions, re-upload and revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, **permission matrix over every API route**, CSRF refusal on every state-changing route, API responses; **v0.2.1 regression tests** for every review finding (stale worker attempts, upload vs. garbage collection with real concurrent sessions, identity flags, database constraints, 0 bytes read for rejected uploads, memory/concurrency/queue limits, proxy-aware throttling, controlled 4xx answers for the tested malformed and concurrent requests) | `pytest` (in `backend/`) |
 | Backend corpus (local only), 11 tests | ingest every corpus file and compare with the IfcOpenShell reference | `pytest -m corpus` |
 | Unit (Vitest), 30 tests | property normalisation (IFC2X3/IFC4 type links, same-named sets, absent values), spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison | `npm test` |
-| Comparator (node:test), 4 tests | the benchmark's scoring logic | `node --test bench/` (repo root) |
+| Comparator (node:test), 4 tests | the benchmark's scoring logic | `node --test bench/compare.test.mjs` (repo root) |
 | End-to-end (Playwright), 22 tests | load, click-to-select with pixel-checked highlight, IFC data panel, hide/isolate/show all, storey isolate, error states, demo model, **no-egress proof**, CSP enforcement, detector self-checks, benchmark engine smoke test; **with the backend:** register → project → upload → ingest → reopen, stored data agrees with the viewer for every demo element, other users get 404, a signed-in user's local file is uploaded only after Save to project, a truncated upload fails with a readable message, signing out closes the open model (also mid-download and when the logout request fails). The no-egress proof runs with the backend up, so it also shows that a guest sends nothing to it | `npm run test:e2e` |
 | Lint and checks | ruff, migrations up to date, Django deployment checks, TypeScript `strict` | see [backend/README.md](backend/README.md), `npm run typecheck` |
 
 The end-to-end tests run against the **production build** and a real backend on a throwaway database, and use the
 synthetic demo model. CI therefore needs no private data. GitHub Actions runs everything on each push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+Node.js versions: CI runs Node 24; development and the local test runs used Node 26. `package.json` allows 22.12+,
+24 and 26. The commands above work on all of them. Pass `node --test` a test file rather than a directory: Node 26
+searches inside a directory argument, while Node 22 and 24 treat it as a file pattern that matches no test file.
 
 ## Architecture
 

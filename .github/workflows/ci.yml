@@ -52,7 +52,9 @@ jobs:
       - name: Unit tests (viewer)
         run: npm test
       - name: Unit tests (benchmark comparator)
-        run: node --test bench/
+        # An explicit file: Node 22/24 treat `node --test <dir>` as a pattern that matches the directory itself
+        # (only Node 26+ searches inside a directory argument), and a missing file fails instead of running 0 tests.
+        run: node --test bench/compare.test.mjs
         working-directory: .
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium

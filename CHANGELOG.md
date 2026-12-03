@@ -83,6 +83,10 @@ Findings, failures and fixes are listed in [docs/review-v0.2.1.md](docs/review-v
 
 ### Tests
 
+- CI: the benchmark comparator step ran `node --test bench/`, which only Node 26 resolves to the test files inside
+  the directory. On CI's Node 24 it failed, so every CI run since v0.1.0 stopped there and the end-to-end step
+  never ran on GitHub (it ran locally). The step now names the test file.
+
 - Backend: 155 → 233 tests, including CSRF refusal on every state-changing route and project-list isolation.
 - End-to-end: 18 → 22 tests.
 

@@ -40,7 +40,7 @@ spatial container — and say "not present in file" instead of inventing values)
   - *GlobalId lookup / highlight*: sampled GlobalIds found and highlighted without error
   - *memory*: JS heap (CDP) and renderer-process RSS — approximate
   - *egress*: every request leaving the app origin is counted (must be 0)
-- **Comparator is unit-tested** (`node --test bench/`).
+- **Comparator is unit-tested** (`node --test bench/compare.test.mjs`).
 
 ### Caveats (read before quoting numbers)
 

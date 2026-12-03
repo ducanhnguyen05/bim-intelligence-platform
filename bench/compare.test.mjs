@@ -1,4 +1,4 @@
-// Unit tests for the comparison helpers. Run: node --test bench/
+// Unit tests for the comparison helpers. Run from the repo root: node --test bench/compare.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compareSets, sameValue, compareElement } from "./compare.mjs";
