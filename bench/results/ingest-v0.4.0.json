@@ -1,0 +1,265 @@
+{
+ "date": "2026-12-03",
+ "what": "v0.4.0 corpus ingestion: upload -> worker child process (default limits) -> PostgreSQL, stored rows compared with the IfcOpenShell reference samples (50 per file)",
+ "environment": "Linux VM, Python 3.12.16, PostgreSQL 14, single worker",
+ "results": [
+  {
+   "file": "digitalhub_ifc4",
+   "size_mb": 14.3,
+   "status": "ready",
+   "schema": "IFC4",
+   "records": 1037,
+   "elements": 720,
+   "reference_elements": 705,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 1.74,
+    "extract_seconds": 1.57
+   },
+   "peak_rss_mb": 307
+  },
+  {
+   "file": "duplex_ifc2x3",
+   "size_mb": 2.4,
+   "status": "ready",
+   "schema": "IFC2X3",
+   "records": 295,
+   "elements": 218,
+   "reference_elements": 215,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 0.34,
+    "extract_seconds": 0.25
+   },
+   "peak_rss_mb": 201
+  },
+  {
+   "file": "fzk_haus_ifc4",
+   "size_mb": 2.6,
+   "status": "ready",
+   "schema": "IFC4",
+   "records": 113,
+   "elements": 85,
+   "reference_elements": 82,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 0.22,
+    "extract_seconds": 0.18
+   },
+   "peak_rss_mb": 201
+  },
+  {
+   "file": "issue098_large_ifc2x3",
+   "size_mb": 72.9,
+   "status": "ready",
+   "schema": "IFC2X3",
+   "records": 14642,
+   "elements": 11298,
+   "reference_elements": 11124,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 11.87,
+    "extract_seconds": 9.88
+   },
+   "peak_rss_mb": 804
+  },
+  {
+   "file": "kit_road_ifc4x3rc2",
+   "size_mb": 0.4,
+   "status": "rejected at upload (unsupported_schema)",
+   "message": "Schema IFC4X3_RC2 is not supported. Supported schemas: IFC2X3, IFC4 and IFC4X3 (ADD2)."
+  },
+  {
+   "file": "private_a_ifc2x3",
+   "size_mb": 4.9,
+   "status": "ready",
+   "schema": "IFC2X3",
+   "records": 720,
+   "elements": 646,
+   "reference_elements": 638,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 0.59,
+    "extract_seconds": 0.45
+   },
+   "peak_rss_mb": 216
+  },
+  {
+   "file": "samplehouse_ifc4",
+   "size_mb": 2.3,
+   "status": "ready",
+   "schema": "IFC4",
+   "records": 75,
+   "elements": 60,
+   "reference_elements": 58,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 0.18,
+    "extract_seconds": 0.15
+   },
+   "peak_rss_mb": 201
+  },
+  {
+   "file": "schependomlaan_ifc2x3",
+   "size_mb": 49.3,
+   "status": "ready",
+   "schema": "IFC2X3",
+   "records": 3822,
+   "elements": 3635,
+   "reference_elements": 3573,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 6.84,
+    "extract_seconds": 5.76
+   },
+   "peak_rss_mb": 591
+  },
+  {
+   "file": "viadotto_ifc4x3",
+   "size_mb": 33.0,
+   "status": "ready",
+   "schema": "IFC4X3_ADD2",
+   "records": 6901,
+   "elements": 6891,
+   "reference_elements": 6449,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 3.58,
+    "extract_seconds": 2.83
+   },
+   "peak_rss_mb": 319
+  },
+  {
+   "file": "webifc_example_ifc2x3",
+   "size_mb": 0.4,
+   "status": "ready",
+   "schema": "IFC2X3",
+   "records": 120,
+   "elements": 115,
+   "reference_elements": 115,
+   "missing_reference_elements": 0,
+   "sample_agreement_pct": {
+    "ifcClass": 100.0,
+    "name": 100.0,
+    "description": 100.0,
+    "container": 100.0,
+    "materials": 100.0,
+    "psetsInstance": 100.0,
+    "psetsType": 100.0,
+    "qtosInstance": 100.0,
+    "qtosType": 100.0,
+    "type": 100.0
+   },
+   "warnings": [],
+   "timing": {
+    "total_seconds": 0.09,
+    "extract_seconds": 0.07
+   },
+   "peak_rss_mb": 202
+  }
+ ]
+}

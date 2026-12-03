@@ -19,7 +19,7 @@ docker compose run --rm --no-deps -T --entrypoint tar api -C /data/storage -czf 
 
 {
   echo "created_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  echo "image_tag=${IMAGE_TAG:-0.3.0}"
+  echo "image_tag=${IMAGE_TAG:-0.4.0}"
   echo "postgres=$(docker compose exec -T db postgres --version)"
 } > "$dest/manifest.txt"
 (cd "$dest" && sha256sum db.dump storage.tar.gz manifest.txt > SHA256SUMS)

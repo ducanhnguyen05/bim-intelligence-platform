@@ -111,7 +111,8 @@ test("portfolio screenshots from the demo data", async ({ browser }) => {
   await o.setViewportSize(DESKTOP);
   await open3D(o, projectId);
   await o.goto(`/#/projects/${projectId}/members`);
-  await expect(o.getByTestId("member-table").locator("tbody tr")).toHaveCount(4);
+  // owner, manager, logistics and the two workers
+  await expect(o.getByTestId("member-table").locator("tbody tr")).toHaveCount(5);
   await settle(o);
   await o.screenshot({ path: `${OUT}08-owner-members.png` });
 
