@@ -314,7 +314,6 @@ def test_a2_storage_check_deletes_orphans_only_when_asked(ifc_model, alice, monk
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: first_version is set only when the anchor is created", **XFAIL)
 def test_a3_first_version_is_the_earliest_even_when_versions_finish_out_of_order(ifc_model, alice, tmp_path):
     v1 = upload(ifc_model, alice, demo_bytes())
     v2 = upload(ifc_model, alice, revised_demo(tmp_path))
@@ -342,15 +341,52 @@ def reassigned_wall_south(tmp_path) -> bytes:
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: duplicate/reassigned GlobalIds silently reuse the anchor", **XFAIL)
 def test_a4_a_reassigned_global_id_flags_the_anchor_for_review(ifc_model, alice, tmp_path):
     ingest(upload(ifc_model, alice, demo_bytes()).pk)
     before = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
-    ingest(upload(ifc_model, alice, reassigned_wall_south(tmp_path)).pk)
+    assert not before.needs_review
+    v2 = ingest(upload(ifc_model, alice, reassigned_wall_south(tmp_path)).pk)
     after = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
     assert after.pk == before.pk  # references are preserved for human review ...
     assert after.needs_review  # ... but the anchor is marked ambiguous
     assert {r["code"] for r in after.review_reasons} == {"duplicate_global_id", "class_changed"}
+    dup = next(r for r in after.review_reasons if r["code"] == "duplicate_global_id")
+    assert dup["version"] == v2.number and dup["elements"] == 2 and len(dup["skipped_step_ids"]) == 1
+    snap = ElementSnapshot.objects.get(version=v2, global_id=WALL_SOUTH)
+    assert snap.duplicate_count == 2 and snap.step_id == dup["kept_step_id"]
+
+
+@pytest.mark.django_db
+def test_a4_a_clean_revision_flags_nothing(ifc_model, alice, tmp_path):
+    ingest(upload(ifc_model, alice, demo_bytes()).pk)
+    ingest(upload(ifc_model, alice, revised_demo(tmp_path)).pk)
+    assert not BimObject.objects.filter(model=ifc_model, needs_review=True).exists()
+    assert set(ElementSnapshot.objects.values_list("duplicate_count", flat=True)) == {1}
+
+
+@pytest.mark.django_db
+def test_a4_a_duplicate_in_the_first_upload_flags_the_new_anchor(ifc_model, alice, tmp_path):
+    v1 = ingest(upload(ifc_model, alice, reassigned_wall_south(tmp_path)).pk)
+    obj = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
+    assert obj.needs_review and [r["code"] for r in obj.review_reasons] == ["duplicate_global_id"]
+    assert obj.first_version_id == v1.pk
+
+
+@pytest.mark.django_db
+def test_a4_the_flag_stays_until_a_person_reviews_it_and_the_api_shows_it(ifc_model, alice, tmp_path):
+    ingest(upload(ifc_model, alice, demo_bytes()).pk)
+    ingest(upload(ifc_model, alice, reassigned_wall_south(tmp_path)).pk)
+    v3 = ingest(upload(ifc_model, alice, demo_bytes() + b"\n").pk)  # a clean file again
+    obj = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
+    assert obj.needs_review and obj.ifc_class == "IFCWALL"
+    assert [r["code"] for r in obj.review_reasons].count("class_changed") == 2  # changed away and back
+    c = Client()
+    c.force_login(alice)
+    element = c.get(f"/api/versions/{v3.pk}/elements/{WALL_SOUTH}/").json()
+    assert element["bim_object"]["needs_review"] is True
+    assert element["duplicate_count"] == 1
+    history = c.get(f"/api/models/{ifc_model.pk}/objects/{WALL_SOUTH}/").json()
+    assert history["needs_review"] is True and len(history["review_reasons"]) == 3
 
 
 # --- A5: PostgreSQL must reject references across models --------------------------------------------------------

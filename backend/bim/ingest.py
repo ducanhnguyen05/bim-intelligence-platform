@@ -104,6 +104,27 @@ def fail(version: ModelVersion, token, stage: str, code: str, message: str) -> M
     return version
 
 
+def duplicated_global_ids(warnings: list[dict]) -> dict[str, dict]:
+    """GlobalIds shared by several elements in this file: {gid: {kept_step_id, skipped_step_ids, elements}}."""
+    found: dict[str, dict] = {}
+    for w in warnings:
+        if w.get("code") == "duplicate_global_id":
+            d = found.setdefault(w["global_id"], {"kept_step_id": w["kept_step_id"], "skipped_step_ids": []})
+            d["skipped_step_ids"].append(w["skipped_step_id"])
+    for d in found.values():
+        d["elements"] = 1 + len(d["skipped_step_ids"])
+    return found
+
+
+def flag(obj: BimObject, code: str, version: ModelVersion, detail: dict) -> bool:
+    """Mark an anchor's identity as needing human review. Returns True if a new reason was added."""
+    if any(r.get("code") == code and r.get("version") == version.number for r in obj.review_reasons):
+        return False
+    obj.review_reasons = [*obj.review_reasons, {"code": code, "version": version.number, **detail}]
+    obj.needs_review = True
+    return True
+
+
 def store(version: ModelVersion, result: ExtractResult, token, started: float | None = None) -> None:
     """Write one version's extraction result. Must run inside a transaction.
 
@@ -118,34 +139,49 @@ def store(version: ModelVersion, result: ExtractResult, token, started: float | 
     becomes_current = current is None or version.number > current.number
     warnings = list(result.warnings)
 
-    anchors = {o.global_id: o for o in BimObject.objects.filter(model=model).select_related("last_seen_version")}
+    anchors = {
+        o.global_id: o
+        for o in BimObject.objects.filter(model=model).select_related("first_version", "last_seen_version")
+    }
     present = {r["global_id"] for r in result.records}
     previously_active = sum(1 for o in anchors.values() if o.status == BimObject.Status.ACTIVE)
+    duplicates = duplicated_global_ids(result.warnings)
 
     new_objects, changed = [], []
     for r in result.records:
-        obj = anchors.get(r["global_id"])
+        gid = r["global_id"]
+        obj = anchors.get(gid)
+        dirty = is_new = False
         if obj is None:
+            is_new = True
             obj = BimObject(
                 model=model,
-                global_id=r["global_id"],
+                global_id=gid,
                 ifc_class=r["ifc_class"],
                 status=BimObject.Status.ACTIVE if becomes_current else BimObject.Status.REMOVED,
                 first_version=version,
                 last_seen_version=version,
             )
-            anchors[r["global_id"]] = obj
+            anchors[gid] = obj
             new_objects.append(obj)
-            continue
-        if obj.last_seen_version.number < version.number:
-            obj.last_seen_version = version
+        else:
+            if version.number < obj.first_version.number:  # an older version finished after a newer one
+                obj.first_version = version
+                dirty = True
             if obj.ifc_class != r["ifc_class"]:
                 warnings.append(
-                    {"code": "class_changed", "global_id": obj.global_id, "from": obj.ifc_class, "to": r["ifc_class"]}
+                    {"code": "class_changed", "global_id": gid, "from": obj.ifc_class, "to": r["ifc_class"]}
                 )
+                dirty |= flag(obj, "class_changed", version, {"from": obj.ifc_class, "to": r["ifc_class"]})
+            if obj.last_seen_version.number < version.number:
+                obj.last_seen_version = version
                 obj.ifc_class = r["ifc_class"]
-            if becomes_current:
-                obj.status = BimObject.Status.ACTIVE
+                if becomes_current:
+                    obj.status = BimObject.Status.ACTIVE
+                dirty = True
+        if gid in duplicates:
+            dirty |= flag(obj, "duplicate_global_id", version, duplicates[gid])
+        if dirty and not is_new:
             changed.append(obj)
 
     removed = 0
@@ -172,12 +208,17 @@ def store(version: ModelVersion, result: ExtractResult, token, started: float | 
     for obj in changed:
         obj.updated_at = now  # bulk_update does not apply auto_now
     BimObject.objects.bulk_create(new_objects, batch_size=BATCH)
-    BimObject.objects.bulk_update(changed, ["status", "last_seen_version", "ifc_class", "updated_at"], batch_size=BATCH)
+    BimObject.objects.bulk_update(
+        changed,
+        ["status", "first_version", "last_seen_version", "ifc_class", "needs_review", "review_reasons", "updated_at"],
+        batch_size=BATCH,
+    )
     ElementSnapshot.objects.bulk_create(
         (
             ElementSnapshot(
                 version=version,
                 bim_object=anchors[r["global_id"]],
+                duplicate_count=duplicates.get(r["global_id"], {}).get("elements", 1),
                 **{f: r[f] for f in ElementSnapshot.RECORD_FIELDS},
             )
             for r in result.records

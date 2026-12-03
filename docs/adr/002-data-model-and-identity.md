@@ -44,10 +44,43 @@ Three facts constrain the design:
   - New GlobalId → new anchor.
   - GlobalId no longer present → anchor marked `removed`. **Anchors are never deleted**, so references from future
     operational data never dangle. An anchor that reappears in a later version becomes `active` again.
+- `first_version` is the lowest-numbered version the element appears in and `last_seen_version` the highest,
+  whatever order the versions finish processing in (v0.2.1).
 - Inside one file, a duplicated GlobalId keeps the element with the lowest STEP id and is reported; a missing or
   malformed GlobalId skips the element and is reported.
 - If more than half of a model's active anchors disappear in one upload (and there were at least 10), the version
   carries a `possible_global_id_regeneration` warning (fact 3). Nothing is merged automatically.
+### Ambiguous identity (`needs_review`, v0.2.1)
+
+A GlobalId is only a reliable identity while exactly one element carries it. Two situations make an anchor
+ambiguous, and the anchor is then **flagged, never re-pointed or deleted**:
+
+| Reason (`review_reasons[].code`) | When | Recorded detail |
+|---|---|---|
+| `duplicate_global_id` | several elements in one version's file carry the GlobalId; the lowest STEP id is stored | version, elements sharing it, kept and skipped STEP ids; the snapshot's `duplicate_count` |
+| `class_changed` | the element's IFC class differs between versions (e.g. `IFCWALL` → `IFCSLAB`) | version, from, to |
+
+- `needs_review` stays set until a person reviews the anchor. Later clean versions do not clear it, because a
+  past mix-up may already have attached data to the wrong element.
+- Even benign-looking changes (`IFCWALL` ↔ `IFCWALLSTANDARDCASE` between exports) are flagged: only a person can
+  tell whether it is still the same physical element.
+- The flag and its reasons are part of the element and object API responses, and the viewer shows a warning in
+  the "Stored in project" section.
+
+**Binding requirements for v0.3.0 (task management)**, which links operational data to anchors:
+
+1. **No new tasks on ambiguous elements.** Creating a task (or any operational link) for an anchor with
+   `needs_review` is refused until a person resolves the review.
+2. **No silent transfer.** Existing tasks are never moved, re-pointed or re-matched automatically to another
+   anchor or element. When an anchor becomes ambiguous, its existing tasks stay attached to the same anchor UUID
+   and are themselves marked for review, so a person decides whether they still apply to the element now
+   carrying that GlobalId.
+3. **No misleading highlights.** The 3D view does not present an ambiguous anchor as a confirmed task location:
+   a task whose anchor needs review is shown as "location needs review" (not highlighted as the element), until
+   the review is resolved.
+4. **Preserve for review.** Resolving a review records who decided what and when; nothing about the earlier
+   association is deleted.
+
 - Linking the same physical object across two models (e.g. a column in Architecture and in Structure) is not
   automatic. It is a later, human-confirmed feature.
 

@@ -27,6 +27,11 @@ class BimObject(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
     first_version = models.ForeignKey(ModelVersion, on_delete=models.RESTRICT, related_name="+")
     last_seen_version = models.ForeignKey(ModelVersion, on_delete=models.RESTRICT, related_name="+")
+    # Set when this anchor's identity is ambiguous: its GlobalId was shared by several elements in a version,
+    # or its IFC class changed between versions. The anchor (and anything that will reference it) is kept, but
+    # it may now stand for a different physical element. Only a person can clear it (from v0.3.0 on).
+    needs_review = models.BooleanField(default=False)
+    review_reasons = models.JSONField(default=list, blank=True, help_text="[{code, version, ...}]")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -71,6 +76,9 @@ class ElementSnapshot(models.Model):
     has_body = models.BooleanField()
     is_opening = models.BooleanField()
     is_spatial = models.BooleanField()
+    # Number of elements in this version's file that carried this GlobalId (> 1: ambiguous; the lowest STEP
+    # id was stored and the anchor is flagged for review).
+    duplicate_count = models.PositiveSmallIntegerField(default=1)
 
     class Meta:
         db_table = "element_snapshot"

@@ -3,7 +3,7 @@
  * It shows the element's stable reference and whether the server's stored data (IfcOpenShell) agrees with
  * what the viewer read from the same file (web-ifc). textContent only.
  */
-import type { StoredElement } from "../api/client";
+import type { ReviewReason, StoredElement } from "../api/client";
 import type { Comparison } from "../api/stored";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: string): HTMLElementTagNameMap[K] {
@@ -11,6 +11,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   if (text !== undefined) e.textContent = text;
   if (cls) e.className = cls;
   return e;
+}
+
+export function describeReason(r: ReviewReason): string {
+  if (r.code === "duplicate_global_id") return `v${r.version}: ${r.elements ?? "several"} elements in the file share this GlobalId`;
+  if (r.code === "class_changed") return `v${r.version}: IFC class changed from ${r.from} to ${r.to}`;
+  return `v${r.version}: ${r.code}`;
 }
 
 export function storedSection(stored: StoredElement | null, cmp: Comparison | null, error?: string): HTMLElement {
@@ -35,6 +41,15 @@ export function storedSection(stored: StoredElement | null, cmp: Comparison | nu
   row("STEP line", `#${stored.step_id}`, "mono");
   if (stored.storey_name) row("Storey", stored.storey_name);
   s.append(dl);
+  if (stored.bim_object.needs_review) {
+    const warn = el("div", undefined, "identity-review");
+    warn.dataset.testid = "identity-review";
+    warn.append(el("p", "⚠ Identity needs review: this reference may now stand for a different element."));
+    const ul = el("ul", undefined, "small");
+    for (const r of stored.bim_object.review_reasons) ul.append(el("li", describeReason(r)));
+    warn.append(ul);
+    s.append(warn);
+  }
   if (cmp) {
     const ok = cmp.differences.length === 0;
     const p = el(

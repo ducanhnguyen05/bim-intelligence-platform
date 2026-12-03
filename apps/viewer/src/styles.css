@@ -123,6 +123,8 @@ table.props td:first-child { color: var(--muted); width: 45%; }
 .stored .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
 .stored .kv dt { color: var(--muted); }
 .stored .kv dd { margin: 0; overflow-wrap: anywhere; }
+.stored .identity-review { margin-top: 8px; padding: 6px 10px; border-left: 3px solid #d97706; background: #fffbeb; color: #78350f; font-size: 13px; }
+.stored .identity-review p { margin: 0 0 4px; font-weight: 600; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .agree { color: #166534; font-size: 13px; }
 .disagree { color: var(--err); font-size: 13px; }

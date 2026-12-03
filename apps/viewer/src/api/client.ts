@@ -87,7 +87,25 @@ export interface StoredElement {
   type_psets: Sets;
   qtos: Sets;
   type_qtos: Sets;
-  bim_object: { id: string; status: "active" | "removed"; first_version: number; last_seen_version: number };
+  /** Elements in this version's file that carried this GlobalId (> 1: ambiguous). */
+  duplicate_count: number;
+  bim_object: {
+    id: string;
+    status: "active" | "removed";
+    first_version: number;
+    last_seen_version: number;
+    /** The reference may now stand for a different physical element; a person has to confirm it. */
+    needs_review: boolean;
+    review_reasons: ReviewReason[];
+  };
+}
+
+export interface ReviewReason {
+  code: "duplicate_global_id" | "class_changed" | string;
+  version: number;
+  from?: string;
+  to?: string;
+  elements?: number;
 }
 
 export const USABLE: VersionStatus[] = ["ready", "ready_with_warnings"];

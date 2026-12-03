@@ -33,7 +33,10 @@ class BimObjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BimObject
-        fields = ["id", "global_id", "ifc_class", "status", "first_version", "last_seen_version", "created_at"]
+        fields = [
+            "id", "global_id", "ifc_class", "status", "first_version", "last_seen_version",
+            "needs_review", "review_reasons", "created_at",
+        ]  # fmt: skip
         read_only_fields = fields
 
 

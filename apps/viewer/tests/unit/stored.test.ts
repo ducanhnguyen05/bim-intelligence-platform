@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StoredElement } from "../../src/api/client";
 import { compareWithLocal, sameValue, storedToElementInfo } from "../../src/api/stored";
+import { describeReason } from "../../src/ui/storedPanel";
 import { absent, present, type ElementInfo } from "../../src/engine/ViewerEngine";
 
 const stored: StoredElement = {
@@ -21,7 +22,15 @@ const stored: StoredElement = {
   type_psets: { Pset_WallCommon: { IsExternal: true, ThermalTransmittance: 0.28 } },
   qtos: { Qto_WallBaseQuantities: { Length: 10, NetVolume: 6 } },
   type_qtos: {},
-  bim_object: { id: "uuid", status: "active", first_version: 1, last_seen_version: 1 },
+  duplicate_count: 1,
+  bim_object: {
+    id: "uuid",
+    status: "active",
+    first_version: 1,
+    last_seen_version: 1,
+    needs_review: false,
+    review_reasons: [],
+  },
 };
 
 /** What the viewer reads locally for the same wall (as That Open reports it). */
@@ -103,5 +112,17 @@ describe("sameValue", () => {
     ["a", "b", false],
   ])("%s vs %s -> %s", (a, b, expected) => {
     expect(sameValue(a, b)).toBe(expected);
+  });
+});
+
+describe("identity review reasons", () => {
+  it("explains why a stored reference needs review", () => {
+    expect(describeReason({ code: "duplicate_global_id", version: 2, elements: 3 })).toBe(
+      "v2: 3 elements in the file share this GlobalId",
+    );
+    expect(describeReason({ code: "class_changed", version: 4, from: "IFCWALL", to: "IFCSLAB" })).toBe(
+      "v4: IFC class changed from IFCWALL to IFCSLAB",
+    );
+    expect(describeReason({ code: "something_new", version: 5 })).toBe("v5: something_new");
   });
 });
