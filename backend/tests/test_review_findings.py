@@ -724,6 +724,33 @@ def test_b3_production_throttles_use_a_shared_cache():
     assert s == "django.core.cache.backends.db.DatabaseCache"
 
 
+def failed_logins(n, remote_addr, forwarded_for=None):
+    c = Client(REMOTE_ADDR=remote_addr)
+    extra = {"HTTP_X_FORWARDED_FOR": forwarded_for} if forwarded_for else {}
+    body = {"username": "nobody", "password": "wrong"}
+    return [c.post("/api/auth/login", body, content_type="application/json", **extra).status_code for _ in range(n)]
+
+
+@pytest.fixture
+def strict_login_throttle(settings):
+    from django.core.cache import cache
+
+    cache.clear()
+    settings.REST_FRAMEWORK = {
+        **settings.REST_FRAMEWORK,
+        "DEFAULT_THROTTLE_RATES": {"auth": "2/min", "upload": "9/min"},
+    }
+    yield settings
+    cache.clear()
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: NUM_PROXIES unset, so DRF uses the client's X-Forwarded-For as identity", **XFAIL)
+def test_b3_a_client_cannot_escape_the_login_throttle_by_forging_x_forwarded_for(strict_login_throttle):
+    assert failed_logins(2, "198.51.100.7") == [400, 400]
+    assert failed_logins(1, "198.51.100.7", forwarded_for="10.9.9.9") == [429]
+
+
 # --- C2: malformed requests are 4xx, never 500 -------------------------------------------------------------------
 
 
