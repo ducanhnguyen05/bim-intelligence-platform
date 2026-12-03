@@ -4,7 +4,9 @@
 Used by the `compose` CI job (.github/workflows/ci.yml); runs by hand too (Python 3.10+, standard library only):
   python3 deploy/tests/smoke.py basic limits     # TLS, headers, cookies, CSRF, proxy limits
   python3 deploy/tests/smoke.py workflow         # needs the demo data (accounts in deploy/secrets/demo-accounts.txt)
-  python3 deploy/tests/smoke.py verify [--write] # after a restart / restore: everything from `workflow` is still there
+  python3 deploy/tests/smoke.py logistics        # after `workflow`: the materials workflow of v0.4.0
+  python3 deploy/tests/smoke.py verify [--write] # after a restart / restore: everything from `workflow` and
+                                                 # `logistics` is still there
   python3 deploy/tests/smoke.py empty            # a wiped deployment holds no accounts
 
 Stages:
@@ -17,8 +19,14 @@ Stages:
             it → manager creates a task on an element for a worker → the worker sees only their tasks and
             starts it → the manager sees the status, the history and the 3D overlay colour; the stored file
             downloads byte-identical. Writes deploy/secrets/smoke-state.json for `verify`.
-  verify    the state from `workflow` survived (task status and history, version, file bytes, demo data);
-            with --write the worker then completes the task (the restored database accepts writes)
+  logistics Logistics role and its limits (manager, worker) → the Excel template downloaded, filled in (standard
+            library only) and uploaded → preview → confirmation by digest (a wrong digest is refused) → the same
+            file again refused → manager requests the material for the demo door task → Logistics approves →
+            partial receipt of the imported delivery → reservation → the worker sees the task materially ready
+            → issue → balances equal the ledger sums; no commercial data in any manager or worker response
+  verify    the state from `workflow` and `logistics` survived (task status and history, version, file bytes,
+            demo data, stock figures, ledger sums, import, readiness); with --write the worker then completes
+            the task and Logistics receives more of the delivery (the restored database accepts writes)
   empty     no demo account can sign in
 """
 
@@ -26,6 +34,7 @@ from __future__ import annotations
 
 import hashlib
 import http.client
+import io
 import json
 import os
 import re
@@ -36,8 +45,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import zipfile
+from datetime import date, timedelta
 from http.cookiejar import CookieJar
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 DEPLOY = Path(__file__).resolve().parents[1]
 REPO = DEPLOY.parent
@@ -48,6 +60,11 @@ STATE_FILE = Path(os.environ.get("SMOKE_STATE_FILE", DEPLOY / "secrets" / "smoke
 FIXTURE = REPO / "apps" / "viewer" / "tests" / "fixtures" / "demo-house.ifc"
 DEMO_PROJECT = "Riverside Clinic (demo)"
 DEMO_TASKS = 15
+DOOR_TASK = "Hang door G-01"
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+# Never sent to managers or workers. Prices are JSON strings; quoted so timestamps cannot match.
+COMMERCIAL_KEYS = ("supplier", "reference", "unit_price", "currency", "delivery_line", "delivery_id", "import_id",
+                   "source_import", "close_reason")  # fmt: skip
 
 
 class Failure(Exception):
@@ -78,6 +95,7 @@ class Client:
             handlers.append(urllib.request.HTTPSHandler(context=ctx))
         self.opener = urllib.request.build_opener(*handlers)
         self.last_headers: http.client.HTTPMessage | None = None
+        self.bodies: list[str] = []  # every response body, for the confidentiality checks
 
     def cookie(self, name: str):
         return next((c for c in self.jar if c.name == name), None)
@@ -96,6 +114,8 @@ class Client:
         except urllib.error.HTTPError as e:
             status, raw, self.last_headers = e.code, e.read(), e.headers
         ctype = (self.last_headers.get("Content-Type") or "") if self.last_headers else ""
+        if "json" in ctype:
+            self.bodies.append(f"{method} {path} {raw.decode(errors='replace')}")
         return status, (json.loads(raw) if raw and "json" in ctype else raw)
 
     def ok(self, method: str, path: str, body=None, **kw):
@@ -114,7 +134,8 @@ def accounts() -> dict[str, tuple[str, str]]:
     """role-or-username → (username, password), from the seed_demo output saved by demo.sh or CI."""
     text = ACCOUNTS_FILE.read_text(encoding="utf-8")
     found: dict[str, tuple[str, str]] = {}
-    for role, username, password in re.findall(r"^\s+(owner|manager|logistics|worker)\s+(\S+)\s+(\S+)", text, re.MULTILINE):
+    pattern = r"^\s+(owner|manager|logistics|worker)\s+(\S+)\s+(\S+)"
+    for role, username, password in re.findall(pattern, text, re.MULTILINE):
         found[username] = (username, password)
         found.setdefault(role, (username, password))
     if "manager" not in found or "demo.electrician" not in found:
@@ -285,6 +306,191 @@ def stage_workflow() -> None:
     print(f"  state saved to {STATE_FILE}")
 
 
+def filled_template(template: bytes, sheets: dict[str, list[list]]) -> bytes:
+    """The downloaded template with rows added below each named sheet's header, with the standard library only:
+    inline strings and numbers. Each sheet's declared <dimension> is left as it was (stale), as some tools leave
+    it; the importer must read every row regardless."""
+    src = zipfile.ZipFile(io.BytesIO(template))
+    names = dict(re.findall(r'<sheet name="([^"]+)"[^>]*r:id="([^"]+)"', src.read("xl/workbook.xml").decode()))
+    rels = dict(re.findall(r'Target="/?([^"]+)" Id="([^"]+)"', src.read("xl/_rels/workbook.xml.rels").decode()))
+    rels = {rid: (t if t.startswith("xl/") else f"xl/{t}") for t, rid in rels.items()}
+    targets = {rels[names[title]]: rows for title, rows in sheets.items()}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for info in src.infolist():
+            data = src.read(info)
+            if info.filename in targets:
+                xml = []
+                for r, values in enumerate(targets[info.filename], start=2):
+                    cells = []
+                    for c, v in enumerate(values):
+                        ref = f"{chr(ord('A') + c)}{r}"
+                        if isinstance(v, (int, float)):
+                            cells.append(f'<c r="{ref}"><v>{v}</v></c>')
+                        else:
+                            cells.append(f'<c r="{ref}" t="inlineStr"><is><t>{escape(str(v))}</t></is></c>')
+                    xml.append(f'<row r="{r}">{"".join(cells)}</row>')
+                data = data.replace(b"</sheetData>", "".join(xml).encode() + b"</sheetData>")
+            dst.writestr(info, data)
+    return out.getvalue()
+
+
+def no_commercial_data(client: Client, who: str, values: list[str]) -> None:
+    leaks = [f"{k!r} in {b[:80]}" for b in client.bodies for k in COMMERCIAL_KEYS if f'"{k}":' in b]
+    leaks += [f"{v!r} in {b[:80]}" for b in client.bodies for v in values if v in b]
+    check(client.bodies and not leaks, f"no commercial data in {len(client.bodies)} {who} responses {leaks[:3]}")
+
+
+def ledger_sums(c: Client, pid: str, material_id: str) -> dict[str, float]:
+    rows, page = [], 1
+    while True:
+        data = c.ok("GET", f"/api/projects/{pid}/inventory/transactions/?material={material_id}&page={page}")
+        rows += data["results"]
+        if not data["next"]:
+            break
+        page += 1
+    return {k: sum(float(r[f"{k}_delta"]) for r in rows) for k in ("on_hand", "reserved", "issued")}
+
+
+def check_stock(c: Client, pid: str, material_id: str, expected: dict[str, str], when: str) -> None:
+    m = c.ok("GET", f"/api/materials/{material_id}/")
+    figures = {k: m[k] for k in expected}
+    check(figures == expected, f"{when}: stock figures {figures}")
+    sums = ledger_sums(c, pid, material_id)
+    check(
+        all(abs(sums[k] - float(m[k])) < 1e-9 for k in ("on_hand", "reserved", "issued")),
+        f"{when}: on hand, reserved and issued equal the ledger sums {sums}",
+    )
+
+
+def stage_logistics() -> None:
+    logistics = signed_in("demo.logistics")
+    manager = signed_in("manager")
+    worker = signed_in("demo.installer")
+    project = next((p for p in logistics.ok("GET", "/api/projects/") if p["name"] == DEMO_PROJECT), None)
+    check(project is not None and project["role"] == "logistics", "demo.logistics signs in with the Logistics role")
+    pid = project["id"]
+    summary = logistics.ok("GET", f"/api/projects/{pid}/logistics/summary/")
+    counts = f"{summary['pending_reviews']} awaiting review, {summary['overdue_lines']} overdue delivery lines"
+    check(summary["materials"] >= 11, f"Logistics overview: {summary['materials']} materials, {counts}")
+    for path in ("tasks/", "members/"):
+        status, _ = logistics.request("GET", f"/api/projects/{pid}/{path}")
+        check(status == 403, f"Logistics cannot read {path} (403)")
+    for path in ("logistics/summary/", "imports/", "suppliers/", "deliveries/", "imports/template/"):
+        status, _ = manager.request("GET", f"/api/projects/{pid}/{path}")
+        check(status == 403, f"a manager cannot read {path} (403)")
+    status, _ = worker.request("GET", f"/api/projects/{pid}/materials/")
+    check(status == 403, "a worker cannot read the catalog or stock (403)")
+
+    # The template, filled in and imported.
+    status, template = logistics.request("GET", f"/api/projects/{pid}/imports/template/", headers={"Accept": "*/*"})
+    ctype = logistics.last_headers.get("Content-Type") or ""
+    check(status == 200 and ctype.startswith(XLSX) and template[:2] == b"PK", "Excel template downloaded")
+    tag = uuid.uuid4().hex[:6].upper()
+    code, reference, supplier, price = f"SMOKE-BRK-{tag}", f"SMK-{tag}", f"Smoke Supplier {tag}", 3.25
+    expected = (date.today() + timedelta(days=3)).isoformat()
+    workbook = filled_template(template, {
+        "Materials": [[code, "Smoke test bracket", "pcs", "Smoke test"]],
+        "OpeningStock": [[code, 5]],
+        "Deliveries": [[reference, supplier, code, 10, expected, price]],
+    })  # fmt: skip
+    upload = {"Content-Type": XLSX, "X-File-Name": f"smoke-{tag}.xlsx"}
+    preview = logistics.ok("POST", f"/api/projects/{pid}/imports/", data=workbook, headers=upload)
+    s = preview["summary"]
+    check(
+        preview["status"] == "preview" and (s["materials_new"], s["opening_stock"], s["delivery_lines"], s["errors"])
+        == (1, 1, 1, 0),
+        f"workbook previewed, nothing applied yet: {s}",
+    )
+    status, payload = logistics.request("POST", f"/api/imports/{preview['id']}/confirm/", {"digest": "0" * 64})
+    check(status == 409 and payload["code"] == "preview_changed", "a confirmation naming another preview is refused")
+    applied = logistics.ok("POST", f"/api/imports/{preview['id']}/confirm/", {"digest": preview["digest"]})
+    check(applied["status"] == "applied", "preview confirmed and applied")
+    status, payload = logistics.request("POST", f"/api/projects/{pid}/imports/", data=workbook, headers=upload)
+    check(status == 409 and payload["code"] == "already_imported", "the same file again is refused (409)")
+    material = logistics.ok("GET", f"/api/projects/{pid}/materials/?q={code}")["results"][0]
+    check((material["on_hand"], material["incoming"]) == ("5", "10"), "opening stock 5 on hand, 10 incoming")
+
+    # The manager requests the material for the demo door task; Logistics approves.
+    door = next(t for t in manager.ok("GET", f"/api/projects/{pid}/tasks/?page_size=100")["results"]
+                if t["title"] == DOOR_TASK)  # fmt: skip
+    task = manager.ok("POST", f"/api/tasks/{door['id']}/materials/", {"material_id": material["id"], "quantity": "8"})
+    req = next(r for r in task["requirements"] if r["material"]["code"] == code)
+    check(req["status"] == "pending_review", f"manager requested 8 × {code} for “{DOOR_TASK}”")
+    task = logistics.ok("POST", f"/api/requirements/{req['id']}/review/", {"row_version": req["row_version"],
+                                                                         "decision": "approve"})  # fmt: skip
+    req = next(r for r in task["requirements"] if r["id"] == req["id"])
+    check(req["status"] == "approved", "Logistics approved the request")
+    mine = worker.ok("GET", f"/api/tasks/{door['id']}/materials/")
+    shown = next(r for r in mine["requirements"] if r["material"]["code"] == code)
+    # 5 in stock and 10 on order: the last of the 8 comes with the delivery, so that is the estimate.
+    check(shown["missing"] == "8" and shown["estimate"] == {"source": "incoming", "date": expected}
+          and "available" not in shown, f"the worker sees what is missing and its estimate, not the stock: "
+          f"{shown['estimate']}")  # fmt: skip
+
+    # Partial receipt, reservation, readiness, issue.
+    delivery = next(d for d in logistics.ok("GET", f"/api/projects/{pid}/deliveries/")["results"]
+                    if d["reference"] == reference)  # fmt: skip
+    line = delivery["lines"][0]
+    moved = logistics.ok("POST", f"/api/projects/{pid}/inventory/transactions/", {
+        "kind": "receipt", "delivery_line_id": line["id"], "quantity": "4", "row_version": line["row_version"],
+        "request_id": str(uuid.uuid4())})  # fmt: skip
+    line = moved["delivery_line"]
+    check((line["received"], line["remaining"], line["status"]) == ("4", "6", "partially_received"),
+          "partial receipt: 4 of 10 received, 6 still incoming")  # fmt: skip
+    moved = logistics.ok("POST", f"/api/projects/{pid}/inventory/transactions/", {
+        "kind": "reserve", "requirement_id": req["id"], "quantity": "8", "row_version": req["row_version"],
+        "request_id": str(uuid.uuid4())})  # fmt: skip
+    check(moved["requirement"]["reserved"] == "8", "8 reserved for the door task")
+    check(moved["readiness"]["state"] == "ready", "the door task is materially ready")
+    mine = next(t for t in worker.ok("GET", f"/api/projects/{pid}/tasks/?page_size=100")["results"]
+                if t["id"] == door["id"])  # fmt: skip
+    check(mine["readiness"]["state"] == "ready", "the worker sees the task materially ready")
+    req = moved["requirement"]
+    moved = logistics.ok("POST", f"/api/projects/{pid}/inventory/transactions/", {
+        "kind": "issue", "requirement_id": req["id"], "quantity": "8", "row_version": req["row_version"],
+        "request_id": str(uuid.uuid4())})  # fmt: skip
+    check(moved["requirement"]["issued"] == "8", "8 issued to the door task")
+    stock = {"on_hand": "1", "reserved": "0", "issued": "8", "incoming": "6"}
+    check_stock(logistics, pid, material["id"], stock, "after the issue")
+
+    values = [supplier, reference, f'"{price:.2f}"', f"smoke-{tag}.xlsx", "Demo Supplier", "DEL-A-", "DEL-B-"]
+    manager.ok("GET", f"/api/tasks/{door['id']}/materials/")
+    manager.ok("GET", f"/api/projects/{pid}/materials/?q={code}")
+    manager.ok("GET", f"/api/projects/{pid}/requirements/")
+    manager.ok("GET", f"/api/projects/{pid}/tasks/summary/")
+    manager.ok("GET", f"/api/tasks/{door['id']}/")
+    worker.ok("GET", f"/api/projects/{pid}/tasks/mine/summary/")
+    worker.ok("GET", f"/api/tasks/{door['id']}/")
+    no_commercial_data(manager, "manager", values)
+    no_commercial_data(worker, "worker", values)
+
+    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    state["logistics"] = {"project": pid, "material": material["id"], "line": line["id"], "import": preview["id"],
+                          "task": door["id"], "stock": stock, "values": values}  # fmt: skip
+    STATE_FILE.write_text(json.dumps(state))
+    print(f"  state saved to {STATE_FILE}")
+
+
+def verify_logistics(state: dict, write: bool) -> None:
+    logistics = signed_in("demo.logistics")
+    pid = state["project"]
+    check_stock(logistics, pid, state["material"], state["stock"], "after restart or restore")
+    check(logistics.ok("GET", f"/api/imports/{state['import']}/")["status"] == "applied", "the import is still applied")
+    worker = signed_in("demo.installer")
+    task = worker.ok("GET", f"/api/tasks/{state['task']}/materials/")
+    check(task["readiness"]["state"] == "ready", "the worker still sees the door task materially ready")
+    no_commercial_data(worker, "worker", state["values"])
+    if write:
+        line = logistics.ok("GET", f"/api/projects/{pid}/deliveries/?open=1")["results"]
+        line = next(ln for d in line for ln in d["lines"] if ln["id"] == state["line"])
+        logistics.ok("POST", f"/api/projects/{pid}/inventory/transactions/", {
+            "kind": "receipt", "delivery_line_id": line["id"], "quantity": "2", "row_version": line["row_version"],
+            "request_id": str(uuid.uuid4())})  # fmt: skip
+        stock = {"on_hand": "3", "reserved": "0", "issued": "8", "incoming": "4"}
+        check_stock(logistics, pid, state["material"], stock, "after a receipt on the restored database")
+
+
 def stage_verify(write: bool) -> None:
     state = json.loads(STATE_FILE.read_text())
     manager = signed_in("manager")
@@ -305,6 +511,8 @@ def stage_verify(write: bool) -> None:
         )
         check(t["status"] == "completed", "the worker completed the task (writes work)")
         check(manager.ok("GET", f"/api/tasks/{state['task']}/")["status"] == "completed", "the manager sees it completed")
+    if "logistics" in state:
+        verify_logistics(state["logistics"], write)
 
 
 def stage_empty() -> None:
@@ -319,6 +527,7 @@ def main(argv: list[str]) -> int:
         "session": stage_basic_session,
         "limits": stage_limits,
         "workflow": stage_workflow,
+        "logistics": stage_logistics,
         "verify": lambda: stage_verify("--write" in argv),
         "empty": stage_empty,
     }

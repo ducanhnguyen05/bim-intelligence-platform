@@ -166,6 +166,10 @@ jobs:
           grep -q "^  ROLE" secrets/demo-accounts.txt
       - name: Workflow over HTTPS - upload, background ingestion, manager task, worker status
         run: python3 tests/smoke.py session workflow
+      - name: Logistics over HTTPS - roles, Excel import, requirement, review, receipt, reservation, issue
+        run: |
+          python3 tests/smoke.py logistics
+          docker compose exec -T api python manage.py verify_inventory
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -224,6 +228,7 @@ jobs:
           python3 tests/smoke.py empty
           ./restore.sh --yes backups/ci
           python3 tests/smoke.py verify --write
+          docker compose exec -T api python manage.py verify_inventory
       - name: Service logs
         if: failure()
         run: |
