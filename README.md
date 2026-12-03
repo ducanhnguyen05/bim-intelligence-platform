@@ -2,7 +2,8 @@
 
 **Connect building models with the work on site. A manager picks an element in the 3D model and assigns a task;
 the worker sees their elements coloured by status in the whole building and reports progress; the manager sees
-the progress in 3D and on the task board.**
+the progress in 3D and on the task board. Logistics makes sure each task's materials are there: everyone sees
+whether a task is materially ready, and what is still missing.**
 
 BIM Intelligence Platform is an open-source, self-hosted platform that links building information models (BIM,
 IFC files) with construction management. It is built in milestones:
@@ -11,9 +12,10 @@ IFC files) with construction management. It is built in milestones:
 |---|---|
 | **IFC viewer** (v0.1.0) | **Implemented, tested and released.** Opens IFC files in the browser; a guest's file never leaves the computer. |
 | **Projects and IFC ingestion backend** (v0.2.0, reliability fixes in v0.2.1) | **Implemented, tested and released.** Accounts, projects, stored IFC versions, IfcOpenShell extraction into PostgreSQL, stable element references. |
-| **Construction management** (v0.3.0) | **Implemented and tested.** Owner, manager, worker and viewer roles; tasks on individual building elements with full history; task status colours in 3D; manager and worker workspaces. |
-| **Deployment** (v0.3.0) | **Implemented and tested in CI.** Docker Compose with HTTPS, PostgreSQL 17, a separate ingestion worker, backup and restore, and an optional synthetic demo. |
-| Logistics, service manuals, AI features | Planned for later milestones, not implemented. |
+| **Construction management** (v0.3.0) | **Implemented, tested and released.** Owner, manager, worker and viewer roles; tasks on individual building elements with full history; task status colours in 3D; manager and worker workspaces. |
+| **Deployment** (v0.3.0, extended in v0.4.0) | **Implemented and tested in CI.** Docker Compose with HTTPS, PostgreSQL 17, a separate ingestion worker, backup and restore, and an optional synthetic demo. |
+| **Logistics and material readiness** (v0.4.0) | **Implemented and tested.** A Logistics role; material catalog, deliveries and stock in an append-only inventory ledger; material requirements on tasks with review, reservation and issue; readiness and availability estimates for managers and workers; Excel import. |
+| AI features, service manuals | **Planned, not implemented.** AI integration is the next milestone. Nothing in this repository calls an AI model. |
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -22,17 +24,17 @@ Everything in this README up to [Roadmap](#roadmap) describes what is implemente
 ## Construction management in pictures
 
 All screenshots show the synthetic demo project (*Riverside Clinic*, created by `manage.py seed_demo`) with
-its demo accounts. Try it yourself with [one command](#quick-start).
+its demo accounts, taken from v0.4.0. Try it yourself with [one command](#quick-start).
 
 | Manager: project overview | Manager: progress in 3D |
 |---|---|
-| ![Overview with task counts, completion, overdue and unassigned tasks](docs/screenshots/01-manager-overview.png) | ![The clinic with the roof hidden; elements coloured by task status; the distribution board selected with its two tasks](docs/screenshots/02-manager-3d-progress.png) |
+| ![Overview with task counts, completion, overdue and unassigned tasks, and the open tasks' material readiness](docs/screenshots/01-manager-overview.png) | ![The clinic with the roof hidden; elements coloured by task status; the distribution board selected with its two tasks](docs/screenshots/02-manager-3d-progress.png) |
 | **Manager: task management** | **Manager: new task on a selected element** |
-| ![Task table with filters and a blocked task's details and history](docs/screenshots/03-manager-tasks.png) | ![A ceiling light selected in 3D with the new-task form filled in](docs/screenshots/04-manager-new-task.png) |
+| ![Task table with filters and a Materials column; the blocked socket task's details, its missing material and an uncertain delivery](docs/screenshots/03-manager-tasks.png) | ![A ceiling light selected in 3D with the new-task form filled in](docs/screenshots/04-manager-new-task.png) |
 | **Worker: the whole building, own elements coloured** | **Worker: own elements isolated** |
 | ![The installer's view of the complete building: their three windows are coloured; their other task elements are inside](docs/screenshots/05-worker-3d-highlighted.png) | ![Only the installer's six task elements, in their status colours](docs/screenshots/06-worker-3d-isolated.png) |
 | **Worker: task list on a phone** | **Owner: members and roles** |
-| ![The installer's open tasks as cards with status buttons; an overdue door first](docs/screenshots/07-worker-mobile-tasks.png) | ![Members table with roles and open task counts](docs/screenshots/08-owner-members.png) |
+| ![The installer's open tasks as cards with status buttons; an overdue door first](docs/screenshots/07-worker-mobile-tasks.png) | ![Members table with roles, including Logistics, and open task counts](docs/screenshots/08-owner-members.png) |
 
 Colours: 🟥 not started · 🟧 in progress · 🟪 blocked · 🟩
 completed. The selection is cyan. An element with several tasks shows the most urgent status (blocked, then in
@@ -41,6 +43,27 @@ panel brings back the model's own appearance at any time.
 
 <sub>In the two manager 3D views and the task-creation view, the roof slab is hidden with the viewer's Hide tool to
 show the installations inside. The worker's full-building view hides nothing.</sub>
+
+## Logistics in pictures
+
+The same demo, following the materials of one task, *Hang door G-01* (door leaf, frame, three hinges and a
+handle), from the manager's request to the hand-out. The screenshots are taken by the end-to-end test that runs
+this walkthrough.
+
+| Manager: defines the task's materials | Logistics: overview |
+|---|---|
+| ![The door task's drawer: four requested materials awaiting review, and the request in the task history](docs/screenshots/09-manager-defines-materials.png) | ![Logistics overview cards: pending reviews, tasks ready, partly ready, not ready and awaiting review, shortages and deliveries](docs/screenshots/10-logistics-overview.png) |
+| **Logistics: review queue** | **Manager: a shortage with an estimate** |
+| ![The requirements awaiting review, grouped by task, with Approve and Request changes](docs/screenshots/11-logistics-review-queue.png) | ![The door task partly ready: three materials reserved, the handle missing with an estimated arrival date](docs/screenshots/12-manager-materials-shortage.png) |
+| **Worker: what is missing, and when** | **Logistics: receiving a delivery** |
+| ![The installer's task card: partly ready, one handle missing, expected by a date; no stock figures or prices](docs/screenshots/13-worker-materials-shortage.png) | ![Delivery DEL-A-1002 with the receipt form, the remaining quantity filled in](docs/screenshots/14-logistics-receive-delivery.png) |
+| **Worker: materials ready** | **Worker: readiness in the 3D element panel** |
+| ![The installer's task card now reads Materials ready](docs/screenshots/15-worker-materials-ready.png) | ![The door selected in 3D, still in its task-status colour, with the readiness badge in the panel](docs/screenshots/16-worker-3d-element-readiness.png) |
+| **Logistics: stock and ledger** | **Logistics: Excel import preview** |
+| ![The handle's stock figures and its ledger: receipt, reservation, issue](docs/screenshots/17-logistics-ledger.png) | ![An uploaded workbook's preview: materials to create, opening stock, a delivery, no errors, nothing applied yet](docs/screenshots/18-logistics-import-preview.png) |
+
+Readiness is text, never a colour: the 3D view keeps the four task-status colours. Requested, estimated,
+reserved and issued quantities are always labelled apart, and an estimate never reads as a promise.
 
 ## Features
 
@@ -121,6 +144,39 @@ Signing out closes whatever model is open.
 - **Access changes while the page is open.** If a user is demoted or removed, the next refresh or request clears
   the task data from their page and says why. Signing out clears everything.
 
+### Logistics and material readiness (v0.4.0)
+
+- **A Logistics role.** Logistics members manage the material catalog, suppliers, deliveries and stock, and
+  review the materials managers request. They see tasks only through those requests (title, status, deadline,
+  assignee, element) and cannot change tasks. Owners can do everything; managers and workers never receive
+  suppliers, delivery references, prices or import data ([ADR-004](docs/adr/004-logistics-ledger-and-readiness.md)).
+- **Materials on tasks.** In the task drawer, a manager adds what the work needs from the catalog (code, name,
+  unit; `pcs`, `m`, `m2`, `m3`, `kg`), changes quantities or cancels, or marks the task as needing no materials.
+  Logistics approves each request or asks for changes with a comment. Every step is in the task history.
+- **An inventory ledger.** Receipts (also partial), corrections, reservations, releases, issues and returns are
+  append-only rows. On hand, reserved, issued, received and incoming are kept from the ledger by database
+  triggers; constraints make negative stock, over-reservation, over-issue and over-receipt impossible. Mistakes
+  are corrected with a new row, never by editing. `manage.py verify_inventory` recomputes every figure from the
+  ledger.
+- **Material readiness** per task, computed by the server from reservations and issued quantities only (stock
+  on the shelf or on order never makes a task ready): *not defined*, *no materials needed*, *awaiting review*,
+  *not ready*, *partly ready*, *ready*, and *at risk* when the deadline is near. Managers filter the task table by
+  it; workers see it on their task cards and in the 3D element panel.
+- **Availability estimates.** For what is missing, a deterministic queue over today's stock and the open
+  deliveries gives a date, labelled as an estimate. Each unit is counted for one task only, and an overdue
+  delivery gives "availability uncertain" instead of a past date.
+- **Excel import.** Logistics downloads a template, fills in materials, opening stock and planned deliveries,
+  uploads it, checks a preview (what will be created or changed, every error by sheet, row and column) and
+  confirms it: every row is applied, or none. The same file cannot be applied twice. Workbooks are treated as
+  untrusted: 1 MiB, ZIP and compression checks, no macros, external links or formulas, row limits, safe XML
+  parsing.
+- **A Logistics workspace** with Overview, Requirements (review, reserve, issue, release, return, **Show in
+  3D**), Materials and stock (with the ledger per material), Deliveries (receive, change dates, close, correct)
+  and Import.
+- **Safe under concurrent use.** Movements take row locks in one documented order and are re-checked under them;
+  each carries a request id, so a double click is recorded once. Tests run reservations, receipts, issues,
+  requirement changes, ingestion and demotions against each other in parallel.
+
 ### Deployment (v0.3.0)
 
 [`deploy/`](deploy/README.md) runs the whole platform with Docker Compose: nginx with HTTPS, the Django API on
@@ -139,8 +195,8 @@ cd bim-intelligence-platform/deploy
 ```
 
 Then open <https://localhost:8443> (accept the self-signed certificate once) and sign in with an account that
-`demo.sh` prints: `demo.manager` to plan and follow work, `demo.electrician` or `demo.installer` to see a
-worker's view, `demo.owner` to manage members. The project is **Riverside Clinic (demo)**. Details, settings
+`demo.sh` prints: `demo.manager` to plan and follow work, `demo.logistics` for materials, deliveries and stock,
+`demo.electrician` or `demo.installer` to see a worker's view, `demo.owner` to manage members. The project is **Riverside Clinic (demo)**. Details, settings
 and operations: [deploy/README.md](deploy/README.md).
 
 **The viewer only** (Node.js 22.12+, 24 or 26; nothing is uploaded):
@@ -182,6 +238,27 @@ Database setup, configuration and the API: [backend/README.md](backend/README.md
    **My tasks** lists them; start one. Back in the manager's window, click **Refresh**: the colour and the counts
    change.
 5. Sign in as `demo.owner` → **Members** to add people or change roles.
+
+**Logistics** (the same demo; the screenshots [above](#logistics-in-pictures) follow these steps):
+
+1. As `demo.manager`, open **Tasks** → *Hang door G-01* → **Materials** → **Add material**: `DOOR-EI30` 1,
+   `FRAME-EI30` 1, `HINGE-EI30` 3, `HANDLE-01` 1. The task reads *Materials awaiting review*.
+2. Sign in as `demo.logistics` (another browser). **Logistics → Overview** shows the review, readiness, shortage
+   and delivery counts; **Requirements awaiting review** opens the queue. Approve the four requests.
+3. In **Requirements**, reserve the leaf, the frame and the hinges. The handle has no stock, only a delivery
+   expected in a few days: the task is *partly ready*.
+4. The manager sees the missing handle with its estimated date; `demo.installer`, the assignee, sees the same on
+   their task card, without stock figures or prices.
+5. **Deliveries → DEL-A-1002**: record the receipt (the remaining quantity is filled in), then reserve the handle.
+   The task is *ready* for the manager and the worker; in 3D the door keeps its task colour, and the element
+   panel shows the readiness.
+6. Issue the materials. **Materials → HANDLE-01** shows the figures and the ledger: receipt, reservation, issue.
+7. **Import** → **Download the template (.xlsx)**, fill it in, and upload it: the preview shows what would change; nothing is
+   applied until **Confirm and apply**.
+
+The rest of the demo shows other states: window 1-01 and ceiling light G-01 are ready, light G-02 waits for a
+delivery because G-01 reserved the only light, the socket outlet waits for an overdue delivery, the first-floor
+cable tray is partly reserved, and a cable request for the circuit tests awaits review.
 
 **The viewer** (no account needed):
 
@@ -276,7 +353,7 @@ smallest file) ([`regression-v0.3.0.json`](bench/results/regression-v0.3.0.json)
 
 IFC files are not committed. [`corpus/manifest.json`](corpus/manifest.json) lists each file's source and sha256.
 
-### Backend ingestion (rerun for v0.3.0)
+### Backend ingestion (rerun for v0.4.0)
 
 Each corpus file was uploaded, processed by the worker (IfcOpenShell 0.8.3, one child process per file, default
 memory and concurrency limits) and stored in PostgreSQL 14. The stored rows were compared field by field with the
@@ -286,36 +363,37 @@ Development VM, one worker.
 
 | Model | Size | Elements stored¹ | Ingest time | Peak memory |
 |---|---:|---:|---:|---:|
-| web-ifc `example` | 0.4 MB | 115 | 0.1 s | 184 MB |
-| xBIM sample house | 2.3 MB | 60 | 0.2 s | 192 MB |
-| Duplex | 2.4 MB | 218 | 0.3 s | 191 MB |
-| AC20-FZK-Haus | 2.6 MB | 85 | 0.2 s | 188 MB |
-| Private project A (anonymised) | 4.9 MB | 646 | 0.5 s | 213 MB |
-| Digital Hub | 14.3 MB | 720 | 1.6 s | 303 MB |
-| Viadotto Acerno (bridge) | 33.0 MB | 6,891 | 3.3 s | 318 MB |
-| Schependomlaan | 49.3 MB | 3,635 | 5.9 s | 595 MB |
-| ISSUE_098 (large model) | 72.9 MB | 11,298 | 11.3 s | 808 MB |
+| web-ifc `example` | 0.4 MB | 115 | 0.1 s | 202 MB |
+| xBIM sample house | 2.3 MB | 60 | 0.2 s | 201 MB |
+| Duplex | 2.4 MB | 218 | 0.3 s | 201 MB |
+| AC20-FZK-Haus | 2.6 MB | 85 | 0.2 s | 201 MB |
+| Private project A (anonymised) | 4.9 MB | 646 | 0.6 s | 216 MB |
+| Digital Hub | 14.3 MB | 720 | 1.7 s | 307 MB |
+| Viadotto Acerno (bridge) | 33.0 MB | 6,891 | 3.6 s | 319 MB |
+| Schependomlaan | 49.3 MB | 3,635 | 6.8 s | 591 MB |
+| ISSUE_098 (large model) | 72.9 MB | 11,298 | 11.9 s | 804 MB |
 | KIT simple road (IFC4X3_RC2) | 0.4 MB | — | rejected at upload² | — |
 
 ¹ Elements plus spatial elements (site, building, storeys, spaces), so the counts are higher than the 3D element
 counts above. ² IfcOpenShell cannot read the pre-release RC2 schema; the upload gets a readable "schema not
-supported" message. Raw results: [`bench/results/ingest-v0.3.0.json`](bench/results/ingest-v0.3.0.json).
-Extracted counts and field agreement are identical to v0.2.1
-([`ingest-v0.2.1.json`](bench/results/ingest-v0.2.1.json)) and v0.2.0; the task features did not change
-ingestion. Peak memory is about 11 × the file size + 150 MB; see [backend/README.md](backend/README.md#sizing)
+supported" message. Raw results: [`bench/results/ingest-v0.4.0.json`](bench/results/ingest-v0.4.0.json).
+Extracted counts and field agreement are identical to v0.3.0
+([`ingest-v0.3.0.json`](bench/results/ingest-v0.3.0.json)), v0.2.1 and v0.2.0; the task and logistics features
+did not change ingestion. Times are up to 16 % longer than in the v0.3.0 run (one run per file on a shared VM;
+the ingestion code is unchanged). Peak memory is about 11 × the file size + 150 MB; see [backend/README.md](backend/README.md#sizing)
 for the limits this sets.
 
 ## Tests
 
 | Suite | What | Command |
 |---|---|---|
-| Backend (pytest, real PostgreSQL), 479 tests | **v0.3.0:** the permission matrix over every API route for owner, manager, worker, viewer, stranger and anonymous users; membership rules (last owner, unassignment on removal or role change); every task status transition, required comments, history entries and their immutability (database trigger); a worker's data limited to their own tasks, including history after reassignment; database triggers refusing cross-project tasks; task-colour aggregation; removed and ambiguous elements, identity confirmation and its safeguards; row-version conflicts; **concurrency tests with real parallel sessions** (task creation vs. ingestion, reassignment vs. member removal, two last-owner demotions, two status updates, …); production settings from secret files, health check, worker heartbeat, demo data. **Earlier:** extraction golden test, upload validation and storage, ingestion transactions, revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, CSRF refusal on every state-changing route, the v0.2.1 review regression tests | `pytest` (in `backend/`) |
+| Backend (pytest, real PostgreSQL), 862 tests | **v0.4.0:** the permission matrix extended to the Logistics role and every logistics route; ledger integrity through the API and through raw SQL (counters, append-only rows, per-kind references, cross-project references, deletions); receipt, correction, reserve, release, issue and return rules with idempotent request ids; the requirement lifecycle and its task history; readiness, at-risk and availability estimates; the Excel import (validation, located errors, preview, confirmation, duplicates, macros, external links, formulas, ZIP bombs, row limits); **concurrency tests with real parallel sessions** (last units reserved twice, double receipts, issue vs release, lowering vs reserving, ingestion or demotion vs reserving, two import confirmations, …); scans of every manager and worker response for supplier names, references and prices; `verify_inventory` after every scenario; the logistics demo. **v0.3.0:** the permission matrix over every API route for owner, manager, worker, viewer, stranger and anonymous users; membership rules (last owner, unassignment on removal or role change); every task status transition, required comments, history entries and their immutability (database trigger); a worker's data limited to their own tasks, including history after reassignment; database triggers refusing cross-project tasks; task-colour aggregation; removed and ambiguous elements, identity confirmation and its safeguards; row-version conflicts; **concurrency tests with real parallel sessions** (task creation vs. ingestion, reassignment vs. member removal, two last-owner demotions, two status updates, …); production settings from secret files, health check, worker heartbeat, demo data. **Earlier:** extraction golden test, upload validation and storage, ingestion transactions, revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, CSRF refusal on every state-changing route, the v0.2.1 review regression tests | `pytest` (in `backend/`) |
 | Backend corpus (local only), 11 tests | ingest every corpus file and compare with the IfcOpenShell reference | `pytest -m corpus` |
 | Unit (Vitest), 36 tests | property normalisation, spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison, task colours and legend, workspace routes | `npm test` |
 | Comparator (node:test), 4 tests | the benchmark's scoring logic | `node --test bench/compare.test.mjs` (repo root) |
-| End-to-end (Playwright), 30 tests | **v0.3.0:** the full manager → worker → manager workflow in two browsers; **task colours checked pixel by pixel** (each status, selection over a task colour, isolate, "No task colours" restoring the original pixels); a worker's network responses contain only their own tasks; access removed or changed while the page is open; historical versions show no colours; sign-out clears task data. **Earlier:** load, select, IFC data panel, hide/isolate/show all, error states, **no-egress proof** with detector self-checks, CSP enforcement, upload → ingest → reopen, stored data agrees with the viewer, signing out closes the open model | `npm run test:e2e` |
-| Documentation screenshots (Playwright, on demand) | seeds the demo data and captures the eight screenshots above | `SCREENSHOTS=1 npx playwright test screenshots` |
-| Deployment (CI job `compose`) | builds and starts the Compose stack and tests it over HTTPS: health checks, authentication, proxy limits, upload and background ingestion, the manager → worker workflow (API and browser), persistence across restarts, backup → delete everything → restore ([details](deploy/README.md#how-it-is-verified)) | GitHub Actions |
+| End-to-end (Playwright), 32 tests | **v0.4.0:** the materials walkthrough with the manager, Logistics and the worker in separate browsers (request → review → shortage with estimate → partial delivery → reservation → ready → issue → ledger, then `verify_inventory`), with every manager and worker network response scanned for suppliers, references and prices; the Excel import, the delivery form and "No materials needed" in the browser. **v0.3.0:** the full manager → worker → manager workflow in two browsers; **task colours checked pixel by pixel** (each status, selection over a task colour, isolate, "No task colours" restoring the original pixels); a worker's network responses contain only their own tasks; access removed or changed while the page is open; historical versions show no colours; sign-out clears task data. **Earlier:** load, select, IFC data panel, hide/isolate/show all, error states, **no-egress proof** with detector self-checks, CSP enforcement, upload → ingest → reopen, stored data agrees with the viewer, signing out closes the open model | `npm run test:e2e` |
+| Documentation screenshots (Playwright, on demand) | seeds the demo data and captures screenshots 01–08 (`screenshots.spec.ts`), 09–17 (`logistics-demo.spec.ts`) and 18 (`logistics-import.spec.ts`) | `SCREENSHOTS=1 npx playwright test <spec>` |
+| Deployment (CI job `compose`) | builds and starts the Compose stack and tests it over HTTPS: health checks, authentication, proxy limits, upload and background ingestion, the manager → worker workflow (API and browser), the logistics workflow (roles, Excel template → upload → preview → confirmation, requirement, approval, partial receipt, reservation, worker readiness, issue, no commercial data for managers and workers, `verify_inventory`), persistence across restarts, backup → delete everything → restore with the stock and ledger checked again ([details](deploy/README.md#how-it-is-verified)) | GitHub Actions |
 | Lint and checks | ruff, migrations up to date, Django deployment checks, TypeScript `strict` | see [backend/README.md](backend/README.md), `npm run typecheck` |
 
 The end-to-end tests run against the **production build** and a real backend on a throwaway database, and use
@@ -336,18 +414,23 @@ flowchart LR
     M --> E["ViewerEngine interface<br/>(GlobalId at the boundary)"]
     E --> T["ThatOpenEngine<br/>Fragments; task colours<br/>composited with selection"]
     M --> W["Project pages<br/>Overview · 3D model · Tasks · Members"]
+    M --> L["Logistics pages<br/>Overview · Requirements · Materials ·<br/>Deliveries · Import; readiness in<br/>task table, drawer, cards, 3D panel"]
   end
   subgraph Host["deploy/ (Docker Compose, one host)"]
     NG["web: nginx<br/>HTTPS, viewer build,<br/>upload streaming, limits"]
     subgraph Django["backend/ (Django + DRF)"]
       API["api: gunicorn<br/>session auth + CSRF,<br/>role checks per route"]
+      LG["logistics app<br/>services (writes) · queries (role-shaped reads)<br/>readiness + estimates (SQL) · Excel importer"]
       WK["worker: ingest_worker<br/>IfcOpenShell, child process per file"]
     end
-    DB[("db: PostgreSQL 17<br/>projects, members, versions,<br/>element snapshots, stable references,<br/>tasks + append-only history")]
+    DB[("db: PostgreSQL 17<br/>projects, members, versions,<br/>element snapshots, stable references,<br/>tasks + append-only history,<br/>materials, deliveries, requirements,<br/>append-only inventory ledger;<br/>triggers keep stock counters")]
     FS[("ifc_storage volume<br/>files by SHA-256")]
   end
   W -- "/api (same origin)" --> NG
+  L -- "/api (same origin)" --> NG
   NG --> API
+  API --> LG
+  LG --> DB
   API --> DB
   API --> FS
   WK --> DB
@@ -356,20 +439,25 @@ flowchart LR
 
 A task points at a stable element reference (`BimObject`), never at a file position, so it survives new model
 versions ([ADR-002](docs/adr/002-data-model-and-identity.md)). Roles, the task lifecycle, history privacy and the
-lock order are in [ADR-003](docs/adr/003-roles-tasks-and-history.md). The server decides what each user may see;
-the browser never filters for authorization.
+lock order are in [ADR-003](docs/adr/003-roles-tasks-and-history.md). Materials hang on tasks, not on IFC
+elements; stock is the sum of an append-only ledger whose counters are kept by database triggers, and readiness
+is computed from reservations in SQL ([ADR-004](docs/adr/004-logistics-ledger-and-readiness.md)). The server
+decides what each user may see; the browser never filters for authorization.
 
 ```
 apps/viewer/            Vite + TypeScript app (no UI framework)
   src/engine/           ViewerEngine interface, That Open adapter (+ normaliser, task colours), ifc-lite adapter (benchmark)
   src/ui/               property panel, spatial tree, account pages, workspace pages (overview, tasks, members), task panel
-  src/api/              API client, stored data → ElementInfo mapping and comparison
+  src/logistics/        Logistics workspace pages, the task Materials section, readiness and quantity wording
+  src/api/              API client (+ logistics client), stored data → ElementInfo mapping and comparison
   tests/unit, tests/e2e, tests/fixtures/demo-house.ifc (+ expected values)
 backend/                Django project
   config/               settings from environment variables or secret files, gunicorn settings, health check
   projects/             projects, members and roles, models, versions, file storage, upload, auth, demo data
   bim/                  IfcOpenShell extraction, element snapshots and stable references, ingestion, worker
   tasks/                tasks, status workflow, history, summary, 3D colour overlay
+  logistics/            materials, suppliers, deliveries, requirements, inventory ledger and triggers, readiness,
+                        estimates, role-shaped queries, Excel template and importer, verify_inventory, demo data
   demo/                 the synthetic Riverside Clinic model used by seed_demo
   tests/                pytest suite (PostgreSQL)
 deploy/                 Compose file, Dockerfiles, nginx, init/demo/backup/restore scripts, smoke test
@@ -377,7 +465,7 @@ bench/                  benchmark harness, comparator, results (aggregates only)
 tools/reference/        IfcOpenShell ground-truth extractor (uses backend/bim/ifc_extract.py)
 tools/fixtures/         generators for the synthetic models
 corpus/manifest.json    test corpus: sources + sha256 (files not committed)
-docs/                   comparison report, ADR-001 to ADR-003, limitations, screenshots
+docs/                   comparison report, ADR-001 to ADR-004, limitations, screenshots
 ```
 
 ## Limitations
@@ -389,6 +477,12 @@ The main limitations are listed below. The full list is in [docs/limitations.md]
   - Only workers can be assignees, one per task.
   - No notifications (email or push), no attachments or photos, no scheduling or Gantt view.
   - Colours are shown on the current model version only.
+- **Logistics:** not an ERP or warehouse system.
+  - One unit per material, one currency, one stock location; no purchasing, batch numbers or barcode scanning.
+  - Materials are linked to tasks, not to IFC quantities; readiness is text, not a 3D view mode.
+  - Availability dates are estimates; only a reservation commits stock.
+  - Excel imports are all or nothing (one bad row blocks the file), 1 MiB and 2,000 rows per sheet; receipts are
+    always recorded in the app.
 - **Accounts:** owners add existing users by username; there are no invitations, no password reset by email, and
   no "leave project" button.
 - **Deployment:** a single host with a self-signed certificate by default; no high availability and no backup
@@ -406,12 +500,14 @@ The main limitations are listed below. The full list is in [docs/limitations.md]
 
 Nothing in this section is implemented yet.
 
-v0.3.0 completes the platform's core flow: **IFC upload → verified element data → tasks on elements → each
-worker sees their elements in 3D → the manager sees the progress.** The next milestones build on it:
+v0.4.0 completes the platform's core flow: **IFC upload → verified element data → tasks on elements → materials
+reviewed, reserved and issued for each task → each worker sees their elements in 3D and whether their materials
+are ready → the manager sees the progress.** The next milestones build on it:
 
-- **Logistics:** deliveries and materials linked to building elements and locations.
+- **AI features (next)**, such as questions in natural language over the verified BIM, task and logistics data.
+  The logistics read functions (`backend/logistics/queries.py`) already take the acting user and enforce the
+  same permissions as the API, so an assistant could only see what its user can see.
 - **Service:** operation and maintenance information for installed elements.
-- **AI features**, such as questions in natural language over the verified BIM and task data.
 - **A unified interface update** once these modules exist, and a geometry cache so saved models open faster.
 
 "BIM-1" was the project's working name during the v0.1.0 work. It still appears in the historical

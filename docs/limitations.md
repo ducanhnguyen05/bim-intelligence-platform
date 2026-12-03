@@ -1,15 +1,17 @@
-# Known limitations (v0.3.0)
+# Known limitations (v0.4.0)
 
 Everything here was observed and measured on the test corpus (`corpus/manifest.json`) or the synthetic demo
 models. Viewer numbers are in [viewer-comparison.md](viewer-comparison.md) and
-`bench/results/regression-v0.3.0.json`; backend ingestion numbers are in `bench/results/ingest-v0.3.0.json`
-(earlier: `ingest-v0.2.1.json`, `ingest-v0.2.0.json`). What v0.2.1 fixed, and what it left open, is in
-[review-v0.2.1.md](review-v0.2.1.md). The design of roles and tasks is in
-[ADR-003](adr/003-roles-tasks-and-history.md).
+`bench/results/regression-v0.3.0.json`; backend ingestion numbers are in `bench/results/ingest-v0.4.0.json`
+(earlier: `ingest-v0.3.0.json`, `ingest-v0.2.1.json`, `ingest-v0.2.0.json`). What v0.2.1 fixed, and what it left
+open, is in [review-v0.2.1.md](review-v0.2.1.md). The design of roles and tasks is in
+[ADR-003](adr/003-roles-tasks-and-history.md), and that of logistics in
+[ADR-004](adr/004-logistics-ledger-and-readiness.md).
 
 ## Scope (deliberately not in this version)
 
-- No logistics, service manuals or AI features; they are later milestones.
+- No service manuals and no AI features; they are later milestones. The logistics module is limited as described
+  [below](#logistics).
 - Construction management covers tasks on elements, their status and history, and progress. There is no task
   deletion or archiving, no scheduling (dependencies, Gantt), no notifications (email or push), no photos or
   attachments, no time tracking, no bulk assignment and no export (CSV, BCF).
@@ -145,6 +147,41 @@ affected.
   the colours themselves were not tested for colour-vision deficiencies.
 - Task colours are pixel-tested with That Open only. The benchmark-only ifc-lite engine implements them, but
   without pixel tests.
+
+## Logistics
+
+v0.4.0 tracks the materials a task needs, not a company's whole supply chain. It is not an ERP or a warehouse
+management system.
+
+- **Not included:** purchasing (purchase orders, approvals, invoices), several warehouses or locations, several
+  currencies or VAT, unit conversion (a material has one unit: `pcs`, `m`, `m2`, `m3` or `kg`), batch or serial
+  numbers, barcode scanning, delivery quantity changes (close the line and add another delivery), supplier
+  contact details, CSV export, and batch operations such as "reserve all".
+- **Materials are not linked to IFC elements or quantities.** Requirements belong to tasks, and tasks to elements;
+  the manager states the quantities. Nothing is taken from the model's quantity sets.
+- **Readiness is shown as text, not in 3D.** The 3D view keeps its task-status colours; readiness appears as a
+  badge in lists, the task drawer, worker cards and the element panel.
+- **Availability estimates are estimates.** They come from a fixed queue (deadline, then priority, then creation
+  order) over today's available stock and the open deliveries' expected dates. Only a reservation commits stock.
+  A delivery past its expected date gives "availability uncertain", not a date. A worker's estimate depends on
+  other tasks' places in the queue, but reveals only a date and a source.
+- **Imports are all or nothing.** One invalid row blocks the whole workbook; the preview lists every error by
+  sheet, row and column. Receipts are never imported, opening stock only for materials without stock history,
+  and the same file is applied only once per project. Workbooks are limited to 1 MiB, 2,000 rows per sheet and
+  5,000 in all; formulas, macros and external links are refused. The workbook itself is not stored, only its
+  normalised rows.
+- **The workbook parser (openpyxl) is a large library.** The ZIP checks, size limits and defusedxml bound the
+  risk of a parser bug, but cannot remove it.
+- **Over-receipt is refused.** Extra goods are recorded as a stock correction with a reason.
+- **Nothing is deleted.** Materials are archived, requirements cancelled, and mistakes in the ledger corrected by
+  a new row (correction, release, return). Deleting a project deletes its logistics data.
+- **Completing a task consumes nothing.** Reservations left on completed tasks are listed for Logistics to
+  release or issue.
+- **Prices are informational.** Unit prices are stored per delivery line in one currency (`LOGISTICS_CURRENCY`)
+  and shown to owners and Logistics only, with each delivery's ordered value; there are no budgets, cost reports
+  or stock valuation.
+- **Logistics members see tasks only through requirements:** title, status, deadline, priority, assignee and
+  element, without instructions or history. They cannot create, assign or change tasks.
 
 ## Deployment (Docker Compose)
 

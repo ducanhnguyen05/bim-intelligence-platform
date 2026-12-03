@@ -8,7 +8,8 @@
 - Tests: `backend/tests/test_logistics_ledger.py`, `test_logistics_readiness.py`, `test_logistics_api.py`,
   `test_logistics_import.py`, `test_logistics_concurrency.py`, `test_logistics_project_deletion.py`,
   `test_permissions.py`, `test_seed_demo.py`; e2e: `apps/viewer/tests/e2e/logistics-demo.spec.ts`,
-  `logistics-import.spec.ts`
+  `logistics-import.spec.ts`; Compose: the `logistics` stage of `deploy/tests/smoke.py`, then `verify_inventory`,
+  also after restart and restore
 
 ## Context
 
@@ -241,6 +242,9 @@ goods arriving is always an explicit action in the app.
     - no encryption, no macros (`vbaProject`, macro-enabled content types), no external links.
   - The workbook is then parsed by openpyxl in read-only mode with defusedxml, which the importer requires (503
     otherwise). Formula cells are errors, and the column and row caps apply (2,000 rows per sheet, 5,000 in all).
+  - Every sheet is read to its last row. The range a sheet declares (`<dimension>`) is only a hint written by
+    whatever saved the file, and a stale one would hide rows (found by the Compose smoke test, which fills the
+    template without a spreadsheet program); the row cap still bounds the work.
   - Any parser failure is `400 invalid_workbook`, without internal exception text.
 - **Preview.**
   - The rows are normalized and validated on their own (formats, units, whole pieces, dates within ±2 years,

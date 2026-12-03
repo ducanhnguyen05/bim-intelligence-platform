@@ -1,5 +1,94 @@
 # Changelog
 
+## v0.4.0 (2026-12-03): logistics and material readiness
+
+v0.4.0 adds construction logistics around the tasks: managers state which materials a task needs, a new
+Logistics role reviews those requests and manages the catalog, deliveries and stock, and everyone who may see a
+task sees whether its materials are ready. Stock is kept in an append-only ledger. Design decisions:
+[ADR-004](docs/adr/004-logistics-ledger-and-readiness.md). AI and service-manual features are still planned, not
+implemented.
+
+### Added
+
+- **Logistics role:** a fifth project role. Logistics members manage materials, suppliers, deliveries, stock and
+  imports, and review material requests. They see tasks only through those requests (title, status, deadline,
+  assignee, element), and cannot read the task list, the members or task history, or change a task. Owners can
+  do everything Logistics can.
+- **Material catalog** (`/api/projects/{id}/materials/`): product codes (normalised, unique per project), name,
+  unit (`pcs`, `m`, `m2`, `m3`, `kg`), category, manufacturer. Materials are archived, never deleted. Managers
+  can search the catalog and see stock figures; only owners and Logistics change it.
+- **Inventory ledger** (`/api/projects/{id}/inventory/transactions/`): receipts, corrections, reservations,
+  releases, issues and returns as append-only rows. On hand, reserved, issued, received and incoming are
+  counters kept by database triggers from the ledger, with constraints that make negative stock,
+  over-reservation, over-issue and over-receipt impossible. Every movement carries a `request_id`, so a double
+  click or a retry is recorded once; a different payload with the same id is refused.
+- **Suppliers and deliveries:** deliveries with lines (ordered quantity, expected date, unit price), partial
+  receipts, changed expected dates, closing a remainder, and receipt corrections. Incoming quantities never count
+  as stock.
+- **Task material requirements** (`/api/tasks/{id}/materials/`): managers add, change and cancel requirements on
+  open tasks, or mark a task as needing no materials. Logistics approves them or requests changes with a
+  comment. A changed quantity goes back to review; lowering it releases any excess reservation; going below the
+  issued quantity is refused until Logistics records a return. Every step appears in the task history, without
+  suppliers or prices.
+- **Material readiness**, computed in SQL from reservations and issued quantities only: *not defined*,
+  *no materials needed*, *awaiting review*, *not ready*, *partly ready*, *ready*; plus *at risk* (not ready with
+  a deadline within `LOGISTICS_RISK_DAYS`, 7 by default). The element's identity problems are reported next to
+  it, never hidden in it. Task lists, filters (`readiness`, `at_risk`) and both task summaries include it.
+- **Availability estimates** for missing quantities: a deterministic queue (deadline, priority, creation) over
+  available stock, then open deliveries by date, each unit counted once. Managers and workers see a source and a
+  date, never the delivery or the supplier. Overdue deliveries give "availability uncertain", not a date.
+- **Excel import** (`/api/projects/{id}/imports/`): a generated template with Materials, OpeningStock and
+  Deliveries sheets; upload → preview (create/update/unchanged, located errors and warnings) → confirmation that
+  applies the stored rows, all or nothing. The same file is applied only once per project, and a preview that
+  no longer matches the data is refused. The workbook is checked as untrusted input: size (1 MiB), ZIP structure
+  and compression, macros, external links, formulas, row and column limits, safe XML parsing.
+- **Logistics workspace in the viewer** (owners and Logistics): Overview cards, a Requirements queue with
+  review, reserve, issue, release, return and **Show in 3D**, Materials and stock with the ledger per material
+  and corrections, Deliveries with receipts, and the Excel import.
+- **Manager and worker views:** a Materials column and readiness filters in the task table, a Materials section
+  in the task drawer, readiness counts on the overview, and a readiness badge in the 3D element panel. Workers
+  see their own tasks' requirements, what is missing and when it is expected, without stock figures or prices.
+  Requested, estimated, reserved and issued quantities are always labelled apart.
+- **`manage.py verify_inventory`:** recomputes every counter from the ledger and reports differences (exit
+  status 1). Run by the tests after every logistics scenario, by `seed_demo`, and by the Compose smoke test.
+- **Logistics summary** (`/api/projects/{id}/logistics/summary/`): pending reviews, shortages, incoming and
+  overdue lines, tasks awaiting materials, ready tasks, reservations on completed tasks.
+- **Demo data:** `seed_demo` adds `demo.logistics` and the Riverside Clinic's materials, two synthetic suppliers
+  and four deliveries, loaded through the Excel import and the normal inventory operations, with tasks in every
+  readiness state. *Hang door G-01* is left without requirements for the walkthrough.
+- **Tests:**
+  - backend: the permission matrix for every new route and all five roles; ledger integrity through the API and
+    through raw SQL; every movement rule; the requirement lifecycle; readiness and estimates; the import's
+    validation and file safety; concurrency with real parallel sessions (reservations of the last units, double
+    receipts, issue vs release, lowering vs reserving, ingestion or demotion vs reserving, two confirmations of
+    one import, …); scans of every manager and worker response for supplier names, references and prices;
+  - end-to-end: the request → review → shortage → receipt → reservation → ready → issue walkthrough with the
+    manager, Logistics and the worker in separate browsers, with the same exposure scan on the network
+    responses; the Excel import, the delivery form and "No materials needed" in the browser;
+  - Compose: a `logistics` smoke stage over HTTPS (roles, template download and filled upload, preview,
+    confirmation, duplicate refusal, requirement, approval, partial receipt, reservation, worker readiness,
+    issue, stock against the ledger, no commercial data), and `verify_inventory` after the workflow and after a
+    restore; stock, ledger, import and readiness are checked again after each restart.
+
+### Changed
+
+- Task list items and both task summaries gain readiness fields, and `PATCH /api/tasks/{id}/` accepts
+  `materials_not_required`. Existing response fields are unchanged.
+- The viewer's project pages gain a Logistics tab for owners and Logistics members.
+- New dependencies: openpyxl 3.1.5 and its dependency et-xmlfile (MIT), defusedxml 0.7.1 (PSF-2.0), pinned with
+  hashes.
+- New settings: `THROTTLE_IMPORT` (30/hour), `LOGISTICS_CURRENCY` (EUR), `LOGISTICS_RISK_DAYS` (7),
+  `IMPORT_MAX_ROWS` (2,000 per sheet). The Compose file passes `THROTTLE_IMPORT` through.
+- The documentation screenshots 01–08 were retaken with v0.4.0; screenshots 09–18 show the logistics workflow.
+- Corpus ingestion was rerun: counts and field agreement are identical to v0.3.0
+  ([`ingest-v0.4.0.json`](bench/results/ingest-v0.4.0.json)).
+
+### Upgrading from v0.3.0
+
+Back up first, then run `python manage.py migrate` (with Docker Compose, `docker compose up -d --build --wait`).
+The migrations add the logistics tables and their triggers, the *logistics* role and the tasks'
+`materials_not_required` flag; existing data is unchanged.
+
 ## v0.3.0 (2026-12-03): construction management and deployment
 
 v0.3.0 connects the building model with the work on site: managers assign tasks to building elements, workers
