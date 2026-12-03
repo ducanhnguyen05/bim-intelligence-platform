@@ -410,7 +410,9 @@ def logistics_summary(user, project: Project) -> dict:
     open_reqs = reqs.exclude(task__status=Task.Status.COMPLETED)
     lines = DeliveryLine.objects.filter(project=project, closed_at__isnull=True).select_related("material")
     open_lines = [ln for ln in lines if ln.remaining > 0]
-    tasks = readiness.counts(Task.objects.filter(project=project, material_requirements__isnull=False).distinct())
+    # Exists, not a join + distinct(): counts() selects (state, at_risk), which DISTINCT would collapse.
+    with_requirements = Exists(TaskMaterialRequirement.objects.filter(task=OuterRef("pk")))
+    tasks = readiness.counts(Task.objects.filter(project=project).filter(with_requirements))
     return {
         "materials": len(mats),
         "shortages": sum(1 for f in figures.values() if f["shortage"] != "0"),

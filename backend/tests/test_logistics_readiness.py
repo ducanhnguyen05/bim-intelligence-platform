@@ -287,6 +287,17 @@ def test_the_logistics_summary(lx):
     }  # fmt: skip
 
 
+def test_the_logistics_summary_counts_every_task(lx):
+    """Tasks in the same readiness state are counted one by one, and a task with several requirements once."""
+    for title in ("A", "B", "C"):
+        t = task(lx, title)
+        requirement(lx, t, lx.hinge, "10")  # more than the 4 in stock: not ready
+        requirement(lx, t, lx.cable, "1")
+    by_state = queries.logistics_summary(lx.lena, lx.project)["tasks"]["by_state"]
+    assert by_state["not_ready"] == 3
+    assert sum(by_state.values()) == 3
+
+
 # --- estimates -----------------------------------------------------------------------------------------------------
 
 
