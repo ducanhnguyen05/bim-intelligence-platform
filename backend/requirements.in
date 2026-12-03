@@ -5,3 +5,5 @@ djangorestframework==3.18.3    # BSD-3-Clause
 psycopg[binary]==3.3.9         # PostgreSQL driver (LGPL-3.0, used unmodified)
 ifcopenshell==0.8.3.post2      # IFC reader (LGPL-3.0+, used unmodified); same version as the benchmark reference
 gunicorn==27.0.1               # WSGI server for the Compose deployment (MIT)
+openpyxl==3.1.5               # Excel import/template (MIT); its dependency et-xmlfile is MIT
+defusedxml==0.7.1             # safe XML parsing, used by openpyxl when installed (PSF-2.0)
