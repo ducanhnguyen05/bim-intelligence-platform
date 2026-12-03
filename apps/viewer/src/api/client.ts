@@ -1,0 +1,164 @@
+/**
+ * Typed client for the BIM Intelligence Platform backend (same origin, /api).
+ * Session cookie auth; state-changing requests carry Django's CSRF token from the csrftoken cookie.
+ * Used only for signed-in features. The guest viewer never sends model data through it.
+ */
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string | undefined,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface Me {
+  authenticated: boolean;
+  id?: number;
+  username?: string;
+  signup_enabled: boolean;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  role: "owner" | "viewer" | null;
+  model_count: number;
+  created_at: string;
+}
+
+export type VersionStatus = "queued" | "processing" | "ready" | "ready_with_warnings" | "failed";
+
+export interface VersionBrief {
+  id: string;
+  number: number;
+  status: VersionStatus;
+  original_filename: string;
+  uploaded_at: string;
+  ifc_schema: string;
+}
+
+export interface IfcModelDto {
+  id: string;
+  project: string;
+  name: string;
+  current_version: VersionBrief | null;
+  latest_version: VersionBrief | null;
+}
+
+export interface VersionError {
+  stage: string;
+  code: string;
+  message: string;
+}
+
+export interface Version extends VersionBrief {
+  model: string;
+  is_current: boolean;
+  uploaded_by: string | null;
+  size_bytes: number;
+  sha256: string;
+  attempts: number;
+  error: VersionError | null;
+  warnings: { code: string; message?: string }[];
+  stats: { elements?: number; records?: number };
+}
+
+type Sets = Record<string, Record<string, string | number | boolean | null>>;
+
+export interface StoredElement {
+  version: string;
+  global_id: string;
+  step_id: number;
+  ifc_class: string;
+  predefined_type: string | null;
+  name: string | null;
+  description: string | null;
+  type_class: string | null;
+  type_name: string | null;
+  container_class: string | null;
+  container_name: string | null;
+  storey_name: string | null;
+  materials: { instance: string[]; type: string[] };
+  psets: Sets;
+  type_psets: Sets;
+  qtos: Sets;
+  type_qtos: Sets;
+  bim_object: { id: string; status: "active" | "removed"; first_version: number; last_seen_version: number };
+}
+
+export const USABLE: VersionStatus[] = ["ready", "ready_with_warnings"];
+
+function cookie(name: string): string | null {
+  const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function csrfToken(): Promise<string> {
+  const existing = cookie("csrftoken");
+  if (existing) return existing;
+  const r = await fetch("/api/auth/csrf", { credentials: "same-origin" });
+  const body = (await r.json()) as { csrfToken: string };
+  return body.csrfToken;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  let payload: BodyInit | undefined;
+  if (body instanceof FormData) payload = body;
+  else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
+  if (method !== "GET") headers["X-CSRFToken"] = await csrfToken();
+  const r = await fetch(path, { method, headers, body: payload, credentials: "same-origin" });
+  if (r.status === 204) return undefined as T;
+  const data: unknown = (r.headers.get("Content-Type") ?? "").includes("json") ? await r.json() : null;
+  if (!r.ok) {
+    const d = (data ?? {}) as { detail?: unknown; code?: string };
+    const message = typeof d.detail === "string" ? d.detail : `Request failed (HTTP ${r.status}).`;
+    throw new ApiError(r.status, d.code, message);
+  }
+  return data as T;
+}
+
+export const api = {
+  me: () => request<Me>("GET", "/api/auth/me"),
+  login: (username: string, password: string) => request<Me>("POST", "/api/auth/login", { username, password }),
+  register: (username: string, password: string) => request<Me>("POST", "/api/auth/register", { username, password }),
+  logout: () => request<void>("POST", "/api/auth/logout"),
+
+  projects: () => request<Project[]>("GET", "/api/projects/"),
+  project: (id: string) => request<Project>("GET", `/api/projects/${id}/`),
+  createProject: (name: string) => request<Project>("POST", "/api/projects/", { name }),
+  models: (projectId: string) => request<IfcModelDto[]>("GET", `/api/projects/${projectId}/models/`),
+  createModel: (projectId: string, name: string) =>
+    request<IfcModelDto>("POST", `/api/projects/${projectId}/models/`, { name }),
+
+  versions: (modelId: string) => request<Version[]>("GET", `/api/models/${modelId}/versions/`),
+  version: (id: string) => request<Version>("GET", `/api/versions/${id}/`),
+  retry: (id: string) => request<Version>("POST", `/api/versions/${id}/retry/`, {}),
+  /** Uploads a file to a model. Only ever called from an explicit user action. */
+  upload: (modelId: string, bytes: Uint8Array, fileName: string) => {
+    const form = new FormData();
+    form.append("file", new Blob([bytes as BlobPart], { type: "application/octet-stream" }), fileName);
+    return request<Version>("POST", `/api/models/${modelId}/versions/`, form);
+  },
+  fileBytes: async (versionId: string): Promise<Uint8Array> => {
+    const r = await fetch(`/api/versions/${versionId}/file`, { credentials: "same-origin" });
+    if (!r.ok) throw new ApiError(r.status, undefined, `Could not download the model (HTTP ${r.status}).`);
+    return new Uint8Array(await r.arrayBuffer());
+  },
+  /** Stored element data, or null if the version has no element with this GlobalId. */
+  element: async (versionId: string, globalId: string): Promise<StoredElement | null> => {
+    try {
+      return await request<StoredElement>("GET", `/api/versions/${versionId}/elements/${encodeURIComponent(globalId)}/`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+};

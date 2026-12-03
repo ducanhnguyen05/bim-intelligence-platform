@@ -139,4 +139,6 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+    # runserver's per-request log; the e2e script sets WARNING to keep test output readable
+    "loggers": {"django.server": {"level": env_str("DJANGO_SERVER_LOG_LEVEL", "INFO")}},
 }

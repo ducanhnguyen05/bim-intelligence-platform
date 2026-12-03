@@ -19,7 +19,9 @@
         <button class="btn" id="btn-showall" title="Show every element again (S)" disabled>Show all</button>
       </div>
       <span id="status" class="status" role="status" aria-live="polite">No model loaded</span>
-      <span class="privacy" title="The file is read with the browser File API and processed on this device. The page's Content-Security-Policy blocks connections to any other server.">🔒 Processed locally · never uploaded</span>
+      <span id="privacy-badge" class="privacy" title="A file you open is read with the browser File API and processed on this device. It is sent to your server only when you choose Save to project. The page's Content-Security-Policy blocks connections to any other server.">🔒 Processed locally · never uploaded</span>
+      <button class="btn" id="btn-save" type="button" title="Upload the open file to one of your projects" hidden>Save to project…</button>
+      <button class="btn" id="btn-account" type="button" hidden>Sign in</button>
     </header>
     <main class="layout">
       <section id="viewport" class="viewport" aria-label="3D view">
@@ -57,6 +59,9 @@
         <p class="shortcuts muted">Left-drag rotate · right-drag pan · wheel zoom · click select · Esc clear · F fit · H hide · I isolate · S show all</p>
       </aside>
     </main>
+    <div id="app-overlay" class="app-overlay" hidden>
+      <div id="app-overlay-body" class="app-page" role="dialog" aria-modal="true" aria-label="Projects"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

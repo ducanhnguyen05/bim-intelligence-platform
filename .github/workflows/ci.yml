@@ -11,12 +11,36 @@ permissions:
 jobs:
   viewer:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/viewer
+    # The end-to-end tests also start the backend (Django + ingestion worker) on a throwaway database.
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_DB: bim_platform
+          POSTGRES_USER: bim_platform
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bim_platform" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_USER: bim_platform
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies (hash-checked)
+        run: pip install --require-hashes -r requirements.txt
+        working-directory: backend
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -32,7 +56,7 @@ jobs:
         working-directory: .
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: End-to-end tests (production build, synthetic IFC fixture)
+      - name: End-to-end tests (production build + backend, synthetic IFC fixture)
         run: npm run test:e2e
         env:
           CI: "true"

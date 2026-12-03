@@ -17,10 +17,22 @@ export default defineConfig({
     launchOptions: { args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+      url: `http://127.0.0.1:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    // Backend (Django + ingestion worker) on a freshly emptied *_e2e database. Needs PostgreSQL and the
+    // backend's Python environment (see backend/README.md). The viewer proxies /api to it.
+    {
+      command: "bash ../../backend/scripts/e2e-server.sh",
+      url: "http://127.0.0.1:8000/api/health",
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+  ],
 });

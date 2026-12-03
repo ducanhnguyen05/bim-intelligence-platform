@@ -1,6 +1,10 @@
+import { api, USABLE, type Me, type Version } from "./api/client";
+import { compareWithLocal, storedToElementInfo } from "./api/stored";
 import type { LoadResult, SpatialNode, ViewerEngine } from "./engine/ViewerEngine";
 import { looksLikeIfcStep, looksLikeZip } from "./ifc/header";
+import { parseRoute, renderLogin, renderProject, renderProjects, type PageContext } from "./ui/accountPages";
 import { markTreeSelection, renderElementInfo, renderTree } from "./ui/propertyPanel";
+import { storedSection } from "./ui/storedPanel";
 import { descendantElements, indexSpatial } from "./ui/tree-model";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -42,7 +46,12 @@ const btn = {
   isolate: $<HTMLButtonElement>("btn-isolate"),
   showAll: $<HTMLButtonElement>("btn-showall"),
   demo: $<HTMLButtonElement>("btn-demo"),
+  account: $<HTMLButtonElement>("btn-account"),
+  save: $<HTMLButtonElement>("btn-save"),
 };
+const overlay = $("app-overlay");
+const overlayBody = $("app-overlay-body");
+const privacyBadge = $("privacy-badge");
 
 type ViewState = "starting" | "empty" | "loading" | "ready";
 let state: ViewState = "starting";
@@ -50,6 +59,18 @@ let engine: ViewerEngine | null = null;
 let spatialIndex = new Map<string, SpatialNode>();
 let selected: string | null = null;
 let selectionToken = 0;
+
+/** Where the open model came from. A local file is never sent anywhere unless the user clicks "Save to project". */
+type Source = { kind: "none" } | { kind: "local"; bytes: Uint8Array; name: string } | { kind: "saved"; version: Version };
+let source: Source = { kind: "none" };
+/** null = no backend reachable (static deployment): account features stay hidden. */
+let me: Me | null = null;
+const pageCtx: PageContext = {
+  me: { authenticated: false, signup_enabled: false },
+  setMe: (m) => setMe(m),
+  navigate: (hash) => (location.hash = hash),
+  openFile: null,
+};
 
 /** Elements an action applies to: the selected element, or everything inside a selected storey/space. */
 const selectionTargets = (): string[] => {
@@ -79,6 +100,22 @@ function setState(next: ViewState) {
   btn.hide.disabled = btn.isolate.disabled = !ready || !selected;
   btn.demo.disabled = next !== "empty";
   fileInput.disabled = next === "loading" || next === "starting";
+  refreshAccountUi();
+}
+
+function refreshAccountUi() {
+  btn.account.hidden = me === null;
+  btn.account.textContent = me?.authenticated ? "Projects" : "Sign in";
+  btn.save.hidden = !(me?.authenticated && source.kind === "local" && state === "ready");
+  privacyBadge.textContent =
+    source.kind === "saved" ? "☁ Saved in project · stored on your server" : "🔒 Processed locally · never uploaded";
+  privacyBadge.classList.toggle("saved", source.kind === "saved");
+}
+
+function setMe(m: Me | null) {
+  me = m;
+  if (m) pageCtx.me = m;
+  refreshAccountUi();
 }
 
 function showHint(text: string) {
@@ -100,6 +137,18 @@ async function selectElement(globalId: string | null) {
   if (token !== selectionToken) return; // a newer selection won
   const node = spatialIndex.get(globalId);
   renderElementInfo(propsEl, info, node ? { containedElements: descendantElements(node).length } : {});
+  if (source.kind === "saved") {
+    const versionId = source.version.id;
+    try {
+      const stored = await api.element(versionId, globalId);
+      if (token !== selectionToken) return;
+      const cmp = stored && info ? compareWithLocal(storedToElementInfo(stored), info) : null;
+      propsEl.append(storedSection(stored, cmp));
+      window.__bim1.lastStored = { globalId, stored, comparison: cmp };
+    } catch (err) {
+      if (token === selectionToken) propsEl.append(storedSection(null, null, `Stored data unavailable: ${errorMessage(err)}`));
+    }
+  }
 }
 
 function errorMessage(err: unknown): string {
@@ -107,9 +156,11 @@ function errorMessage(err: unknown): string {
   return m.length > 300 ? `${m.slice(0, 300)}…` : m;
 }
 
-async function openBytes(bytes: Uint8Array, fileName: string) {
+async function openBytes(bytes: Uint8Array, fileName: string, origin: Source = { kind: "local", bytes, name: fileName }) {
   if (!engine || state === "loading" || state === "starting") return;
   showError(null);
+  source = { kind: "none" };
+  pageCtx.openFile = null;
   window.__bim1.lastLoad = undefined;
   selected = null;
   spatialIndex = new Map();
@@ -130,12 +181,15 @@ async function openBytes(bytes: Uint8Array, fileName: string) {
     const tree = await engine.spatialTree();
     spatialIndex = indexSpatial(tree);
     renderTree(treeEl, tree, { onSelect: (gid) => void selectElement(gid), getNames: (ids) => engine!.getNames(ids) });
+    source = origin;
+    pageCtx.openFile = origin.kind === "local" ? { bytes: origin.bytes, name: origin.name } : null;
     setState("ready");
     if (r.elementCount === 0) {
       setStatus(`${fileName} · ${r.schema ?? "unknown schema"} · no elements with geometry`, true);
       showError("The file was read, but it contains no elements with 3D geometry. Its spatial structure is listed on the right.");
     } else {
-      setStatus(`${fileName} · ${r.schema ?? "unknown schema"} · ${r.elementCount} elements · ${(r.loadMs / 1000).toFixed(1)} s`);
+      const label = origin.kind === "saved" ? `${fileName} (v${origin.version.number}, saved)` : fileName;
+      setStatus(`${label} · ${r.schema ?? "unknown schema"} · ${r.elementCount} elements · ${(r.loadMs / 1000).toFixed(1)} s`);
     }
     await selectElement(null);
     window.__bim1.lastLoad = r;
@@ -167,10 +221,19 @@ declare global {
       selectElement: typeof selectElement;
       state: () => ViewState;
       selected: () => string | null;
+      source: () => { kind: Source["kind"]; versionId?: string };
+      lastStored?: { globalId: string; stored: unknown; comparison: unknown };
     };
   }
 }
-window.__bim1 = { engine: null, ready: false, selectElement, state: () => state, selected: () => selected };
+window.__bim1 = {
+  engine: null,
+  ready: false,
+  selectElement,
+  state: () => state,
+  selected: () => selected,
+  source: () => ({ kind: source.kind, versionId: source.kind === "saved" ? source.version.id : undefined }),
+};
 
 fileInput.addEventListener("change", () => {
   const f = fileInput.files?.[0];
@@ -246,7 +309,7 @@ btn.isolate.addEventListener("click", () => void isolateSelection());
 btn.showAll.addEventListener("click", showAll);
 
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || state !== "ready") return;
+  if (e.ctrlKey || e.metaKey || e.altKey || state !== "ready" || !overlay.hidden) return;
   if ((e.target as HTMLElement).closest("input, textarea, select")) return;
   const k = e.key.toLowerCase();
   if (k === "escape") void selectElement(null);
@@ -254,6 +317,50 @@ document.addEventListener("keydown", (e) => {
   else if (k === "h") void hideSelection();
   else if (k === "i") void isolateSelection();
   else if (k === "s") showAll();
+});
+
+// ---- signed-in pages (hash routes) ---------------------------------------------------------
+
+let pageCleanup: () => void = () => {};
+
+async function openSavedVersion(versionId: string) {
+  try {
+    const v = await api.version(versionId);
+    if (!USABLE.includes(v.status)) throw new Error(`This version is ${v.status}.`);
+    setStatus(`Downloading ${v.original_filename}…`);
+    const bytes = await api.fileBytes(v.id);
+    await openBytes(bytes, v.original_filename, { kind: "saved", version: v });
+  } catch (err) {
+    showError(`Could not open the saved model: ${errorMessage(err)}`);
+  }
+}
+
+async function route() {
+  pageCleanup();
+  pageCleanup = () => {};
+  const r = parseRoute(location.hash);
+  if (r.kind === "viewer" || r.kind === "version" || me === null) {
+    overlay.hidden = true;
+    if (r.kind === "version" && me?.authenticated) {
+      history.replaceState(null, "", "#/");
+      await openSavedVersion(r.id);
+    }
+    return;
+  }
+  overlay.hidden = false;
+  if (!me.authenticated || r.kind === "login") return renderLogin(overlayBody, pageCtx);
+  if (r.kind === "projects") return renderProjects(overlayBody, pageCtx);
+  pageCleanup = await renderProject(overlayBody, pageCtx, r.id);
+}
+
+window.addEventListener("hashchange", () => void route());
+btn.account.addEventListener("click", () => (location.hash = me?.authenticated ? "#/projects" : "#/login"));
+btn.save.addEventListener("click", () => (location.hash = "#/projects"));
+overlay.addEventListener("click", (e) => {
+  if (e.target === overlay) location.hash = "#/";
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !overlay.hidden) location.hash = "#/";
 });
 
 // ---- start --------------------------------------------------------------------------------
@@ -274,3 +381,11 @@ try {
   setStatus("3D view unavailable", true);
   showError(`The 3D view could not start (WebGL is required): ${errorMessage(err)}`);
 }
+
+// Account features need the backend; a static deployment (viewer only) simply has none.
+try {
+  setMe(await api.me());
+} catch {
+  setMe(null);
+}
+await route();

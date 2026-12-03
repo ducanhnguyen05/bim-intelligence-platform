@@ -27,9 +27,14 @@ const headers = {
   "Referrer-Policy": "no-referrer",
 };
 
+// Signed-in features talk to the Django backend on the same origin (/api), proxied in development and
+// preview. Production serves the built app and /api from one origin behind a reverse proxy.
+const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+const proxy = { "/api": { target: backend, changeOrigin: false } };
+
 export default defineConfig({
-  server: { headers },
-  preview: { headers },
+  server: { headers, proxy },
+  preview: { headers, proxy },
   build: { target: "es2022", sourcemap: true, chunkSizeWarningLimit: 8000 },
   worker: { format: "es" },
   // Vitest runs only the unit tests; tests/e2e is Playwright's.
