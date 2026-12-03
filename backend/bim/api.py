@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.db.models import Q
 from django.http import Http404
 from rest_framework import serializers
+from rest_framework.exceptions import ParseError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -67,6 +68,9 @@ class ElementListView(APIView):
             return not_ready
         qs = ElementSnapshot.objects.filter(version=version).order_by("step_id")
         params = request.query_params
+        for name in ("ifc_class", "storey", "q"):
+            if "\x00" in params.get(name, ""):  # PostgreSQL text cannot hold NUL characters
+                raise ParseError({name: "Must not contain NUL characters."})
         if params.get("ifc_class"):
             qs = qs.filter(ifc_class=params["ifc_class"].upper())
         if params.get("storey"):

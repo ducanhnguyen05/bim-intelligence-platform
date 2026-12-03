@@ -72,12 +72,17 @@ def add_version(model: IfcModel, user, chunks, original_filename: str) -> tuple[
     return version, True
 
 
+class Conflict(Exception):
+    """The request does not fit the resource's current state (HTTP 409)."""
+
+
 def retry_version(version: ModelVersion) -> ModelVersion:
-    """Queue a failed version again. Only failed versions can be retried."""
+    """Queue a failed version again. Only failed versions can be retried; checked under the row lock, so of two
+    simultaneous retries exactly one succeeds."""
     with transaction.atomic():
         v = ModelVersion.objects.select_for_update().get(pk=version.pk)
         if v.status != ModelVersion.Status.FAILED:
-            raise ValueError("only failed versions can be retried")
+            raise Conflict("Only failed versions can be retried.")
         v.status = ModelVersion.Status.QUEUED
         v.attempts = 0
         v.error = None

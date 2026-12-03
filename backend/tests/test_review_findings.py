@@ -811,7 +811,6 @@ def test_b3_production_trusts_x_forwarded_proto_only_behind_a_declared_proxy():
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: views assume a JSON object", **XFAIL)
 def test_c2_a_json_array_sent_to_login_is_a_400():
     c = Client(raise_request_exception=False)
     r = c.post("/api/auth/login", ["alice", PASSWORD], content_type="application/json")
@@ -835,9 +834,7 @@ def write_routes():
 
     routes = [(m, path) for rows in MATRIX.values() for m, path, _, _ in rows if m in {"post", "patch"}]
     routes += [("post", "/api/auth/login"), ("post", "/api/auth/register"), ("post", "/api/auth/logout")]
-    ignore_the_body = {"/api/versions/{v}/retry/", "/api/auth/logout"}  # were already safe in v0.2.0
-    v020 = pytest.mark.xfail(reason="v0.2.0: views assume a JSON object of strings", **XFAIL)
-    return [pytest.param(m, path, marks=[] if path in ignore_the_body else [v020]) for m, path in routes]
+    return routes
 
 
 @pytest.mark.django_db
@@ -859,7 +856,6 @@ def test_c2_malformed_bodies_never_cause_a_server_error(request, settings, metho
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: PostgreSQL rejects NUL characters with an unhandled error", **XFAIL)
 def test_c2_nul_characters_in_element_filters_are_a_400(request):
     from .test_permissions import OWNER
 
@@ -872,7 +868,6 @@ def test_c2_nul_characters_in_element_filters_are_a_400(request):
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: a name taken between the check and the insert raises IntegrityError", **XFAIL)
 def test_c2_a_model_name_taken_concurrently_is_a_clean_rejection(client, project, ifc_model, monkeypatch):
     from django.db.models import QuerySet
 
@@ -887,7 +882,6 @@ def test_c2_a_model_name_taken_concurrently_is_a_clean_rejection(client, project
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.xfail(reason="v0.2.0: the second of two simultaneous retries raises ValueError", **XFAIL)
 def test_c2_two_simultaneous_retries_queue_the_version_once(alice, ifc_model):
     import threading
     import time

@@ -22,7 +22,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from . import access, services
-from .models import IfcModel, ModelVersion
+from .models import IfcModel
 from .serializers import ModelSerializer, ProjectSerializer, VersionSerializer
 from .storage import UploadRejected, absolute_path
 
@@ -31,13 +31,39 @@ def user_json(user):
     return {"authenticated": True, "id": user.id, "username": user.username}
 
 
+MAX_DESCRIPTION = 10_000
+MAX_PASSWORD = 4096
+DUPLICATE_MODEL = "A model with this name already exists."
+
+
+def json_object(request) -> dict:
+    """The request body as a JSON object; anything else (array, string, number, null) is a 400."""
+    data = request.data
+    if not isinstance(data, dict):
+        raise ParseError("Expected a JSON object.")
+    return data
+
+
+def checked_text(field, value, max_len):
+    if not isinstance(value, str):
+        raise ParseError({field: "Must be text."})
+    if "\x00" in value:  # PostgreSQL text cannot hold NUL characters
+        raise ParseError({field: "Must not contain NUL characters."})
+    if len(value) > max_len:
+        raise ParseError({field: f"At most {max_len} characters."})
+    return value
+
+
 def required_text(data, field, max_len):
     value = data.get(field)
     if not isinstance(value, str) or not value.strip():
         raise ParseError({field: "This field is required."})
-    if len(value) > max_len:
-        raise ParseError({field: f"At most {max_len} characters."})
-    return value.strip()
+    return checked_text(field, value, max_len).strip()
+
+
+def optional_text(data, field, max_len):
+    value = data.get(field)
+    return "" if value is None else checked_text(field, value, max_len)
 
 
 # --- authentication ---------------------------------------------------------------------------
@@ -67,8 +93,9 @@ class LoginView(APIView):
     throttle_scope = "auth"
 
     def post(self, request):
-        username = required_text(request.data, "username", 150)
-        password = request.data.get("password") or ""
+        data = json_object(request)
+        username = required_text(data, "username", 150)
+        password = optional_text(data, "password", MAX_PASSWORD)
         user = authenticate(request, username=username, password=password)
         if user is None:
             return Response({"detail": "Wrong username or password."}, status=status.HTTP_400_BAD_REQUEST)
@@ -93,8 +120,9 @@ class RegisterView(APIView):
     def post(self, request):
         if not settings.ALLOW_SIGNUP:
             raise Http404
-        username = required_text(request.data, "username", 150)
-        password = request.data.get("password") or ""
+        data = json_object(request)
+        username = required_text(data, "username", 150)
+        password = optional_text(data, "password", MAX_PASSWORD)
         User = get_user_model()
         candidate = User(username=username)
         try:
@@ -120,10 +148,9 @@ class ProjectListView(APIView):
         return Response(ProjectSerializer(qs, many=True, context={"request": request}).data)
 
     def post(self, request):
-        name = required_text(request.data, "name", 200)
-        description = request.data.get("description") or ""
-        if not isinstance(description, str):
-            raise ParseError({"description": "Must be text."})
+        data = json_object(request)
+        name = required_text(data, "name", 200)
+        description = optional_text(data, "description", MAX_DESCRIPTION)
         project = services.create_project(request.user, name, description)
         return Response(ProjectSerializer(project, context={"request": request}).data, status=201)
 
@@ -136,10 +163,11 @@ class ProjectDetailView(APIView):
     def patch(self, request, pk):
         project = access.get_project(request.user, pk)
         access.require_owner(request.user, project)
-        if "name" in request.data:
-            project.name = required_text(request.data, "name", 200)
-        if "description" in request.data:
-            project.description = str(request.data.get("description") or "")
+        data = json_object(request)
+        if "name" in data:
+            project.name = required_text(data, "name", 200)
+        if "description" in data:
+            project.description = optional_text(data, "description", MAX_DESCRIPTION)
         project.save()
         return Response(ProjectSerializer(project, context={"request": request}).data)
 
@@ -159,10 +187,12 @@ class ModelListView(APIView):
     def post(self, request, pk):
         project = access.get_project(request.user, pk)
         access.require_owner(request.user, project)
-        name = required_text(request.data, "name", 200)
-        if project.ifc_models.filter(name=name).exists():
-            return Response({"detail": "A model with this name already exists."}, status=400)
-        model = IfcModel.objects.create(project=project, name=name, created_by=request.user)
+        name = required_text(json_object(request), "name", 200)
+        try:
+            with transaction.atomic():  # savepoint: the unique constraint decides, also between concurrent requests
+                model = IfcModel.objects.create(project=project, name=name, created_by=request.user)
+        except IntegrityError:
+            return Response({"detail": DUPLICATE_MODEL}, status=400)
         return Response(ModelSerializer(model).data, status=201)
 
 
@@ -173,11 +203,13 @@ class ModelDetailView(APIView):
     def patch(self, request, pk):
         model = access.get_model(request.user, pk)
         access.require_owner(request.user, model.project)
-        name = required_text(request.data, "name", 200)
-        if model.project.ifc_models.filter(name=name).exclude(pk=model.pk).exists():
-            return Response({"detail": "A model with this name already exists."}, status=400)
+        name = required_text(json_object(request), "name", 200)
         model.name = name
-        model.save(update_fields=["name"])
+        try:
+            with transaction.atomic():
+                model.save(update_fields=["name"])
+        except IntegrityError:
+            return Response({"detail": DUPLICATE_MODEL}, status=400)
         return Response(ModelSerializer(model).data)
 
 
@@ -275,9 +307,11 @@ class VersionRetryView(APIView):
     def post(self, request, pk):
         version = access.get_version(request.user, pk)
         access.require_owner(request.user, version.model.project)
-        if version.status != ModelVersion.Status.FAILED:
-            return Response({"detail": "Only failed versions can be retried."}, status=409)
-        return Response(VersionSerializer(services.retry_version(version)).data)
+        try:
+            version = services.retry_version(version)
+        except services.Conflict as e:
+            return Response({"detail": str(e)}, status=409)
+        return Response(VersionSerializer(version).data)
 
 
 class VersionFileView(APIView):

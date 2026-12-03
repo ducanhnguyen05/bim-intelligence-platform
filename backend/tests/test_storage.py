@@ -4,7 +4,7 @@ import stat
 import pytest
 
 from projects.models import ModelVersion, StoredFile
-from projects.services import add_version, retry_version
+from projects.services import Conflict, add_version, retry_version
 from projects.storage import UploadRejected, absolute_path, inspect_header, relative_path_for, store_upload
 
 from .conftest import DEMO_IFC
@@ -107,7 +107,7 @@ def test_same_bytes_in_another_model_reuse_the_blob(project, ifc_model, alice):
 @pytest.mark.django_db
 def test_only_failed_versions_can_be_retried(ifc_model, alice):
     v, _ = add_version(ifc_model, alice, chunks_of(IFC4), "a.ifc")
-    with pytest.raises(ValueError):
+    with pytest.raises(Conflict):
         retry_version(v)
     ModelVersion.objects.filter(pk=v.pk).update(status="failed", attempts=3, error={"stage": "open"})
     v = retry_version(v)
