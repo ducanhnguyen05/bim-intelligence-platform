@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="BIM Intelligence Platform: open IFC building models in the browser. Files are processed locally and never uploaded." />
+    <title>BIM Intelligence Platform</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <strong class="brand">BIM Intelligence Platform <span>Viewer</span></strong>
+      <label class="btn primary" for="file-input" id="open-label">Open IFC…</label>
+      <input id="file-input" type="file" accept=".ifc,.IFC" hidden />
+      <div class="toolbar" role="toolbar" aria-label="Model tools">
+        <button class="btn" id="btn-fit" title="Fit view to selection, or to the whole model (F)" disabled>Fit</button>
+        <button class="btn" id="btn-hide" title="Hide the selection (H)" disabled>Hide</button>
+        <button class="btn" id="btn-isolate" title="Show only the selection (I)" disabled>Isolate</button>
+        <button class="btn" id="btn-showall" title="Show every element again (S)" disabled>Show all</button>
+      </div>
+      <span id="status" class="status" role="status" aria-live="polite">No model loaded</span>
+      <span class="privacy" title="The file is read with the browser File API and processed on this device. The page's Content-Security-Policy blocks connections to any other server.">🔒 Processed locally · never uploaded</span>
+    </header>
+    <main class="layout">
+      <section id="viewport" class="viewport" aria-label="3D view">
+        <div id="empty-state" class="overlay empty" data-testid="empty-state">
+          <div class="card">
+            <h1>Open an IFC model</h1>
+            <p>Drag and drop an <code>.ifc</code> file here, or use <strong>Open IFC…</strong>.</p>
+            <p class="muted">IFC2X3, IFC4 and IFC4X3 (STEP) · the file stays on your device</p>
+            <button class="btn" id="btn-demo" type="button">Try the demo model</button>
+          </div>
+        </div>
+        <div id="loading-state" class="overlay loading" data-testid="loading-state" hidden>
+          <div class="card">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="loading-title">Opening…</p>
+            <progress id="loading-progress" max="1"></progress>
+            <p id="loading-stage" class="muted"></p>
+          </div>
+        </div>
+        <div id="error-state" class="banner error" role="alert" data-testid="error-state" hidden>
+          <span id="error-text"></span>
+          <button class="btn small" id="btn-error-close" type="button" aria-label="Dismiss error">Dismiss</button>
+        </div>
+        <div id="drop-hint" class="drop-hint" hidden>Drop to open</div>
+      </section>
+      <aside class="side">
+        <section class="panel" aria-labelledby="props-title">
+          <h2 id="props-title">Selection</h2>
+          <div id="props" data-testid="props"><p class="muted">Click an element in the 3D view or the tree.</p></div>
+        </section>
+        <section class="panel" aria-labelledby="tree-title">
+          <h2 id="tree-title">Spatial structure</h2>
+          <div id="tree" data-testid="tree"><p class="muted">No model loaded.</p></div>
+        </section>
+        <p class="shortcuts muted">Left-drag rotate · right-drag pan · wheel zoom · click select · Esc clear · F fit · H hide · I isolate · S show all</p>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

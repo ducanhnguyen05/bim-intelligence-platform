@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.*
+!.env.example
+# IFC test files are never committed (licenses unclear / may be private)
+*.ifc
+*.IFC
+*.ifczip
+# ...except the synthetic test model we generate ourselves (tools/fixtures/make_demo_house.py, MIT)
+!apps/viewer/tests/fixtures/demo-house.ifc
+corpus/files/
+# generated reference data (re-creatable) and raw bench output
+tools/reference/out/
+bench/results/raw/
+apps/viewer/public/wasm/
+apps/viewer/public/worker/
+apps/viewer/public/samples/
+test-results/
+playwright-report/
+__pycache__/
+.venv/
+# exploratory spikes are kept locally only
+spikes/
+apps/viewer/public/THIRD_PARTY_NOTICES.md
+# local working notes (machine paths, backup locations) — not for the public repo
+docs/STATUS.md

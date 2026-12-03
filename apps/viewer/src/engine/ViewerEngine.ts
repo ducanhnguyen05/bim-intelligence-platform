@@ -1,0 +1,102 @@
+/**
+ * Engine-neutral contract for a browser IFC viewer.
+ *
+ * Both candidate libraries (That Open, ifc-lite) are wrapped behind this interface so the
+ * comparison is fair and the UI never depends on a specific library. Elements are always
+ * addressed by IFC GlobalId at this boundary; engine-internal ids stay inside the adapter.
+ */
+
+/** A value that may be missing from the IFC file. Never replaced with a guess. */
+export type Field<T> = { status: "present"; value: T } | { status: "absent" };
+
+export const present = <T>(value: T): Field<T> => ({ status: "present", value });
+export const absent = <T = never>(): Field<T> => ({ status: "absent" });
+
+export type PropertyValue = string | number | boolean | null;
+
+export interface PropertyEntry {
+  name: string;
+  value: PropertyValue;
+  /** IFC value type when known, e.g. IFCLABEL, IFCLENGTHMEASURE. */
+  valueType?: string;
+}
+
+export interface PropertySet {
+  name: string;
+  /** "instance" = defined on the element, "type" = inherited from its type object. */
+  source: "instance" | "type";
+  properties: PropertyEntry[];
+}
+
+export interface SpatialContainer {
+  ifcClass: string;
+  name: string | null;
+}
+
+export interface ElementInfo {
+  globalId: Field<string>;
+  ifcClass: Field<string>;
+  name: Field<string>;
+  description: Field<string>;
+  /** Empty array = no property sets found for this element. */
+  psets: PropertySet[];
+  /** Quantity sets (IfcElementQuantity). Empty array = none found. */
+  qtos: PropertySet[];
+  /** Material names, de-duplicated, in file order. Empty array = none found. */
+  materials: string[];
+  /** Direct spatial container (usually an IfcBuildingStorey). */
+  container: Field<SpatialContainer>;
+}
+
+export interface LoadResult {
+  /** Number of elements that have geometry. */
+  elementCount: number;
+  /** IFC schema from the file header, e.g. IFC2X3, IFC4, IFC4X3_ADD2. */
+  schema: string | null;
+  /** Wall-clock time from receiving the bytes until the model is ready to inspect. */
+  loadMs: number;
+}
+
+/** An element listed under a spatial node (by IFC class, name fetched on demand). */
+export interface TreeElement {
+  globalId: string;
+  ifcClass: string | null;
+}
+
+export interface SpatialNode {
+  ifcClass: string | null;
+  name: string | null;
+  globalId: string | null;
+  /** Spatial children (site, building, storey, space, facility part ...). */
+  children: SpatialNode[];
+  /** Elements contained directly in this node, including their decomposed parts. */
+  elements: TreeElement[];
+}
+
+/** Load progress: fraction in [0, 1] when known, plus a short stage label. */
+export type ProgressFn = (fraction: number | null, stage: string) => void;
+
+export interface ViewerEngine {
+  readonly name: string;
+  init(container: HTMLElement): Promise<void>;
+  /** Loads one model, replacing any previous model. Bytes never leave the browser. */
+  load(bytes: Uint8Array, fileName: string, onProgress?: ProgressFn): Promise<LoadResult>;
+  /** Returns the GlobalId of the element under the given client coordinates, or null. */
+  pickAt(clientX: number, clientY: number): Promise<string | null>;
+  getElementInfo(globalId: string): Promise<ElementInfo | null>;
+  /** Highlights exactly these elements (an empty list clears the highlight). */
+  select(globalIds: readonly string[]): Promise<void>;
+  hide(globalIds: readonly string[]): Promise<void>;
+  isolate(globalIds: readonly string[]): Promise<void>;
+  showAll(): Promise<void>;
+  /** Fits the camera to the given elements, or to the whole model when omitted/empty. */
+  fit(globalIds?: readonly string[]): Promise<void>;
+  /** Visibility per GlobalId (false = hidden or unknown). */
+  isVisible(globalIds: readonly string[]): Promise<boolean[]>;
+  /** Name attribute per GlobalId (null = absent). Used to label tree entries lazily. */
+  getNames(globalIds: readonly string[]): Promise<(string | null)[]>;
+  /** All GlobalIds of elements with geometry (used for tests and benchmarks). */
+  listGlobalIds(): Promise<string[]>;
+  spatialTree(): Promise<SpatialNode | null>;
+  dispose(): Promise<void>;
+}

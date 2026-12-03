@@ -1,0 +1,207 @@
+{
+ "schema": "IFC4",
+ "elements": [
+  {
+   "globalId": "213G1Q3eh1u9LdJiOY7hLM",
+   "ifcClass": "IFCCOLUMN",
+   "name": "Column C1",
+   "description": null,
+   "container": "First Floor",
+   "materials": [
+    "Steel S355"
+   ],
+   "psets_instance": {},
+   "psets_type": {},
+   "qtos_instance": {}
+  },
+  {
+   "globalId": "0AqjrP_QAt_ltYnLTxGXuy",
+   "ifcClass": "IFCSLAB",
+   "name": "First Floor Slab",
+   "description": null,
+   "container": "First Floor",
+   "materials": [
+    "Concrete C25/30"
+   ],
+   "psets_instance": {
+    "Pset_SlabCommon": {
+     "IsExternal": false,
+     "LoadBearing": true,
+     "Reference": "S-01"
+    }
+   },
+   "psets_type": {},
+   "qtos_instance": {}
+  },
+  {
+   "globalId": "2nGDaIP6JL7E8RKwhTZ07N",
+   "ifcClass": "IFCSLAB",
+   "name": "Ground Slab",
+   "description": "Ground-bearing slab",
+   "container": "Ground Floor",
+   "materials": [
+    "Concrete C25/30"
+   ],
+   "psets_instance": {
+    "Pset_SlabCommon": {
+     "IsExternal": false,
+     "LoadBearing": true,
+     "Reference": "S-00"
+    }
+   },
+   "psets_type": {},
+   "qtos_instance": {
+    "Qto_SlabBaseQuantities": {
+     "Width": 0.25,
+     "NetArea": 80.0,
+     "NetVolume": 20.0
+    }
+   }
+  },
+  {
+   "globalId": "1B585xAJZaDUI2S0LJQJea",
+   "ifcClass": "IFCWALL",
+   "name": "Wall East",
+   "description": null,
+   "container": "Ground Floor",
+   "materials": [
+    "Concrete C30/37"
+   ],
+   "psets_instance": {
+    "Pset_WallCommon": {
+     "Reference": "W-02",
+     "LoadBearing": true
+    }
+   },
+   "psets_type": {
+    "Pset_WallCommon": {
+     "IsExternal": true,
+     "FireRating": "REI 60",
+     "ThermalTransmittance": 0.28
+    }
+   },
+   "qtos_instance": {
+    "Qto_WallBaseQuantities": {
+     "Length": 8.0,
+     "Height": 3.0,
+     "Width": 0.2,
+     "NetVolume": 4.8
+    }
+   }
+  },
+  {
+   "globalId": "3FNIslVaQOH6JlEBQNdQGl",
+   "ifcClass": "IFCWALL",
+   "name": "Wall North",
+   "description": null,
+   "container": "Ground Floor",
+   "materials": [
+    "Concrete C30/37"
+   ],
+   "psets_instance": {
+    "Pset_WallCommon": {
+     "Reference": "W-03",
+     "LoadBearing": true
+    }
+   },
+   "psets_type": {
+    "Pset_WallCommon": {
+     "IsExternal": true,
+     "FireRating": "REI 60",
+     "ThermalTransmittance": 0.28
+    }
+   },
+   "qtos_instance": {
+    "Qto_WallBaseQuantities": {
+     "Length": 10.0,
+     "Height": 3.0,
+     "Width": 0.2,
+     "NetVolume": 6.0
+    }
+   }
+  },
+  {
+   "globalId": "2JQO_WuGUb7Ug_dee0UOl7",
+   "ifcClass": "IFCWALL",
+   "name": "Wall South",
+   "description": "South facade wall",
+   "container": "Ground Floor",
+   "materials": [
+    "Concrete C30/37"
+   ],
+   "psets_instance": {
+    "Pset_WallCommon": {
+     "Reference": "W-01",
+     "LoadBearing": true
+    }
+   },
+   "psets_type": {
+    "Pset_WallCommon": {
+     "IsExternal": true,
+     "FireRating": "REI 60",
+     "ThermalTransmittance": 0.28
+    }
+   },
+   "qtos_instance": {
+    "Qto_WallBaseQuantities": {
+     "Length": 10.0,
+     "Height": 3.0,
+     "Width": 0.2,
+     "NetVolume": 6.0
+    }
+   }
+  },
+  {
+   "globalId": "1KIMdYhagXa2hX3aKXFi5q",
+   "ifcClass": "IFCWALL",
+   "name": "Wall West",
+   "description": null,
+   "container": "Ground Floor",
+   "materials": [
+    "Concrete C30/37"
+   ],
+   "psets_instance": {
+    "Pset_WallCommon": {
+     "Reference": "W-04",
+     "LoadBearing": true
+    }
+   },
+   "psets_type": {
+    "Pset_WallCommon": {
+     "IsExternal": true,
+     "FireRating": "REI 60",
+     "ThermalTransmittance": 0.28
+    }
+   },
+   "qtos_instance": {
+    "Qto_WallBaseQuantities": {
+     "Length": 8.0,
+     "Height": 3.0,
+     "Width": 0.2,
+     "NetVolume": 4.8
+    }
+   }
+  }
+ ],
+ "storeys": [
+  {
+   "globalId": "2YARTI5_od1DbnIq0XT5eS",
+   "name": "Ground Floor",
+   "elements": [
+    "1B585xAJZaDUI2S0LJQJea",
+    "1KIMdYhagXa2hX3aKXFi5q",
+    "2JQO_WuGUb7Ug_dee0UOl7",
+    "2nGDaIP6JL7E8RKwhTZ07N",
+    "3FNIslVaQOH6JlEBQNdQGl"
+   ]
+  },
+  {
+   "globalId": "1mwVKew77BIspZzrQ9JOna",
+   "name": "First Floor",
+   "elements": [
+    "0AqjrP_QAt_ltYnLTxGXuy",
+    "213G1Q3eh1u9LdJiOY7hLM"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "@bim-intelligence-platform/viewer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "copy-runtime": "node scripts/copy-runtime.mjs",
+    "dev": "npm run copy-runtime && vite --host 127.0.0.1 --port 5174",
+    "build": "npm run copy-runtime && npm run notices && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/e2e/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run test:e2e",
+    "notices": "node scripts/third-party-notices.mjs"
+  },
+  "dependencies": {
+    "@ifc-lite/data": "7.2.0",
+    "@ifc-lite/geometry": "9.1.0",
+    "@ifc-lite/parser": "11.3.0",
+    "@thatopen/components": "3.6.0",
+    "@thatopen/fragments": "3.6.1",
+    "camera-controls": "3.1.2",
+    "three": "0.187.0",
+    "web-ifc": "0.0.81"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  },
+  "description": "BIM Intelligence Platform viewer: browser-only IFC viewer (That Open Components + Fragments)",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  }
+}

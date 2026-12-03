@@ -1,0 +1,47 @@
+{
+ "date": "2026-12-02T23:19:47.238Z",
+ "results": [
+  {
+   "file": "issue098_large_ifc2x3",
+   "engine": "thatopen",
+   "calls": 259,
+   "triangles": 495582,
+   "mainThreadMsPerFrame": 7
+  },
+  {
+   "file": "issue098_large_ifc2x3",
+   "engine": "ifclite",
+   "calls": 29566,
+   "triangles": 1637770,
+   "mainThreadMsPerFrame": 193
+  },
+  {
+   "file": "schependomlaan_ifc2x3",
+   "engine": "thatopen",
+   "calls": 128,
+   "triangles": 173229,
+   "mainThreadMsPerFrame": 1
+  },
+  {
+   "file": "schependomlaan_ifc2x3",
+   "engine": "ifclite",
+   "calls": 6409,
+   "triangles": 268373,
+   "mainThreadMsPerFrame": 23
+  },
+  {
+   "file": "digitalhub_ifc4",
+   "engine": "thatopen",
+   "calls": 62,
+   "triangles": 50204,
+   "mainThreadMsPerFrame": 0
+  },
+  {
+   "file": "digitalhub_ifc4",
+   "engine": "ifclite",
+   "calls": 4199,
+   "triangles": 678987,
+   "mainThreadMsPerFrame": 20
+  }
+ ]
+}

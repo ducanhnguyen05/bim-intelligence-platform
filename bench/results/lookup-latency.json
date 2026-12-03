@@ -1,0 +1,150 @@
+{
+ "date": "2026-12-02T23:24:28.439Z",
+ "note": "render loop paused; see header comment",
+ "results": [
+  {
+   "file": "private_a_ifc2x3",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 0.6,
+   "infoMsMax": 2.7,
+   "selectMsMedian": 95.4
+  },
+  {
+   "file": "private_a_ifc2x3",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.2,
+   "infoMsMax": 4.5,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "digitalhub_ifc4",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1,
+   "infoMsMax": 2.4,
+   "selectMsMedian": 95.1
+  },
+  {
+   "file": "digitalhub_ifc4",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.7,
+   "infoMsMax": 13,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "duplex_ifc2x3",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1.5,
+   "infoMsMax": 6.8,
+   "selectMsMedian": 94.5
+  },
+  {
+   "file": "duplex_ifc2x3",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.9,
+   "infoMsMax": 6.4,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "fzk_haus_ifc4",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1,
+   "infoMsMax": 4,
+   "selectMsMedian": 95.2
+  },
+  {
+   "file": "fzk_haus_ifc4",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.4,
+   "infoMsMax": 2.7,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "issue098_large_ifc2x3",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1.1,
+   "infoMsMax": 43.5,
+   "selectMsMedian": 94.9
+  },
+  {
+   "file": "issue098_large_ifc2x3",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.3,
+   "infoMsMax": 3.3,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "samplehouse_ifc4",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1.3,
+   "infoMsMax": 4.8,
+   "selectMsMedian": 94.7
+  },
+  {
+   "file": "samplehouse_ifc4",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.7,
+   "infoMsMax": 6.5,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "schependomlaan_ifc2x3",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1.6,
+   "infoMsMax": 3.3,
+   "selectMsMedian": 94.9
+  },
+  {
+   "file": "schependomlaan_ifc2x3",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.4,
+   "infoMsMax": 2.8,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "viadotto_ifc4x3",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 0.6,
+   "infoMsMax": 2.3,
+   "selectMsMedian": 95.4
+  },
+  {
+   "file": "viadotto_ifc4x3",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0,
+   "infoMsMax": 1.1,
+   "selectMsMedian": 0
+  },
+  {
+   "file": "webifc_example_ifc2x3",
+   "engine": "thatopen",
+   "n": 50,
+   "infoMsMedian": 1,
+   "infoMsMax": 3,
+   "selectMsMedian": 95.1
+  },
+  {
+   "file": "webifc_example_ifc2x3",
+   "engine": "ifclite",
+   "n": 50,
+   "infoMsMedian": 0.2,
+   "infoMsMax": 19.4,
+   "selectMsMedian": 0
+  }
+ ]
+}

@@ -1,0 +1,517 @@
+{
+ "note": "Regression check of the v0.1.0 That Open adapter (1 run per file) after the UI/interface changes; compare with summary.json.",
+ "environment": {
+  "date": "2026-12-03T00:19:35.271Z",
+  "chromium": "159.0.8154.6",
+  "node": "v26.14.0",
+  "baseUrl": "http://127.0.0.1:5175",
+  "note": "Headless Chromium on a Linux VM (128 cores; WebGL in software via SwiftShader). Memory = approximate."
+ },
+ "results": {
+  "thatopen-default__private_a_ifc2x3": {
+   "engine": "thatopen-default",
+   "file": "private_a_ifc2x3",
+   "schema": "IFC2X3",
+   "sizeMb": 4.9,
+   "referenceElements": 638,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 1485,
+   "elementCount": 651,
+   "jsHeapMbMedian": 47,
+   "rendererRssMbMedian": 315,
+   "gpuRssMbMedian": 156,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 625,
+    "drawnOfReference": 625,
+    "pct": 100,
+    "drawnNotInReference": 26
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 223,
+     "found": 223,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosInstance": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 400
+   }
+  },
+  "thatopen-default__digitalhub_ifc4": {
+   "engine": "thatopen-default",
+   "file": "digitalhub_ifc4",
+   "schema": "IFC4",
+   "sizeMb": 14.3,
+   "referenceElements": 705,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 1915,
+   "elementCount": 769,
+   "jsHeapMbMedian": 49,
+   "rendererRssMbMedian": 390,
+   "gpuRssMbMedian": 155,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 705,
+    "drawnOfReference": 705,
+    "pct": 100,
+    "drawnNotInReference": 64
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 259,
+     "found": 259,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 201,
+     "found": 201,
+     "pct": 100
+    },
+    "qtosInstance": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 1715
+   }
+  },
+  "thatopen-default__duplex_ifc2x3": {
+   "engine": "thatopen-default",
+   "file": "duplex_ifc2x3",
+   "schema": "IFC2X3",
+   "sizeMb": 2.4,
+   "referenceElements": 215,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 1034,
+   "elementCount": 236,
+   "jsHeapMbMedian": 28,
+   "rendererRssMbMedian": 268,
+   "gpuRssMbMedian": 154,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 215,
+    "drawnOfReference": 215,
+    "pct": 100,
+    "drawnNotInReference": 21
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 2776,
+     "found": 2776,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosInstance": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 379
+   }
+  },
+  "thatopen-default__fzk_haus_ifc4": {
+   "engine": "thatopen-default",
+   "file": "fzk_haus_ifc4",
+   "schema": "IFC4",
+   "sizeMb": 2.6,
+   "referenceElements": 82,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 1049,
+   "elementCount": 90,
+   "jsHeapMbMedian": 27,
+   "rendererRssMbMedian": 259,
+   "gpuRssMbMedian": 151,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 82,
+    "drawnOfReference": 82,
+    "pct": 100,
+    "drawnNotInReference": 8
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 2376,
+     "found": 2376,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosInstance": {
+     "expected": 1622,
+     "found": 1622,
+     "pct": 100
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 297
+   }
+  },
+  "thatopen-default__issue098_large_ifc2x3": {
+   "engine": "thatopen-default",
+   "file": "issue098_large_ifc2x3",
+   "schema": "IFC2X3",
+   "sizeMb": 72.9,
+   "referenceElements": 11124,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 9035,
+   "elementCount": 11124,
+   "jsHeapMbMedian": 96,
+   "rendererRssMbMedian": 1103,
+   "gpuRssMbMedian": 215,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 11124,
+    "drawnOfReference": 11124,
+    "pct": 100,
+    "drawnNotInReference": 0
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 354,
+     "found": 354,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 140,
+     "found": 140,
+     "pct": 100
+    },
+    "qtosInstance": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 10201
+   }
+  },
+  "thatopen-default__kit_road_ifc4x3rc2": {
+   "engine": "thatopen-default",
+   "file": "kit_road_ifc4x3rc2",
+   "schema": null,
+   "sizeMb": null,
+   "referenceElements": null,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 438,
+   "elementCount": 66,
+   "jsHeapMbMedian": 22,
+   "rendererRssMbMedian": 228,
+   "gpuRssMbMedian": 153,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": null,
+   "correctness": null
+  },
+  "thatopen-default__samplehouse_ifc4": {
+   "engine": "thatopen-default",
+   "file": "samplehouse_ifc4",
+   "schema": "IFC4",
+   "sizeMb": 2.3,
+   "referenceElements": 58,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 942,
+   "elementCount": 62,
+   "jsHeapMbMedian": 35,
+   "rendererRssMbMedian": 269,
+   "gpuRssMbMedian": 157,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 58,
+    "drawnOfReference": 58,
+    "pct": 100,
+    "drawnNotInReference": 4
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 1163,
+     "found": 1163,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 530,
+     "found": 530,
+     "pct": 100
+    },
+    "qtosInstance": {
+     "expected": 41,
+     "found": 41,
+     "pct": 100
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 307
+   }
+  },
+  "thatopen-default__schependomlaan_ifc2x3": {
+   "engine": "thatopen-default",
+   "file": "schependomlaan_ifc2x3",
+   "schema": "IFC2X3",
+   "sizeMb": 49.3,
+   "referenceElements": 3573,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 6104,
+   "elementCount": 3510,
+   "jsHeapMbMedian": 68,
+   "rendererRssMbMedian": 818,
+   "gpuRssMbMedian": 174,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 3569,
+    "drawnOfReference": 3504,
+    "pct": 98.2,
+    "drawnNotInReference": 6
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 1500,
+     "found": 1500,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosInstance": {
+     "expected": 1852,
+     "found": 1852,
+     "pct": 100
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 2533
+   }
+  },
+  "thatopen-default__viadotto_ifc4x3": {
+   "engine": "thatopen-default",
+   "file": "viadotto_ifc4x3",
+   "schema": "IFC4X3_ADD2",
+   "sizeMb": 33,
+   "referenceElements": 6449,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 4086,
+   "elementCount": 6546,
+   "jsHeapMbMedian": 81,
+   "rendererRssMbMedian": 780,
+   "gpuRssMbMedian": 214,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 6449,
+    "drawnOfReference": 6449,
+    "pct": 100,
+    "drawnNotInReference": 97
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 96,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 8,
+     "found": 8,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosInstance": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 2968
+   }
+  },
+  "thatopen-default__webifc_example_ifc2x3": {
+   "engine": "thatopen-default",
+   "file": "webifc_example_ifc2x3",
+   "schema": "IFC2X3",
+   "sizeMb": 0.4,
+   "referenceElements": 115,
+   "loaded": true,
+   "error": null,
+   "runs": 1,
+   "loadMsMedian": 718,
+   "elementCount": 116,
+   "jsHeapMbMedian": 25,
+   "rendererRssMbMedian": 239,
+   "gpuRssMbMedian": 157,
+   "foreignRequests": 0,
+   "pageErrors": 0,
+   "coverage": {
+    "reference": 115,
+    "drawnOfReference": 115,
+    "pct": 100,
+    "drawnNotInReference": 1
+   },
+   "correctness": {
+    "sampled": 50,
+    "globalIdLookup": 100,
+    "ifcClass": 100,
+    "name": 100,
+    "description": 100,
+    "container": 100,
+    "materials": 100,
+    "psetsInstance": {
+     "expected": 352,
+     "found": 352,
+     "pct": 100
+    },
+    "psetsType": {
+     "expected": 300,
+     "found": 300,
+     "pct": 100
+    },
+    "qtosInstance": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "qtosType": {
+     "expected": 0,
+     "found": 0,
+     "pct": null
+    },
+    "highlightOk": 100,
+    "infoMsMedian": 100
+   }
+  }
+ }
+}
