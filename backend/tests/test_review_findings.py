@@ -30,6 +30,7 @@ from projects.storage import absolute_path
 
 from .conftest import DEMO_IFC, PASSWORD
 from .ifc_edits import WALL_SOUTH, demo_bytes, revised_demo
+from .test_permissions import world  # noqa: F401 - fixture for the C2 tests (via getfixturevalue)
 
 XFAIL = {"strict": True}
 
@@ -815,3 +816,110 @@ def test_c2_a_json_array_sent_to_login_is_a_400():
     c = Client(raise_request_exception=False)
     r = c.post("/api/auth/login", ["alice", PASSWORD], content_type="application/json")
     assert r.status_code == 400
+
+
+NUL = "a\x00b"
+BAD_BODIES = {
+    "array": [],
+    "string": "x",
+    "null": None,
+    "number": 5,
+    "numbers": {"name": 5, "description": 5, "username": 5, "password": 5},
+    "nul": {"name": NUL, "description": NUL, "username": NUL, "password": NUL},
+    "long": {"name": "x" * 5000, "description": "x" * 100_000, "username": "x" * 5000, "password": "x" * 5000},
+}
+
+
+def write_routes():
+    from .test_permissions import MATRIX
+
+    routes = [(m, path) for rows in MATRIX.values() for m, path, _, _ in rows if m in {"post", "patch"}]
+    routes += [("post", "/api/auth/login"), ("post", "/api/auth/register"), ("post", "/api/auth/logout")]
+    ignore_the_body = {"/api/versions/{v}/retry/", "/api/auth/logout"}  # were already safe in v0.2.0
+    v020 = pytest.mark.xfail(reason="v0.2.0: views assume a JSON object of strings", **XFAIL)
+    return [pytest.param(m, path, marks=[] if path in ignore_the_body else [v020]) for m, path in routes]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("method", "path"), write_routes())
+def test_c2_malformed_bodies_never_cause_a_server_error(request, settings, method, path):
+    from .test_permissions import OWNER
+
+    settings.ALLOW_SIGNUP = True
+    w = request.getfixturevalue("world")
+    errors = {}
+    for label, body in BAD_BODIES.items():
+        c = Client(raise_request_exception=False)
+        if not path.startswith("/api/auth/"):
+            c.force_login(w["users"][OWNER])
+        r = getattr(c, method)(path.format(**w), body, content_type="application/json")
+        if r.status_code >= 500 or (r.status_code >= 400 and r["Content-Type"] != "application/json"):
+            errors[label] = r.status_code
+    assert errors == {}
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: PostgreSQL rejects NUL characters with an unhandled error", **XFAIL)
+def test_c2_nul_characters_in_element_filters_are_a_400(request):
+    from .test_permissions import OWNER
+
+    w = request.getfixturevalue("world")
+    c = Client(raise_request_exception=False)
+    c.force_login(w["users"][OWNER])
+    for param in ("ifc_class", "storey", "q"):
+        r = c.get(f"/api/versions/{w['v']}/elements/", {param: NUL})
+        assert r.status_code == 400, param
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: a name taken between the check and the insert raises IntegrityError", **XFAIL)
+def test_c2_a_model_name_taken_concurrently_is_a_clean_rejection(client, project, ifc_model, monkeypatch):
+    from django.db.models import QuerySet
+
+    monkeypatch.setattr(QuerySet, "exists", lambda self: False)  # the other request inserted after our check
+    c = Client(raise_request_exception=False)
+    c.force_login(project.memberships.get().user)
+    created = c.post(f"/api/projects/{project.pk}/models/", {"name": ifc_model.name}, content_type="application/json")
+    other = IfcModel.objects.create(project=project, name="Other", created_by=ifc_model.created_by)
+    renamed = c.patch(f"/api/models/{other.pk}/", {"name": ifc_model.name}, content_type="application/json")
+    assert (created.status_code, renamed.status_code) == (400, 400)
+    assert "already exists" in created.json()["detail"]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.xfail(reason="v0.2.0: the second of two simultaneous retries raises ValueError", **XFAIL)
+def test_c2_two_simultaneous_retries_queue_the_version_once(alice, ifc_model):
+    import threading
+    import time
+
+    data = demo_bytes()
+    version, _ = add_version(ifc_model, alice, [data[: len(data) // 2]], "cut.ifc")
+    ingest(version.pk)
+    assert ModelVersion.objects.get(pk=version.pk).status == "failed"
+    release = threading.Event()
+
+    def hold_row():
+        with transaction.atomic():
+            ModelVersion.objects.select_for_update().get(pk=version.pk)
+            release.wait(20)
+
+    def retry():
+        c = Client(raise_request_exception=False)
+        c.force_login(alice)
+        return c.post(f"/api/versions/{version.pk}/retry/", {}, content_type="application/json").status_code
+
+    holder, _ = in_thread(hold_row)
+    time.sleep(0.2)
+    runs = [in_thread(retry) for _ in range(2)]
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:  # both requests passed the status check and wait for the row lock
+        with connection.cursor() as cur:
+            cur.execute("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'")
+            if cur.fetchone()[0] >= 2:
+                break
+        time.sleep(0.05)
+    release.set()
+    for t, _ in [(holder, None), *runs]:
+        t.join(30)
+    assert sorted(r.get("value", r.get("error")) for _, r in runs) == [200, 409]
+    assert ModelVersion.objects.get(pk=version.pk).status == "queued"
