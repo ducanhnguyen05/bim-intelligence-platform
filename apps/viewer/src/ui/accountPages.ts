@@ -26,6 +26,8 @@ export interface PageContext {
   navigate(hash: string): void;
   /** The local file currently open in the viewer, offered for "Save to project". */
   openFile: { bytes: Uint8Array; name: string } | null;
+  /** Closes the open model, then ends the session (the model is closed even if the request fails). */
+  signOut(): Promise<void>;
 }
 
 const POLL_MS = 2000;
@@ -70,8 +72,7 @@ function header(title: string, ctx: PageContext, back?: { text: string; hash: st
     right.append(el("span", `Signed in as ${ctx.me.username}`, "muted"));
     right.append(
       button("Sign out", async () => {
-        await api.logout();
-        ctx.setMe(await api.me());
+        await ctx.signOut();
         ctx.navigate("#/");
       }),
     );

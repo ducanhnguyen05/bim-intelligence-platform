@@ -134,8 +134,6 @@ test.describe("projects, upload and stored data", () => {
 
 // v0.2.1 (review finding C1): signing out must not leave the previous user's model, element data or stored
 // data on screen or in memory.
-const V020_KEEPS_THE_MODEL = "v0.2.0: sign-out leaves the loaded model, its tree and stored data in the page";
-
 async function signOut(page: Page) {
   await page.locator("#btn-account").click();
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -175,7 +173,6 @@ async function uploadAndWait(page: Page, project: string) {
 
 test.describe("signing out clears the viewer", () => {
   test("a saved model that was open is closed", async ({ page }) => {
-    test.fail(true, V020_KEEPS_THE_MODEL);
     await openApp(page);
     await register(page, unique("leaver"));
     await uploadAndWait(page, "Sign-out project");
@@ -191,7 +188,6 @@ test.describe("signing out clears the viewer", () => {
   });
 
   test("a local file opened while signed in is closed too", async ({ page }) => {
-    test.fail(true, V020_KEEPS_THE_MODEL);
     await openApp(page);
     await register(page, unique("local"));
     await page.getByRole("button", { name: "Close" }).click();
@@ -203,8 +199,20 @@ test.describe("signing out clears the viewer", () => {
     await expect(page.locator("#btn-save")).toBeHidden();
   });
 
+  test("the model is closed even when the sign-out request fails", async ({ page }) => {
+    await openApp(page);
+    await register(page, unique("offline"));
+    await page.getByRole("button", { name: "Close" }).click();
+    await loadFixture(page);
+    await page.route("**/api/auth/logout", (route) => route.abort("connectionrefused"));
+    await page.locator("#btn-account").click();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.locator("#error-text")).toContainText("Signing out failed");
+    await page.locator("#btn-error-close").click();
+    await expectNoModel(page);
+  });
+
   test("a saved model still downloading when the user signs out never appears", async ({ page }) => {
-    test.fail(true, V020_KEEPS_THE_MODEL);
     await openApp(page);
     await register(page, unique("racer"));
     await uploadAndWait(page, "Slow download");

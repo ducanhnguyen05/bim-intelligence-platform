@@ -98,5 +98,7 @@ export interface ViewerEngine {
   /** All GlobalIds of elements with geometry (used for tests and benchmarks). */
   listGlobalIds(): Promise<string[]>;
   spatialTree(): Promise<SpatialNode | null>;
+  /** Removes the loaded model, if any, and frees its memory. The engine stays ready for the next load. */
+  unload(): Promise<void>;
   dispose(): Promise<void>;
 }

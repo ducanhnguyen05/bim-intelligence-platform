@@ -285,6 +285,10 @@ export class IfcLiteEngine implements ViewerEngine {
     return convert(root as unknown as N);
   }
 
+  async unload(): Promise<void> {
+    this.clear();
+  }
+
   async dispose(): Promise<void> {
     this.clear();
     this.renderer.dispose();

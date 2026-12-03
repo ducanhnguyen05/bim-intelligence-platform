@@ -317,6 +317,11 @@ export class ThatOpenEngine implements ViewerEngine {
     return convertThatOpenTree(root, (id) => byId.get(id) ?? { globalId: null, name: null });
   }
 
+  async unload(): Promise<void> {
+    await this.unloadCurrent();
+    await this.fragments.core.update(true);
+  }
+
   async dispose(): Promise<void> {
     await this.unloadCurrent();
     this.components?.dispose();

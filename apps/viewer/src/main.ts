@@ -59,6 +59,15 @@ let engine: ViewerEngine | null = null;
 let spatialIndex = new Map<string, SpatialNode>();
 let selected: string | null = null;
 let selectionToken = 0;
+/** Incremented by every open and by closeModel(): work started for an older value is discarded. */
+let openSeq = 0;
+/** Engine model changes (load, unload) run one at a time: a closed load may still be finishing. */
+let engineWork: Promise<unknown> = Promise.resolve();
+function engineTask<T>(fn: () => Promise<T>): Promise<T> {
+  const run = engineWork.then(fn, fn);
+  engineWork = run.catch(() => undefined);
+  return run;
+}
 
 /** Where the open model came from. A local file is never sent anywhere unless the user clicks "Save to project". */
 type Source = { kind: "none" } | { kind: "local"; bytes: Uint8Array; name: string } | { kind: "saved"; version: Version };
@@ -70,6 +79,7 @@ const pageCtx: PageContext = {
   setMe: (m) => setMe(m),
   navigate: (hash) => (location.hash = hash),
   openFile: null,
+  signOut: () => signOut(),
 };
 
 /** Elements an action applies to: the selected element, or everything inside a selected storey/space. */
@@ -113,9 +123,48 @@ function refreshAccountUi() {
 }
 
 function setMe(m: Me | null) {
+  const before = me?.authenticated ? me.username : null;
+  const after = m?.authenticated ? m.username : null;
   me = m;
   if (m) pageCtx.me = m;
+  // Signed out, or another account signed in: what the previous account opened must not stay on screen.
+  if (before !== null && before !== after) closeModel();
   refreshAccountUi();
+}
+
+/** Closes the open model (or one still downloading or loading) and forgets everything about it. */
+function closeModel() {
+  openSeq++;
+  selectionToken++;
+  source = { kind: "none" };
+  pageCtx.openFile = null;
+  selected = null;
+  spatialIndex = new Map();
+  window.__bim1.lastLoad = undefined;
+  window.__bim1.lastStored = undefined;
+  treeEl.replaceChildren();
+  showHint("No model loaded.");
+  showError(null);
+  const eng = engine;
+  if (eng) void engineTask(() => eng.unload()).catch((err) => console.error(err));
+  if (state !== "starting") setState("empty");
+  setStatus("No model loaded");
+}
+
+async function signOut() {
+  closeModel(); // first, so the model is gone whatever happens to the request
+  let failure: unknown = null;
+  try {
+    await api.logout();
+  } catch (err) {
+    failure = err;
+  }
+  try {
+    setMe(await api.me());
+  } catch {
+    // backend unreachable: keep the account state, the model is closed anyway
+  }
+  if (failure) showError(`Signing out failed: ${errorMessage(failure)}`);
 }
 
 function showHint(text: string) {
@@ -127,14 +176,22 @@ function showHint(text: string) {
 
 async function selectElement(globalId: string | null) {
   if (!engine || state !== "ready") return;
+  const eng = engine;
   const token = ++selectionToken;
   selected = globalId;
   setState(state); // refresh button state
   markTreeSelection(treeEl, globalId);
-  await engine.select(selectionTargets());
-  if (!globalId) return showHint("Click an element in the 3D view or the tree.");
-  const info = await engine.getElementInfo(globalId);
-  if (token !== selectionToken) return; // a newer selection won
+  let info: Awaited<ReturnType<ViewerEngine["getElementInfo"]>>;
+  try {
+    await eng.select(selectionTargets());
+    if (token !== selectionToken) return;
+    if (!globalId) return showHint("Click an element in the 3D view or the tree.");
+    info = await eng.getElementInfo(globalId);
+  } catch (err) {
+    if (token !== selectionToken) return; // the model was closed meanwhile
+    throw err;
+  }
+  if (token !== selectionToken) return; // a newer selection won, or the model was closed
   const node = spatialIndex.get(globalId);
   renderElementInfo(propsEl, info, node ? { containedElements: descendantElements(node).length } : {});
   if (source.kind === "saved") {
@@ -158,6 +215,8 @@ function errorMessage(err: unknown): string {
 
 async function openBytes(bytes: Uint8Array, fileName: string, origin: Source = { kind: "local", bytes, name: fileName }) {
   if (!engine || state === "loading" || state === "starting") return;
+  const eng = engine;
+  const seq = ++openSeq;
   showError(null);
   source = { kind: "none" };
   pageCtx.openFile = null;
@@ -172,13 +231,19 @@ async function openBytes(bytes: Uint8Array, fileName: string, origin: Source = {
   try {
     if (looksLikeZip(bytes)) throw new Error("This looks like a compressed file (.ifczip or .zip). Unzip it and open the .ifc file inside.");
     if (!looksLikeIfcStep(bytes)) throw new Error("This is not an IFC file (expected the ISO-10303-21 STEP format used by .ifc files).");
-    const r = await engine.load(bytes, fileName, (fraction, stage) => {
-      loadingStage.textContent = stage;
-      if (fraction === null) loadingProgress.removeAttribute("value");
-      else loadingProgress.value = Math.max(0, Math.min(1, fraction));
+    const loaded = await engineTask(async () => {
+      if (seq !== openSeq) return null; // closed before its turn
+      const r = await eng.load(bytes, fileName, (fraction, stage) => {
+        loadingStage.textContent = stage;
+        if (fraction === null) loadingProgress.removeAttribute("value");
+        else loadingProgress.value = Math.max(0, Math.min(1, fraction));
+      });
+      loadingStage.textContent = "Reading spatial structure";
+      return { r, tree: await eng.spatialTree() };
     });
-    loadingStage.textContent = "Reading spatial structure";
-    const tree = await engine.spatialTree();
+    // Closed meanwhile (e.g. signed out): show nothing; closeModel() queued the unload after this load.
+    if (!loaded || seq !== openSeq) return;
+    const { r, tree } = loaded;
     spatialIndex = indexSpatial(tree);
     renderTree(treeEl, tree, { onSelect: (gid) => void selectElement(gid), getNames: (ids) => engine!.getNames(ids) });
     source = origin;
@@ -192,9 +257,11 @@ async function openBytes(bytes: Uint8Array, fileName: string, origin: Source = {
       setStatus(`${label} · ${r.schema ?? "unknown schema"} · ${r.elementCount} elements · ${(r.loadMs / 1000).toFixed(1)} s`);
     }
     await selectElement(null);
+    if (seq !== openSeq) return;
     window.__bim1.lastLoad = r;
   } catch (err) {
     console.error(err);
+    if (seq !== openSeq) return;
     treeEl.replaceChildren();
     showHint("No model loaded.");
     setState("empty");
@@ -324,14 +391,17 @@ document.addEventListener("keydown", (e) => {
 let pageCleanup: () => void = () => {};
 
 async function openSavedVersion(versionId: string) {
+  const seq = openSeq;
   try {
     const v = await api.version(versionId);
     if (!USABLE.includes(v.status)) throw new Error(`This version is ${v.status}.`);
+    if (seq !== openSeq) return;
     setStatus(`Downloading ${v.original_filename}…`);
     const bytes = await api.fileBytes(v.id);
+    if (seq !== openSeq) return; // closed or signed out during the download: drop the bytes
     await openBytes(bytes, v.original_filename, { kind: "saved", version: v });
   } catch (err) {
-    showError(`Could not open the saved model: ${errorMessage(err)}`);
+    if (seq === openSeq) showError(`Could not open the saved model: ${errorMessage(err)}`);
   }
 }
 
