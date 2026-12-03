@@ -123,11 +123,22 @@ async function csrfToken(): Promise<string> {
   return body.csrfToken;
 }
 
+/** A file sent as the raw request body (the backend accepts no multipart or form requests). */
+class RawFile {
+  constructor(
+    readonly bytes: Uint8Array,
+    readonly name: string,
+  ) {}
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   let payload: BodyInit | undefined;
-  if (body instanceof FormData) payload = body;
-  else if (body !== undefined) {
+  if (body instanceof RawFile) {
+    headers["Content-Type"] = "application/octet-stream";
+    headers["X-File-Name"] = encodeURIComponent(body.name);
+    payload = body.bytes as BlobPart as BodyInit;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
@@ -160,11 +171,8 @@ export const api = {
   version: (id: string) => request<Version>("GET", `/api/versions/${id}/`),
   retry: (id: string) => request<Version>("POST", `/api/versions/${id}/retry/`, {}),
   /** Uploads a file to a model. Only ever called from an explicit user action. */
-  upload: (modelId: string, bytes: Uint8Array, fileName: string) => {
-    const form = new FormData();
-    form.append("file", new Blob([bytes as BlobPart], { type: "application/octet-stream" }), fileName);
-    return request<Version>("POST", `/api/models/${modelId}/versions/`, form);
-  },
+  upload: (modelId: string, bytes: Uint8Array, fileName: string) =>
+    request<Version>("POST", `/api/models/${modelId}/versions/`, new RawFile(bytes, fileName)),
   fileBytes: async (versionId: string): Promise<Uint8Array> => {
     const r = await fetch(`/api/versions/${versionId}/file`, { credentials: "same-origin" });
     if (!r.ok) throw new ApiError(r.status, undefined, `Could not download the model (HTTP ${r.status}).`);

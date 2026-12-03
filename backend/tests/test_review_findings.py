@@ -463,7 +463,7 @@ class CountingInput(io.BytesIO):
         return line
 
 
-def raw_request(path, body: bytes, content_type: str, cookies: dict, headers: dict | None = None):
+def raw_request(path, body: bytes, content_type: str, cookies: dict, headers: dict | None = None, length="auto"):
     """Send a request through Django's full handler stack, CSRF enforced, counting the body bytes read."""
     stream = CountingInput(body)
     environ = {
@@ -483,51 +483,111 @@ def raw_request(path, body: bytes, content_type: str, cookies: dict, headers: di
         "wsgi.multiprocess": False,
         "wsgi.run_once": False,
         "CONTENT_TYPE": content_type,
-        "CONTENT_LENGTH": str(len(body)),
         "HTTP_COOKIE": "; ".join(f"{k}={v}" for k, v in cookies.items()),
     }
+    if length is not None:
+        environ["CONTENT_LENGTH"] = str(len(body) if length == "auto" else length)
     for name, value in (headers or {}).items():
         environ["HTTP_" + name.upper().replace("-", "_")] = value
     response = ClientHandler(enforce_csrf_checks=True)(environ)
     return response, stream.consumed
 
 
-def session_for(user):
+def session_for(user=None):
     c = Client()
-    c.force_login(user)
-    c.get("/api/auth/csrf")
-    return {"sessionid": c.cookies["sessionid"].value, "csrftoken": c.cookies["csrftoken"].value}
-
-
-def multipart_body(size=200_000) -> bytes:
-    data = demo_bytes()
-    return encode_multipart(BOUNDARY, {"file": SimpleUploadedFile("big.ifc", data + b" " * (size - len(data)))})
-
-
-@pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: the CSRF check parses the multipart body before the view's checks", **XFAIL)
-def test_b1_a_stranger_upload_is_rejected_without_reading_the_body(ifc_model, bob):
-    cookies = session_for(bob)
-    body = multipart_body()
-    response, consumed = raw_request(
-        f"/api/models/{ifc_model.pk}/versions/", body, MULTIPART_CONTENT, cookies, {"X-CSRFToken": cookies["csrftoken"]}
-    )
-    assert response.status_code in (404, 415)
-    assert consumed == 0, f"{consumed} of {len(body)} bytes read for a request that was rejected"
-
-
-@pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: csrf_protect on login parses multipart bodies of anonymous requests", **XFAIL)
-def test_b1_an_anonymous_multipart_post_to_login_is_not_read(db):
-    c = Client()
+    if user is not None:
+        c.force_login(user)
     c.get("/api/auth/csrf")
     cookies = {"csrftoken": c.cookies["csrftoken"].value}
-    body = multipart_body()
-    response, consumed = raw_request(
-        "/api/auth/login", body, MULTIPART_CONTENT, cookies, {"X-CSRFToken": cookies["csrftoken"]}
-    )
-    assert consumed == 0, f"{consumed} of {len(body)} bytes read for an anonymous request"
-    assert response.status_code == 415
+    if user is not None:
+        cookies["sessionid"] = c.cookies["sessionid"].value
+    return cookies
+
+
+def big_ifc(size=200_000) -> bytes:
+    data = demo_bytes()
+    return data + b" " * (size - len(data))
+
+
+def multipart_body() -> bytes:
+    return encode_multipart(BOUNDARY, {"file": SimpleUploadedFile("big.ifc", big_ifc())})
+
+
+@pytest.fixture
+def people(ifc_model, alice, bob, make_user):
+    from projects.models import ProjectMembership
+
+    carol = make_user("carol")
+    ProjectMembership.objects.create(project=ifc_model.project, user=carol, role=ProjectMembership.Role.VIEWER)
+    return {"owner": alice, "stranger": bob, "viewer": carol, "anonymous": None}
+
+
+RAW = "application/octet-stream"
+UPLOAD = "/api/models/{m}/versions/"
+# (case, who, path, content type, csrf header, declared length, expected status)
+REJECTED = [
+    ("multipart upload", "owner", UPLOAD, MULTIPART_CONTENT, "ok", "auto", 415),
+    ("multipart upload by a stranger", "stranger", UPLOAD, MULTIPART_CONTENT, "ok", "auto", 415),
+    ("multipart login", "anonymous", "/api/auth/login", MULTIPART_CONTENT, "ok", "auto", 415),
+    ("multipart register", "anonymous", "/api/auth/register", MULTIPART_CONTENT, "ok", "auto", 415),
+    ("form-encoded API request", "owner", "/api/projects/", "application/x-www-form-urlencoded", "ok", "auto", 415),
+    ("oversized JSON body", "owner", "/api/projects/", "application/json", "ok", "auto", 413),
+    ("anonymous upload", "anonymous", UPLOAD, RAW, "ok", "auto", 401),
+    ("stranger upload", "stranger", UPLOAD, RAW, "ok", "auto", 404),
+    ("viewer-member upload", "viewer", UPLOAD, RAW, "ok", "auto", 403),
+    ("upload without CSRF token", "owner", UPLOAD, RAW, None, "auto", 403),
+    ("upload with a wrong CSRF token", "owner", UPLOAD, RAW, "wrong", "auto", 403),
+    ("upload with another content type", "owner", UPLOAD, "text/plain", "ok", "auto", 415),
+    ("upload without Content-Length", "owner", UPLOAD, RAW, "ok", None, 411),
+    ("upload declaring more than the limit", "owner", UPLOAD, RAW, "ok", "auto", 413),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("case", "who", "path", "content_type", "csrf", "length", "expected"), REJECTED, ids=[c[0] for c in REJECTED]
+)
+def test_b1_rejected_requests_are_answered_without_reading_the_body(
+    people, ifc_model, settings, case, who, path, content_type, csrf, length, expected
+):
+    settings.MAX_UPLOAD_BYTES = 100_000  # the body below is 200 kB (1.2 MB for the JSON case)
+    cookies = session_for(people[who])
+    headers = {"X-File-Name": "big.ifc"}
+    if csrf:
+        headers["X-CSRFToken"] = cookies["csrftoken"] if csrf == "ok" else "x" * 32
+    body = {
+        MULTIPART_CONTENT: multipart_body,
+        "application/json": lambda: b'{"name": "' + b"x" * 1_200_000 + b'"}',
+    }.get(content_type, big_ifc)()
+    response, consumed = raw_request(path.format(m=ifc_model.pk), body, content_type, cookies, headers, length)
+    assert consumed == 0, f"{case}: {consumed} of {len(body)} bytes read for a rejected request"
+    assert response.status_code == expected, (case, response.status_code, response.content[:200])
+    assert not ModelVersion.objects.exists()
+    tmp = storage.storage_root() / "tmp"
+    assert not tmp.exists() or not list(tmp.iterdir())  # nothing staged
+
+
+@pytest.mark.django_db
+def test_b1_an_accepted_upload_is_read_exactly_once_into_storage(people, ifc_model):
+    cookies = session_for(people["owner"])
+    body = big_ifc()
+    headers = {"X-CSRFToken": cookies["csrftoken"], "X-File-Name": "house%20v2.ifc"}
+    response, consumed = raw_request(UPLOAD.format(m=ifc_model.pk), body, RAW, cookies, headers)
+    assert response.status_code == 201, response.content
+    assert consumed == len(body)
+    version = ModelVersion.objects.get()
+    assert version.original_filename == "house v2.ifc"
+    assert absolute_path(version.file).read_bytes() == body
+    assert list((storage.storage_root() / "tmp").iterdir()) == []  # one write, no leftover staging file
+
+
+@pytest.mark.django_db
+def test_b1_a_body_longer_than_its_content_length_is_not_read_past_it(people, ifc_model):
+    cookies = session_for(people["owner"])
+    body = big_ifc()
+    headers = {"X-CSRFToken": cookies["csrftoken"], "X-File-Name": "lying.ifc"}
+    _, consumed = raw_request(UPLOAD.format(m=ifc_model.pk), body, RAW, cookies, headers, length=50_000)
+    assert consumed == 50_000  # Django's LimitedStream stops at the declared length
 
 
 # --- B2: resource limits ------------------------------------------------------------------------------------------

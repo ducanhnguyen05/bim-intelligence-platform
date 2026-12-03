@@ -1,5 +1,7 @@
 """API behaviour: authentication with CSRF, uploads, version status, element data, downloads."""
 
+from urllib.parse import quote
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -28,7 +30,13 @@ def client(alice):
 
 
 def upload(client, model, data, name="house.ifc"):
-    return client.post(f"/api/models/{model.pk}/versions/", {"file": SimpleUploadedFile(name, data)})
+    """The viewer's upload: the raw file as the request body, its name in X-File-Name."""
+    return client.post(
+        f"/api/models/{model.pk}/versions/",
+        data,
+        content_type="application/octet-stream",
+        headers={"X-File-Name": quote(name)},
+    )
 
 
 @pytest.fixture
@@ -136,9 +144,22 @@ def test_too_large_uploads_are_refused(client, ifc_model, settings):
     assert r.status_code == 413 and r.json()["code"] == "too_large"
 
 
-def test_upload_without_a_file(client, ifc_model):
-    r = client.post(f"/api/models/{ifc_model.pk}/versions/", {})
-    assert r.status_code == 400 and r.json()["code"] == "no_file"
+def test_upload_without_a_body(client, ifc_model):
+    # (Django's test client drops Content-Type for an empty body, so set the WSGI headers directly.)
+    url = f"/api/models/{ifc_model.pk}/versions/"
+    r = client.generic("POST", url, b"", CONTENT_TYPE="application/octet-stream", CONTENT_LENGTH="0")
+    assert r.status_code == 400 and r.json()["code"] == "empty"
+
+
+def test_upload_file_names_are_display_text_only(client, ifc_model):
+    r = upload(client, ifc_model, demo_bytes(), "../../etc/Ränder\x07 plan.ifc")
+    assert r.status_code == 201 and r.json()["original_filename"] == "Ränder plan.ifc"
+
+
+def test_multipart_uploads_are_refused_with_a_clear_message(client, ifc_model):
+    r = client.post(f"/api/models/{ifc_model.pk}/versions/", {"file": SimpleUploadedFile("a.ifc", demo_bytes())})
+    assert r.status_code == 415 and "application/octet-stream" in r.json()["detail"]
+    assert not ModelVersion.objects.exists()
 
 
 # --- versions and element data --------------------------------------------------------------

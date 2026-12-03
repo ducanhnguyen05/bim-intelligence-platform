@@ -37,6 +37,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.middleware.RequestBodyPolicy",  # first: refuses form/multipart bodies before anything reads them
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -98,8 +99,6 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGE_ROOT = Path(env_str("STORAGE_ROOT", str(BASE_DIR.parent / ".local-storage")))
 MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_MB", 500) * 1024 * 1024
 ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
-# Large uploads go to a temporary file, not memory.
-FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
 # --- REST API -------------------------------------------------------------------------------
 REST_FRAMEWORK = {

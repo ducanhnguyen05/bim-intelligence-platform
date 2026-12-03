@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from urllib.parse import unquote
+
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, password_validation
 from django.core.exceptions import ValidationError
@@ -12,7 +15,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.exceptions import ParseError
-from rest_framework.parsers import MultiPartParser
+from rest_framework.parsers import BaseParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -181,8 +184,45 @@ class ModelDetailView(APIView):
 # --- versions ------------------------------------------------------------------------------------
 
 
+UPLOAD_CHUNK = 1024 * 1024
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def upload_filename(request) -> str:
+    """The file's name from the X-File-Name header (URL-encoded); used for display only, never as a path."""
+    name = unquote(request.headers.get("X-File-Name", ""))
+    name = CONTROL_CHARS.sub("", re.split(r"[\\/]", name)[-1]).strip()
+    return name[: services.MAX_FILENAME] or "model.ifc"
+
+
+class DeferredBodyParser(BaseParser):
+    """Accepts application/octet-stream without reading it.
+
+    DRF's session authentication runs Django's CSRF check against DRF's request, whose `.POST` parses the body
+    with the view's parsers, before the view runs. This parser leaves the body untouched, so the upload view
+    can check membership, role, length and quota first and only then stream the bytes.
+    """
+
+    media_type = "application/octet-stream"
+
+    def parse(self, stream, media_type=None, parser_context=None):
+        return {}
+
+
 class VersionListView(APIView):
-    parser_classes = [MultiPartParser]
+    """GET: the model's versions. POST: upload an IFC file as the raw request body.
+
+    POST /api/models/{id}/versions/
+      Content-Type: application/octet-stream, Content-Length required, X-File-Name: <URL-encoded name>,
+      X-CSRFToken: <token>. Body: the .ifc file.
+
+    Order of checks, all before a single byte of the body is read: session + CSRF (DRF; for this content type
+    Django's CSRF check does not parse the body), membership (404), owner role (403), content type (415),
+    declared length (411/413), pending-upload quota (429). Only then is the body streamed to staging, still
+    counted against the limit.
+    """
+
+    parser_classes = [DeferredBodyParser]  # request.data stays empty; the body is streamed by post()
 
     def get_throttles(self):
         if self.request.method == "POST":
@@ -198,18 +238,27 @@ class VersionListView(APIView):
     def post(self, request, pk):
         model = access.get_model(request.user, pk)
         access.require_owner(request.user, model.project)
-        # Refuse oversized uploads before Django reads the body.
-        declared = int(request.META.get("CONTENT_LENGTH") or 0)
-        if declared > settings.MAX_UPLOAD_BYTES + 64 * 1024:
+        if request.content_type.split(";")[0].strip().lower() != "application/octet-stream":
+            return Response(
+                {
+                    "code": "unsupported_media_type",
+                    "detail": "Upload the IFC file as the request body with Content-Type: application/octet-stream.",
+                },
+                status=415,
+            )
+        try:
+            declared = int(request.META["CONTENT_LENGTH"])
+        except (KeyError, ValueError):
+            return Response({"code": "length_required", "detail": "Content-Length is required."}, status=411)
+        if declared > settings.MAX_UPLOAD_BYTES:
             limit = settings.MAX_UPLOAD_BYTES // (1024 * 1024)
             return Response(
                 {"code": "too_large", "detail": f"The file is larger than the {limit} MB upload limit."}, status=413
             )
-        upload = request.FILES.get("file")
-        if upload is None:
-            return Response({"code": "no_file", "detail": "Send the IFC file in the 'file' field."}, status=400)
+        raw = request._request  # Django's request: read() is bounded by Content-Length
+        chunks = iter(lambda: raw.read(UPLOAD_CHUNK), b"")
         try:
-            version, created = services.add_version(model, request.user, upload.chunks(), upload.name)
+            version, created = services.add_version(model, request.user, chunks, upload_filename(request))
         except UploadRejected as e:
             return Response({"code": e.code, "detail": e.message}, status=e.status)
         return Response(VersionSerializer(version).data, status=201 if created else 200)

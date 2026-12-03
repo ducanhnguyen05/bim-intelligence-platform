@@ -19,12 +19,6 @@ pytestmark = pytest.mark.django_db
 ANON, OWNER, VIEWER, STRANGER = "anon", "owner", "viewer", "stranger"
 
 
-def multipart_ifc():
-    from django.core.files.uploadedfile import SimpleUploadedFile
-
-    return {"file": SimpleUploadedFile("new.ifc", MINIMAL_IFC4)}
-
-
 # name: [(method, path template, body, {who: status})]
 MATRIX = {
     "project-list": [
@@ -115,7 +109,7 @@ def test_permission_matrix(world, name, method, path, body, who, expected):
         client.force_login(world["users"][who])
     url = path.format(**world)
     if method == "upload":
-        r = client.post(url, multipart_ifc())
+        r = client.post(url, MINIMAL_IFC4, content_type="application/octet-stream", headers={"X-File-Name": "new.ifc"})
     elif method == "get":
         r = client.get(url)
     else:
