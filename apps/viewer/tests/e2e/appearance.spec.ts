@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ALL_IDS, pixelAt, visibility } from "./helpers";
+import { ALL_IDS, pixelsAt, visibility } from "./helpers";
 import { addMember, call, open3D, person, project, taskColors } from "./team";
 
 // Users can always get the model's original IFC appearance back: "No task colours" removes every task colour
@@ -26,11 +26,8 @@ async function samplePoints(page: Page) {
   return points;
 }
 
-async function pixels(page: Page, points: { x: number; y: number }[]): Promise<Rgb[]> {
-  const out: Rgb[] = [];
-  for (const p of points) out.push(await pixelAt(page, p.x, p.y));
-  return out;
-}
+/** The points' pixels, all from one screenshot (one frame). */
+const pixels = (page: Page, points: { x: number; y: number }[]): Promise<Rgb[]> => pixelsAt(page, points);
 
 /** Largest per-channel difference between two renders of the same points. */
 function maxDiff(a: Rgb[], b: Rgb[]) {

@@ -52,20 +52,37 @@ export async function visibility(page: Page): Promise<Record<string, boolean>> {
 
 /** RGB of a screen pixel, read from a real screenshot (the WebGL buffer itself is not readable). */
 export async function pixelAt(page: Page, x: number, y: number): Promise<[number, number, number]> {
-  const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+  return (await pixelsAt(page, [{ x, y }]))[0];
+}
+
+/**
+ * RGB of several screen pixels, all read from one screenshot of the area that contains them, so every value comes
+ * from the same rendered frame. (One screenshot per point took about 0.3 s each on the development VM, and longer
+ * on CI runners: 25 points did not fit into one 15 s poll there.)
+ */
+export async function pixelsAt(page: Page, points: readonly { x: number; y: number }[]): Promise<[number, number, number][]> {
+  const x0 = Math.min(...points.map((p) => p.x)), y0 = Math.min(...points.map((p) => p.y));
+  const x1 = Math.max(...points.map((p) => p.x)), y1 = Math.max(...points.map((p) => p.y));
+  const png = await page.screenshot({ clip: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } });
   const probe = await page.context().newPage();
   try {
-    return await probe.evaluate(async (b64) => {
-      const img = new Image();
-      img.src = `data:image/png;base64,${b64}`;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = c.height = 1;
-      const ctx = c.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
-      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-      return [r, g, b] as [number, number, number];
-    }, png.toString("base64"));
+    return await probe.evaluate(
+      async ({ b64, at }) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext("2d", { willReadFrequently: true })!;
+        ctx.drawImage(img, 0, 0);
+        return at.map(([x, y]) => {
+          const [r, g, b] = ctx.getImageData(x, y, 1, 1).data;
+          return [r, g, b] as [number, number, number];
+        });
+      },
+      { b64: png.toString("base64"), at: points.map((p) => [p.x - x0, p.y - y0]) },
+    );
   } finally {
     await probe.close();
   }
