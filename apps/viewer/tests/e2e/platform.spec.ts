@@ -132,6 +132,106 @@ test.describe("projects, upload and stored data", () => {
   });
 });
 
+// v0.2.1 (review finding C1): signing out must not leave the previous user's model, element data or stored
+// data on screen or in memory.
+const V020_KEEPS_THE_MODEL = "v0.2.0: sign-out leaves the loaded model, its tree and stored data in the page";
+
+async function signOut(page: Page) {
+  await page.locator("#btn-account").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.locator("#btn-account")).toHaveText("Sign in");
+}
+
+async function expectNoModel(page: Page) {
+  await expect.poll(() => page.evaluate(() => window.__bim1.state()), { timeout: 5_000 }).toBe("empty");
+  const left = await page.evaluate(async () => {
+    let elementsInEngine = 0;
+    try {
+      elementsInEngine = (await window.__bim1.engine!.listGlobalIds()).length;
+    } catch {
+      // "No model loaded"
+    }
+    return {
+      source: window.__bim1.source().kind,
+      lastLoad: window.__bim1.lastLoad ?? null,
+      lastStored: window.__bim1.lastStored ?? null,
+      selected: window.__bim1.selected(),
+      elementsInEngine,
+    };
+  });
+  expect(left).toEqual({ source: "none", lastLoad: null, lastStored: null, selected: null, elementsInEngine: 0 });
+  await expect(page.locator("#tree .node")).toHaveCount(0);
+  await expect(page.getByTestId("stored-section")).toHaveCount(0);
+  await expect(page.locator("#empty-state")).toBeVisible();
+  await expect(page.locator("#status")).toHaveText("No model loaded");
+  await expect(page.locator("#privacy-badge")).not.toContainText("Saved in project");
+}
+
+async function uploadAndWait(page: Page, project: string) {
+  const card = await createProjectWithModel(page, project);
+  await card.getByLabel("Upload IFC to Architecture").setInputFiles(FIXTURE);
+  await waitForStatus(page, "ready");
+}
+
+test.describe("signing out clears the viewer", () => {
+  test("a saved model that was open is closed", async ({ page }) => {
+    test.fail(true, V020_KEEPS_THE_MODEL);
+    await openApp(page);
+    await register(page, unique("leaver"));
+    await uploadAndWait(page, "Sign-out project");
+    await page.getByRole("link", { name: "Open" }).click();
+    await page.waitForFunction(() => window.__bim1.lastLoad && window.__bim1.source().kind === "saved", null, {
+      timeout: 45_000,
+    });
+    await selectInTree(page, "Wall South", "IFCWALL");
+    await expect(page.getByTestId("stored-section")).toContainText("Reference");
+
+    await signOut(page);
+    await expectNoModel(page);
+  });
+
+  test("a local file opened while signed in is closed too", async ({ page }) => {
+    test.fail(true, V020_KEEPS_THE_MODEL);
+    await openApp(page);
+    await register(page, unique("local"));
+    await page.getByRole("button", { name: "Close" }).click();
+    await loadFixture(page);
+    await selectInTree(page, "Wall South", "IFCWALL");
+
+    await signOut(page);
+    await expectNoModel(page);
+    await expect(page.locator("#btn-save")).toBeHidden();
+  });
+
+  test("a saved model still downloading when the user signs out never appears", async ({ page }) => {
+    test.fail(true, V020_KEEPS_THE_MODEL);
+    await openApp(page);
+    await register(page, unique("racer"));
+    await uploadAndWait(page, "Slow download");
+
+    // Hold the file response (fetched while still signed in) until after sign-out.
+    let release!: () => void;
+    const released = new Promise<void>((r) => (release = r));
+    let requested!: () => void;
+    const fileRequested = new Promise<void>((r) => (requested = r));
+    await page.route("**/api/versions/*/file", async (route) => {
+      const response = await route.fetch();
+      requested();
+      await released;
+      await route.fulfill({ response });
+    });
+    await page.getByRole("link", { name: "Open" }).click();
+    await fileRequested;
+
+    await signOut(page);
+    const delivered = page.waitForResponse((r) => /\/api\/versions\/[^/]+\/file$/.test(r.url()));
+    release();
+    await delivered;
+    await page.waitForTimeout(3_000); // v0.2.0 opens the demo house within about a second of receiving it
+    await expectNoModel(page);
+  });
+});
+
 test("the demo model's named wall is in the expected storey (fixture sanity)", () => {
   expect(byName("Wall South").container).toBe("Ground Floor");
 });
