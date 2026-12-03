@@ -1,8 +1,12 @@
-import { api, USABLE, type Me, type Version } from "./api/client";
+import { api, USABLE, type Me, type Task, type Version } from "./api/client";
 import { compareWithLocal, storedToElementInfo } from "./api/stored";
 import type { LoadResult, SpatialNode, ViewerEngine } from "./engine/ViewerEngine";
 import { looksLikeIfcStep, looksLikeZip } from "./ifc/header";
-import { parseRoute, renderLogin, renderProject, renderProjects, type PageContext } from "./ui/accountPages";
+import { header, parseRoute, projectHeader, renderLogin, renderProject, renderProjects, type PageContext } from "./ui/accountPages";
+import { TaskLayer } from "./tasks/taskPanel";
+import { Workspace } from "./tasks/workspace";
+import { el, link } from "./ui/dom";
+import { renderMembers, renderTasks, roleLabel, workspaceTabs, type WorkspaceContext } from "./ui/workspacePages";
 import { markTreeSelection, renderElementInfo, renderTree } from "./ui/propertyPanel";
 import { storedSection } from "./ui/storedPanel";
 import { descendantElements, indexSpatial } from "./ui/tree-model";
@@ -52,6 +56,7 @@ const btn = {
 const overlay = $("app-overlay");
 const overlayBody = $("app-overlay-body");
 const privacyBadge = $("privacy-badge");
+const workspaceNav = $("workspace-nav");
 
 type ViewState = "starting" | "empty" | "loading" | "ready";
 let state: ViewState = "starting";
@@ -81,6 +86,12 @@ const pageCtx: PageContext = {
   openFile: null,
   signOut: () => signOut(),
 };
+
+/** The project being worked in (role, polling) and the task colours and panels of its open model. */
+const ws = new Workspace();
+const taskLayer = new TaskLayer($("tasks-panel"), ws, () => engine, () => undefined);
+/** The project the open saved model belongs to (null for local files). */
+let openProjectId: string | null = null;
 
 /** Elements an action applies to: the selected element, or everything inside a selected storey/space. */
 const selectionTargets = (): string[] => {
@@ -128,7 +139,10 @@ function setMe(m: Me | null) {
   me = m;
   if (m) pageCtx.me = m;
   // Signed out, or another account signed in: what the previous account opened must not stay on screen.
-  if (before !== null && before !== after) closeModel();
+  if (before !== null && before !== after) {
+    closeModel();
+    ws.leave();
+  }
   refreshAccountUi();
 }
 
@@ -139,6 +153,8 @@ function closeModel() {
   source = { kind: "none" };
   pageCtx.openFile = null;
   selected = null;
+  openProjectId = null;
+  taskLayer.detach();
   spatialIndex = new Map();
   window.__bim1.lastLoad = undefined;
   window.__bim1.lastStored = undefined;
@@ -185,7 +201,10 @@ async function selectElement(globalId: string | null) {
   try {
     await eng.select(selectionTargets());
     if (token !== selectionToken) return;
-    if (!globalId) return showHint("Click an element in the 3D view or the tree.");
+    if (!globalId) {
+      taskLayer.clearSelection();
+      return showHint("Click an element in the 3D view or the tree.");
+    }
     info = await eng.getElementInfo(globalId);
   } catch (err) {
     if (token !== selectionToken) return; // the model was closed meanwhile
@@ -202,6 +221,8 @@ async function selectElement(globalId: string | null) {
       const cmp = stored && info ? compareWithLocal(storedToElementInfo(stored), info) : null;
       propsEl.append(storedSection(stored, cmp));
       window.__bim1.lastStored = { globalId, stored, comparison: cmp };
+      const tasks = taskLayer.elementSection(globalId, stored);
+      if (tasks) propsEl.append(tasks);
     } catch (err) {
       if (token === selectionToken) propsEl.append(storedSection(null, null, `Stored data unavailable: ${errorMessage(err)}`));
     }
@@ -222,6 +243,8 @@ async function openBytes(bytes: Uint8Array, fileName: string, origin: Source = {
   pageCtx.openFile = null;
   window.__bim1.lastLoad = undefined;
   selected = null;
+  openProjectId = null;
+  taskLayer.detach();
   spatialIndex = new Map();
   setState("loading");
   loadingTitle.textContent = `Opening ${fileName} (${(bytes.byteLength / 1e6).toFixed(1)} MB)…`;
@@ -290,6 +313,11 @@ declare global {
       selected: () => string | null;
       source: () => { kind: Source["kind"]; versionId?: string };
       lastStored?: { globalId: string; stored: unknown; comparison: unknown };
+      /** Task colours applied in the 3D view (GlobalId -> colour). */
+      taskColors: () => Record<string, string>;
+      /** Runs the 30-second refresh now (tests). */
+      pollNow: () => Promise<void>;
+      workspace: () => { projectId: string | null; role: string | null };
     };
   }
 }
@@ -300,6 +328,15 @@ window.__bim1 = {
   state: () => state,
   selected: () => selected,
   source: () => ({ kind: source.kind, versionId: source.kind === "saved" ? source.version.id : undefined }),
+  taskColors: () => {
+    try {
+      return engine?.getTaskColors() ?? {};
+    } catch {
+      return {};
+    }
+  },
+  pollNow: () => ws.check(),
+  workspace: () => ({ projectId: ws.project?.id ?? null, role: ws.role }),
 };
 
 fileInput.addEventListener("change", () => {
@@ -389,21 +426,88 @@ document.addEventListener("keydown", (e) => {
 // ---- signed-in pages (hash routes) ---------------------------------------------------------
 
 let pageCleanup: () => void = () => {};
+/** An element to select and frame once its model is open (from "Show in 3D" on a task). */
+let pendingFocus: { modelId: string; globalId: string } | null = null;
 
-async function openSavedVersion(versionId: string) {
+/** Opens a saved version; resolves true when it is the open model afterwards. */
+async function openSavedVersion(versionId: string): Promise<boolean> {
   const seq = openSeq;
   try {
     const v = await api.version(versionId);
     if (!USABLE.includes(v.status)) throw new Error(`This version is ${v.status}.`);
-    if (seq !== openSeq) return;
+    if (seq !== openSeq) return false;
     setStatus(`Downloading ${v.original_filename}…`);
-    const bytes = await api.fileBytes(v.id);
-    if (seq !== openSeq) return; // closed or signed out during the download: drop the bytes
+    const [bytes, model] = await Promise.all([api.fileBytes(v.id), api.model(v.model)]);
+    if (seq !== openSeq) return false; // closed or signed out during the download: drop the bytes
     await openBytes(bytes, v.original_filename, { kind: "saved", version: v });
+    if (source.kind !== "saved" || source.version.id !== v.id) return false;
+    openProjectId = model.project;
+    await taskLayer.attach(v, model.project);
+    renderWorkspaceNav();
+    return source.kind === "saved" && source.version.id === v.id;
   } catch (err) {
     if (seq === openSeq) showError(`Could not open the saved model: ${errorMessage(err)}`);
+    return false;
   }
 }
+
+/** Project name, role and tabs in the top bar while a project is open. */
+function renderWorkspaceNav() {
+  const p = ws.project;
+  workspaceNav.hidden = !p || !me?.authenticated;
+  if (!p || workspaceNav.hidden) return workspaceNav.replaceChildren();
+  const name = link(p.name, `#/projects/${p.id}`, "project-name");
+  const role = el("span", roleLabel(p.role), "role-chip");
+  const viewing = overlay.hidden ? "model" : (() => {
+    const r = parseRoute(location.hash);
+    return r.kind === "project" ? r.tab : null;
+  })();
+  workspaceNav.replaceChildren(name, role, workspaceTabs(p, viewing));
+}
+
+/** "Show in 3D": the 3D tab opens the task's model (current version) and frames the element. */
+async function focusTask(task: Task) {
+  pendingFocus = { modelId: task.model.id, globalId: task.element.global_id };
+  const hash = `#/projects/${ws.project?.id}/model`;
+  if (location.hash === hash) await route();
+  else location.hash = hash;
+}
+
+/** The 3D tab of a project: keeps the open model if it is from this project, else opens one. */
+async function showProjectModel(projectId: string) {
+  overlay.hidden = true;
+  const focus = pendingFocus;
+  pendingFocus = null;
+  const current = source.kind === "saved" ? source.version : null;
+  let wanted: string | null = null;
+  try {
+    if (focus) {
+      const m = await api.model(focus.modelId);
+      wanted = m.current_version?.id ?? null;
+      if (!wanted) return showError("This model has no usable version.");
+    } else if (!(current && openProjectId === projectId)) {
+      const models = await api.models(projectId);
+      wanted = models.find((m) => m.current_version)?.current_version?.id ?? null;
+      if (!wanted) return showError("This project has no model with a processed version yet. Upload one on the Overview tab.");
+    }
+  } catch (err) {
+    return showError(`Could not open the model: ${errorMessage(err)}`);
+  }
+  if (wanted && current?.id !== wanted) {
+    if (!(await openSavedVersion(wanted))) return;
+  } else if (current && !taskLayer.isAttached(current.id)) await taskLayer.attach(current, projectId);
+  if (focus && engine && state === "ready") {
+    await selectElement(focus.globalId);
+    await engine.fit([focus.globalId]);
+  }
+  renderWorkspaceNav();
+}
+
+const workspaceCtx: WorkspaceContext = {
+  ws,
+  navigate: (hash) => (location.hash = hash),
+  focusTask: (t) => focusTask(t),
+};
 
 async function route() {
   pageCleanup();
@@ -411,6 +515,7 @@ async function route() {
   const r = parseRoute(location.hash);
   if (r.kind === "viewer" || r.kind === "version" || me === null) {
     overlay.hidden = true;
+    renderWorkspaceNav();
     if (r.kind === "version" && me?.authenticated) {
       history.replaceState(null, "", "#/");
       await openSavedVersion(r.id);
@@ -418,10 +523,49 @@ async function route() {
     return;
   }
   overlay.hidden = false;
+  overlayBody.classList.remove("wide");
   if (!me.authenticated || r.kind === "login") return renderLogin(overlayBody, pageCtx);
-  if (r.kind === "projects") return renderProjects(overlayBody, pageCtx);
-  pageCleanup = await renderProject(overlayBody, pageCtx, r.id);
+  if (r.kind === "projects") {
+    renderWorkspaceNav();
+    return renderProjects(overlayBody, pageCtx);
+  }
+  let project;
+  try {
+    project = await ws.enter(r.id);
+  } catch (err) {
+    overlayBody.replaceChildren(header("Project", pageCtx, { text: "Projects", hash: "#/projects" }), el("p", errorMessage(err), "form-error"));
+    return;
+  }
+  if (!project) {
+    overlayBody.replaceChildren(header("Project", pageCtx, { text: "Projects", hash: "#/projects" }), el("p", "Not found.", "form-error"));
+    return;
+  }
+  renderWorkspaceNav();
+  if (r.tab === "model") return showProjectModel(project.id);
+  if (r.tab === "tasks") {
+    pageCleanup = await renderTasks(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "tasks"), r.taskId ?? null);
+  } else if (r.tab === "members") {
+    pageCleanup = await renderMembers(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "members"));
+  } else pageCleanup = await renderProject(overlayBody, pageCtx, project.id);
+  renderWorkspaceNav();
 }
+
+// Access changes while a project is open (30-second check, and after every change the user makes).
+ws.subscribe((event, w) => {
+  if (event === "revoked") {
+    // Everything shown from the project goes: model, task colours, panels and pages.
+    if (openProjectId !== null && openProjectId === w.revoked?.id) closeModel();
+    pageCleanup();
+    pageCleanup = () => {};
+    renderWorkspaceNav();
+    showError(`You no longer have access to “${w.revoked?.name}”. Its data has been cleared from this page.`);
+    if (!overlay.hidden) location.hash = "#/projects";
+  } else if (event === "role") {
+    renderWorkspaceNav();
+    if (!overlay.hidden) void route(); // redraw the open page for the new role
+    else if (selected) void selectElement(selected);
+  } else if (event === "entered" || event === "left") renderWorkspaceNav();
+});
 
 window.addEventListener("hashchange", () => void route());
 btn.account.addEventListener("click", () => (location.hash = me?.authenticated ? "#/projects" : "#/login"));
@@ -432,6 +576,10 @@ overlay.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !overlay.hidden) location.hash = "#/";
 });
+
+// Pages open below the top bar, so the project tabs in it stay usable.
+const topbar = document.querySelector<HTMLElement>(".topbar")!;
+new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`)).observe(topbar);
 
 // ---- start --------------------------------------------------------------------------------
 setState("starting");

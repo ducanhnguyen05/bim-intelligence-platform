@@ -10,6 +10,7 @@
   <body>
     <header class="topbar">
       <strong class="brand">BIM Intelligence Platform <span>Viewer</span></strong>
+      <nav id="workspace-nav" class="workspace-nav" aria-label="Current project" hidden></nav>
       <label class="btn primary" for="file-input" id="open-label">Open IFC…</label>
       <input id="file-input" type="file" accept=".ifc,.IFC" hidden />
       <div class="toolbar" role="toolbar" aria-label="Model tools">
@@ -48,6 +49,7 @@
         <div id="drop-hint" class="drop-hint" hidden>Drop to open</div>
       </section>
       <aside class="side">
+        <section id="tasks-panel" class="panel tasks-panel" data-testid="tasks-panel" hidden></section>
         <section class="panel" aria-labelledby="props-title">
           <h2 id="props-title">Selection</h2>
           <div id="props" data-testid="props"><p class="muted">Click an element in the 3D view or the tree.</p></div>

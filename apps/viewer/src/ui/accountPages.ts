@@ -2,19 +2,28 @@
  * Signed-in pages, shown in an overlay above the viewer: sign in, projects, one project's models and versions.
  * Built with DOM APIs + textContent only (names come from users and IFC files: untrusted).
  */
-import { api, ApiError, USABLE, type IfcModelDto, type Me, type Version } from "../api/client";
+import { api, ApiError, USABLE, type IfcModelDto, type Me, type Project, type Version } from "../api/client";
+import { STATUS_LABEL, STATUSES } from "../tasks/colors";
+import { formatDate, isManager } from "../tasks/model";
+import { summaryCards } from "../tasks/taskViews";
+import { roleLabel, workspaceTabs, type Tab } from "./workspacePages";
 
 export type Route =
   | { kind: "viewer" }
   | { kind: "login" }
   | { kind: "projects" }
-  | { kind: "project"; id: string }
+  | { kind: "project"; id: string; tab: Tab; taskId?: string }
   | { kind: "version"; id: string };
+
+const TABS: Tab[] = ["overview", "model", "tasks", "members"];
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "login") return { kind: "login" };
-  if (parts[0] === "projects" && parts[1]) return { kind: "project", id: parts[1] };
+  if (parts[0] === "projects" && parts[1]) {
+    const tab = TABS.includes(parts[2] as Tab) ? (parts[2] as Tab) : "overview";
+    return tab === "tasks" && parts[3] ? { kind: "project", id: parts[1], tab, taskId: parts[3] } : { kind: "project", id: parts[1], tab };
+  }
   if (parts[0] === "projects") return { kind: "projects" };
   if (parts[0] === "versions" && parts[1]) return { kind: "version", id: parts[1] };
   return { kind: "viewer" };
@@ -63,7 +72,7 @@ function message(e: unknown): string {
   return e instanceof ApiError || e instanceof Error ? e.message : String(e);
 }
 
-function header(title: string, ctx: PageContext, back?: { text: string; hash: string }): HTMLElement {
+export function header(title: string, ctx: PageContext, back?: { text: string; hash: string }): HTMLElement {
   const h = el("div", undefined, "page-head");
   if (back) h.append(link(`← ${back.text}`, back.hash));
   h.append(el("h2", title));
@@ -219,10 +228,12 @@ export async function renderProject(root: HTMLElement, ctx: PageContext, project
     return null;
   });
   if (!project) return () => {};
-  const isOwner = project.role === "owner";
-  root.replaceChildren(header(project.name, ctx, { text: "Projects", hash: "#/projects" }), saveBanner(ctx));
-  if (isOwner) root.append(form);
+  const canWrite = isManager(project.role);
+  const summaryEl = el("div");
+  root.replaceChildren(projectHeader(project, ctx, "overview"), saveBanner(ctx), summaryEl);
+  if (canWrite) root.append(form);
   root.append(err, modelsEl);
+  void overviewSummary(project).then((s) => s && summaryEl.replaceChildren(s), () => undefined);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -257,7 +268,7 @@ export async function renderProject(root: HTMLElement, ctx: PageContext, project
     for (const w of v.warnings) status.append(el("div", w.message ?? w.code, "muted small"));
     const actions = el("td");
     if (USABLE.includes(v.status)) actions.append(link("Open", `#/versions/${v.id}`));
-    if (v.status === "failed" && isOwner) actions.append(button("Retry", async () => (await api.retry(v.id), refresh())));
+    if (v.status === "failed" && canWrite) actions.append(button("Retry", async () => (await api.retry(v.id), refresh())));
     const elements = v.stats?.elements;
     tr.append(
       el("td", `v${v.number}`),
@@ -277,7 +288,7 @@ export async function renderProject(root: HTMLElement, ctx: PageContext, project
     for (const v of versions) table.append(versionRow(v));
     if (versions.length) card.append(table);
     else card.append(el("p", "No versions yet. Upload an IFC file.", "muted"));
-    if (isOwner) {
+    if (canWrite) {
       const actions = el("div", undefined, "card-actions");
       const input = el("input");
       input.type = "file";
@@ -323,4 +334,33 @@ export async function renderProject(root: HTMLElement, ctx: PageContext, project
     stopped = true;
     window.clearTimeout(timer);
   };
+}
+
+/** Page header for a project: title, role, and the project's tabs. */
+export function projectHeader(project: Project, ctx: PageContext, active: Tab): HTMLElement {
+  const h = header(project.name, ctx, { text: "Projects", hash: "#/projects" });
+  const role = el("span", `Your role: ${roleLabel(project.role)}`, "role-chip");
+  role.dataset.testid = "project-role";
+  h.querySelector("h2")?.after(role);
+  h.append(workspaceTabs(project, active));
+  return h;
+}
+
+/** Overview: project progress (owners, managers) or the worker's own tasks. */
+async function overviewSummary(project: Project): Promise<HTMLElement | null> {
+  if (isManager(project.role)) return summaryCards(await api.summary(project.id));
+  if (project.role !== "worker") return null;
+  const s = await api.mySummary(project.id);
+  const wrap = el("section", undefined, "summary");
+  wrap.dataset.testid = "my-summary";
+  wrap.append(
+    el("p", `${s.total} task(s) assigned to you: ${STATUSES.map((st) => `${s.by_status[st]} ${STATUS_LABEL[st].toLowerCase()}`).join(", ")}${s.overdue ? ` · ${s.overdue} overdue` : ""}`),
+  );
+  if (s.next_deadlines.length) {
+    const ul = el("ul", undefined, "small");
+    for (const d of s.next_deadlines) ul.append(el("li", `${formatDate(d.deadline)}: ${d.title} (${STATUS_LABEL[d.status]})`));
+    wrap.append(el("h3", "Next deadlines"), ul);
+  }
+  wrap.append(link("Open my tasks", `#/projects/${project.id}/tasks`));
+  return wrap;
 }

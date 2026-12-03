@@ -70,3 +70,19 @@ export async function pixelAt(page: Page, x: number, y: number): Promise<[number
     await probe.close();
   }
 }
+
+// ---- v0.3.0: colours and multi-user setup ------------------------------------------------------
+
+export type Hue = "red" | "amber" | "green" | "purple" | "cyan" | "other";
+
+/** Hue class of a lit pixel: shading changes brightness, not these ratios. */
+export function hue([r, g, b]: [number, number, number]): Hue {
+  const max = Math.max(r, g, b);
+  if (max < 40 || max - Math.min(r, g, b) < 40) return "other"; // dark or grey
+  if (b > r + 40 && g > r + 40) return "cyan";
+  if (g > r + 25 && g > b + 25) return "green";
+  if (r > g + 40 && b > g + 40) return "purple";
+  if (r > g + 60 && r > b + 60 && Math.abs(g - b) < 40) return "red";
+  if (r > b + 80 && g > b + 40) return "amber";
+  return "other";
+}

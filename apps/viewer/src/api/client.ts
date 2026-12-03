@@ -3,6 +3,9 @@
  * Session cookie auth; state-changing requests carry Django's CSRF token from the csrftoken cookie.
  * Used only for signed-in features. The guest viewer never sends model data through it.
  */
+import type { TaskStatus } from "../tasks/colors";
+
+export type { TaskStatus };
 
 export class ApiError extends Error {
   constructor(
@@ -21,11 +24,13 @@ export interface Me {
   signup_enabled: boolean;
 }
 
+export type Role = "owner" | "manager" | "worker" | "viewer";
+
 export interface Project {
   id: string;
   name: string;
   description: string;
-  role: "owner" | "viewer" | null;
+  role: Role | null;
   model_count: number;
   created_at: string;
 }
@@ -110,6 +115,127 @@ export interface ReviewReason {
 
 export const USABLE: VersionStatus[] = ["ready", "ready_with_warnings"];
 
+// ---- v0.3.0: members and tasks ----------------------------------------------------------------
+
+export type Priority = "low" | "normal" | "high";
+
+export interface Member {
+  user_id: number;
+  username: string;
+  role: Role;
+  open_task_count: number;
+}
+
+export interface TaskElement {
+  bim_object_id: string;
+  global_id: string;
+  ifc_class: string;
+  name: string | null;
+  storey: string | null;
+  status: "active" | "removed";
+  needs_review: boolean;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: Priority;
+  deadline: string | null;
+  overdue: boolean;
+  assignee: { id: number; username: string } | null;
+  model: { id: string; name: string };
+  element: TaskElement;
+  created_on_version: string;
+  row_version: number;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface TaskEventDto {
+  id: number;
+  at: string;
+  kind: "created" | "status" | "assignment" | "edit";
+  actor: string;
+  changes: Record<string, [unknown, unknown]>;
+  comment: string;
+}
+
+export interface TaskDetail extends Task {
+  instructions: string;
+  created_by: string | null;
+  history: TaskEventDto[];
+  /** Events before the caller's assignment (workers): counted, not shown. */
+  earlier_events: number;
+}
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export type StatusCounts = Record<TaskStatus, number>;
+
+export interface ProjectSummary {
+  total: number;
+  by_status: StatusCounts;
+  completion_pct: number | null;
+  verified_completion_pct: number | null;
+  unverified_completed: number;
+  unverified_open: number;
+  overdue: number;
+  blocked: number;
+  unassigned: number;
+  needs_attention: { removed_elements: number; needs_review: number };
+}
+
+export interface MySummary {
+  total: number;
+  by_status: StatusCounts;
+  overdue: number;
+  next_deadlines: { id: string; title: string; deadline: string; status: TaskStatus }[];
+}
+
+export interface OverlayElement {
+  global_id: string;
+  status: TaskStatus;
+  counts: Partial<StatusCounts>;
+  task_ids: string[];
+}
+
+export interface TaskOverlay {
+  available: boolean;
+  reason?: "historical_version";
+  detail?: string;
+  elements: OverlayElement[];
+  suppressed: { global_id: string; reason: "needs_review"; task_ids: string[] }[];
+  removed: { global_id: string; task_ids: string[] }[];
+}
+
+export interface NewTask {
+  version_id: string;
+  global_id: string;
+  title: string;
+  instructions?: string;
+  assignee_id?: number | null;
+  deadline?: string | null;
+  priority?: Priority;
+}
+
+export type TaskEdit = Partial<Pick<NewTask, "title" | "instructions" | "deadline" | "priority" | "assignee_id">>;
+
+export type TaskFilters = Partial<
+  Record<"status" | "assignee" | "priority" | "model" | "storey" | "overdue" | "global_id" | "page", string>
+>;
+
+const query = (params: Record<string, string | undefined>) => {
+  const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1]));
+  return q.toString() ? `?${q}` : "";
+};
+
 function cookie(name: string): string | null {
   const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return m ? decodeURIComponent(m[1]) : null;
@@ -178,6 +304,34 @@ export const api = {
     if (!r.ok) throw new ApiError(r.status, undefined, `Could not download the model (HTTP ${r.status}).`);
     return new Uint8Array(await r.arrayBuffer());
   },
+  model: (id: string) => request<IfcModelDto>("GET", `/api/models/${id}/`),
+
+  members: (projectId: string) => request<Member[]>("GET", `/api/projects/${projectId}/members/`),
+  addMember: (projectId: string, username: string, role: Role) =>
+    request<Member>("POST", `/api/projects/${projectId}/members/`, { username, role }),
+  changeRole: (projectId: string, userId: number, role: Role) =>
+    request<{ member: Member; unassigned_tasks: number }>("PATCH", `/api/projects/${projectId}/members/${userId}/`, { role }),
+  removeMember: (projectId: string, userId: number) =>
+    request<{ unassigned_tasks: number }>("DELETE", `/api/projects/${projectId}/members/${userId}/`),
+
+  tasks: (projectId: string, filters: TaskFilters = {}) =>
+    request<Page<Task>>("GET", `/api/projects/${projectId}/tasks/${query(filters)}`),
+  task: (id: string) => request<TaskDetail>("GET", `/api/tasks/${id}/`),
+  createTask: (projectId: string, body: NewTask) => request<TaskDetail>("POST", `/api/projects/${projectId}/tasks/`, body),
+  updateTask: (id: string, rowVersion: number, edit: TaskEdit) =>
+    request<TaskDetail>("PATCH", `/api/tasks/${id}/`, { row_version: rowVersion, ...edit }),
+  setTaskStatus: (id: string, rowVersion: number, status: TaskStatus, comment = "") =>
+    request<TaskDetail>("POST", `/api/tasks/${id}/status/`, { row_version: rowVersion, status, comment }),
+  summary: (projectId: string) => request<ProjectSummary>("GET", `/api/projects/${projectId}/tasks/summary/`),
+  mySummary: (projectId: string) => request<MySummary>("GET", `/api/projects/${projectId}/tasks/mine/summary/`),
+  overlay: (versionId: string, scope: "mine" | "project") =>
+    request<TaskOverlay>("GET", `/api/versions/${versionId}/task-overlay/?scope=${scope}`),
+  confirmIdentity: (modelId: string, globalId: string, versionId: string, note: string) =>
+    request<unknown>("POST", `/api/models/${modelId}/objects/${encodeURIComponent(globalId)}/confirm-identity/`, {
+      version_id: versionId,
+      note,
+    }),
+
   /** Stored element data, or null if the version has no element with this GlobalId. */
   element: async (versionId: string, globalId: string): Promise<StoredElement | null> => {
     try {

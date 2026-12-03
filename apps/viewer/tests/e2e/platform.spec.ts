@@ -109,7 +109,7 @@ test.describe("projects, upload and stored data", () => {
     await expect(page.getByTestId("stored-section")).toHaveCount(0);
 
     await page.locator("#btn-save").click();
-    await page.getByRole("link", { name: "Save target" }).click();
+    await page.getByTestId("project-list").getByRole("link", { name: "Save target" }).click();
     await expect(page.locator(".save-banner")).toContainText("demo-house.ifc");
     await page.getByRole("button", { name: "Save open file here" }).click();
     await waitForStatus(page, "ready");
