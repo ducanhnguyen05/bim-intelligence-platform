@@ -1,9 +1,9 @@
-"""Optional demonstration data: a synthetic building, a project team and installation tasks.
+"""Optional demonstration data: a synthetic building, a project team, installation tasks and their materials.
 
 Never runs on its own: it refuses unless ALLOW_DEMO_DATA=true is set for this command (the Compose `seed`
 service in the `demo` profile does this; the default deployment never does). Everything goes through the
 same services as the API: uploads, ingestion, membership rules, task creation and status changes with
-their history.
+their history, and for logistics an Excel import, requirements, reviews and stock movements (logistics/demo.py).
 
 Accounts get random passwords, printed once. Re-running changes nothing unless --reset-passwords is given.
 """
@@ -23,6 +23,8 @@ from django.utils import timezone
 from bim.ingest import ingest
 from bim.models import ElementSnapshot
 from config.env import env_bool
+from logistics import demo as logistics_demo
+from logistics.integrity import verify
 from projects import members
 from projects.models import IfcModel, ModelVersion
 from projects.services import add_version, create_project
@@ -36,6 +38,7 @@ ACCOUNTS = [  # role, username, who
     ("manager", "demo.manager", "Site manager: creates and follows the tasks"),
     ("worker", "demo.electrician", "Worker: electrical installation"),
     ("worker", "demo.installer", "Worker: windows, doors, ventilation, plumbing"),
+    ("logistics", "demo.logistics", "Logistics: materials, stock, deliveries"),
 ]
 
 # element name, title, instructions, assignee (index into ACCOUNTS, or None), deadline in days from today,
@@ -159,7 +162,11 @@ class Command(BaseCommand):
             self.report(passwords, "Demo passwords reset.")
             return
         passwords = self.create()
-        self.report(passwords, f"Demo data created: project “{PROJECT}”, 1 model, {len(TASKS)} tasks.")
+        self.report(
+            passwords,
+            f"Demo data created: project “{PROJECT}”, 1 model, {len(TASKS)} tasks, "
+            f"{len(logistics_demo.MATERIALS)} materials.",
+        )
 
     @staticmethod
     def new_password() -> str:
@@ -183,6 +190,7 @@ class Command(BaseCommand):
             raise CommandError(f"The demo model could not be processed: {version.status} {version.error}")
 
         today = timezone.localdate()
+        created = []
         for name, title, instructions, who, days, priority, changes in TASKS:
             snap = ElementSnapshot.objects.get(version=version, name=name)
             assignee = users[who] if who is not None else None
@@ -197,15 +205,22 @@ class Command(BaseCommand):
                 deadline=today + timedelta(days=days),
                 priority=priority,
             )
+            created.append((task.pk, assignee, changes))
+        # Materials while every task is still open; then the work the team reported.
+        logistics_demo.seed(project, manager, users[4])
+        for task_id, assignee, changes in created:
             for status, comment in changes:
-                task = tasks.change_status(assignee, task.pk, task.row_version, status, comment)
+                task = Task.objects.get(pk=task_id)
+                tasks.change_status(assignee, task.pk, task.row_version, status, comment)
         assert Task.objects.filter(project=project).count() == len(TASKS)
+        if problems := verify(project.pk):
+            raise CommandError("Demo inventory inconsistent: " + "; ".join(problems))
         return passwords
 
     def report(self, passwords: dict[str, str], headline: str) -> None:
         self.stdout.write(headline)
         self.stdout.write("Demo accounts (synthetic; the passwords are shown only now):")
-        self.stdout.write(f"  {'ROLE':<8} {'USERNAME':<18} {'PASSWORD':<18} WHO")
+        self.stdout.write(f"  {'ROLE':<9} {'USERNAME':<18} {'PASSWORD':<18} WHO")
         for role, username, who in ACCOUNTS:
             if username in passwords:
-                self.stdout.write(f"  {role:<8} {username:<18} {passwords[username]:<18} {who}")
+                self.stdout.write(f"  {role:<9} {username:<18} {passwords[username]:<18} {who}")

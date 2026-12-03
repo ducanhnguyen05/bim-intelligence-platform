@@ -27,7 +27,7 @@ def run(*args) -> str:
 
 
 def passwords(output: str) -> dict[str, str]:
-    return dict(re.findall(r"^  (?:owner|manager|worker)\s+(\S+)\s+(\S+)", output, re.MULTILINE))
+    return dict(re.findall(r"^  (?:owner|manager|logistics|worker)\s+(\S+)\s+(\S+)", output, re.MULTILINE))
 
 
 def test_refused_without_explicit_permission(monkeypatch, storage):
@@ -78,3 +78,42 @@ def test_creates_the_team_model_and_tasks(monkeypatch, storage):
     assert all(fresh[u] != creds[u] for u in creds)
     assert authenticate(username="demo.manager", password=fresh["demo.manager"]) is not None
     assert authenticate(username="demo.manager", password=creds["demo.manager"]) is None
+
+
+def test_logistics_demo_state(monkeypatch, storage):
+    """The materials part of the demo: imported through the import service, every readiness state the walkthrough
+    shows, and an inventory that reconciles with its ledger."""
+    from logistics import readiness
+    from logistics.demo import FILE_NAME, MATERIALS
+    from logistics.integrity import verify
+    from logistics.models import Delivery, DeliveryLine, Material, MaterialImport
+
+    monkeypatch.setenv("ALLOW_DEMO_DATA", "true")
+    run()
+    project = Project.objects.get(name=PROJECT)
+    assert verify(project.pk) == []
+    imp = MaterialImport.objects.get(project=project)
+    assert (imp.file_name, imp.status, imp.applied_by.username) == (FILE_NAME, "applied", "demo.logistics")
+    assert Material.objects.filter(project=project).count() == len(MATERIALS)
+    assert Delivery.objects.filter(project=project, source_import=imp).count() == 4
+
+    states = dict(readiness.annotate(Task.objects.filter(project=project)).values_list("title", "readiness_state"))
+    assert states["Hang door G-01"] == "not_defined"  # defined live in the walkthrough
+    assert states["Install window 1-01"] == "ready"
+    assert states["Mount ceiling light G-01"] == "ready"
+    assert states["Mount ceiling light G-02"] == "not_ready"
+    assert states["Install socket outlet 1-01"] == "not_ready"
+    assert states["Install cable tray, first floor corridor"] == "partial"
+    assert states["Commission and test circuits"] == "awaiting_review"
+    assert states["Install main distribution board"] == "ready"  # issued, then completed
+
+    hinges = DeliveryLine.objects.get(project=project, material__code="HINGE-EI30")
+    assert (hinges.ordered_quantity, hinges.received_quantity) == (30, 20)
+    handle = Material.objects.select_related("balance").get(project=project, code="HANDLE-01")
+    assert handle.balance.on_hand == 0  # the door handle comes with the delivery expected in a few days
+    # The competing ceiling lights: the one in stock is G-01's; G-02 is estimated from the incoming delivery.
+    g02 = Task.objects.get(project=project, title="Mount ceiling light G-02").material_requirements.get()
+    estimate = readiness.estimates(project.pk, [g02.material_id])[g02.pk]
+    assert estimate["source"] == "incoming"
+    # The completed tasks went through their materials before completion.
+    assert TaskEvent.objects.filter(task__project=project, kind="materials", actor__username="demo.logistics").exists()

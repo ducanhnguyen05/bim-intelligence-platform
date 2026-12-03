@@ -2,10 +2,13 @@
 
 - Status: **Accepted** (2026-12-03, v0.4.0 plan and amendments approved by the project owner)
 - Code: `backend/logistics/` (`models.py`, `services.py`, `readiness.py`, `queries.py`, `integrity.py`, `api.py`,
-  `migrations/0002_integrity_triggers.py`), `backend/projects/access.py`, `projects/locks.py`,
-  `backend/tasks/` (flag, history kind, readiness in task reads)
+  `importer.py`, `template.py`, `demo.py`, `migrations/0002_integrity_triggers.py`, `0004_import_guards.py`),
+  `backend/projects/access.py`, `projects/locks.py`, `backend/tasks/` (flag, history kind, readiness in task
+  reads); viewer: `apps/viewer/src/api/logistics.ts`, `src/logistics/`
 - Tests: `backend/tests/test_logistics_ledger.py`, `test_logistics_readiness.py`, `test_logistics_api.py`,
-  `test_logistics_concurrency.py`, `test_logistics_project_deletion.py`, `test_permissions.py`
+  `test_logistics_import.py`, `test_logistics_concurrency.py`, `test_logistics_project_deletion.py`,
+  `test_permissions.py`, `test_seed_demo.py`; e2e: `apps/viewer/tests/e2e/logistics-demo.spec.ts`,
+  `logistics-import.spec.ts`
 
 ## Context
 
@@ -214,7 +217,7 @@ date}`. It is recomputed on every read and is never a commitment: only a reserva
 2. ModelVersion;
 3. IfcModel: FOR SHARE for adding requirements, reserving and issuing;
 4. BimObject;
-5. material_import (CP2);
+5. material_import row (FOR UPDATE, import confirmation);
 6. material rows, by id: FOR NO KEY UPDATE to edit or archive; FOR SHARE to reference (requirement, delivery
    line, correction, opening stock);
 7. Task: FOR UPDATE for every TaskEvent writer; FOR SHARE for reserve and issue, so the task stays open;
@@ -225,6 +228,72 @@ date}`. It is recomputed on every read and is never a commitment: only a reserva
 
 Counter rows are locked FOR NO KEY UPDATE, so foreign-key checks of concurrent inserts do not wait on them. Every
 rule above is re-checked after the locks are taken.
+
+### Excel import
+
+The import adds a catalog, opening stock and planned deliveries from one workbook. Receipts are never imported:
+goods arriving is always an explicit action in the app.
+
+- **Untrusted file, checked in layers.**
+  - Before the body is read: role (404/403), content type (415), declared length (411, 413 above 1 MiB), throttle.
+  - The ZIP container is checked before any XML is parsed:
+    - at most 100 entries, 16 MiB uncompressed, and a compression ratio of 100 for entries above 64 KiB;
+    - no encryption, no macros (`vbaProject`, macro-enabled content types), no external links.
+  - The workbook is then parsed by openpyxl in read-only mode with defusedxml, which the importer requires (503
+    otherwise). Formula cells are errors, and the column and row caps apply (2,000 rows per sheet, 5,000 in all).
+  - Any parser failure is `400 invalid_workbook`, without internal exception text.
+- **Preview.**
+  - The rows are normalized and validated on their own (formats, units, whole pieces, dates within ±2 years,
+    duplicates within the file), then planned against the project's data (create/update/unchanged, unit
+    changes, archived codes, stock history, taken references).
+  - The import row stores the normalized rows, the plan, the located errors and warnings, and a digest of the
+    rows. The workbook itself is not stored.
+  - A preview with errors is `rejected` and cannot be confirmed. A preview expires after 24 h.
+- **Confirmation** applies the stored rows, never rows from the client: the request carries only the preview's
+  digest.
+  - Under the lock order, the server locks the import row, then the materials it names, and plans again from the
+    stored rows.
+  - Any difference from the preview (a material created or edited, stock recorded, a reference taken
+    meanwhile) is `409 preview_outdated`, and nothing is applied.
+  - Otherwise every row is applied in one transaction: materials, then deliveries (with their suppliers), then
+    opening stock as `opening` ledger rows that name the import.
+  - A file (by SHA-256) is applied at most once per project, enforced by a partial unique constraint. Two
+    confirmations of one preview are serialized by the row lock: the second gets `409 already_applied`.
+- **Database guards** (migration 0004):
+  - an import's project, file, rows and digest never change, and a non-preview import is final;
+  - deliveries and ledger rows naming an import must be in its project;
+  - imports are deleted only with their project.
+
+### User interface (viewer)
+
+- **Logistics workspace** (`#/projects/{id}/logistics/…`, owners and Logistics members) has five views:
+  - Overview: cards linking to filtered lists;
+  - Requirements: a queue by task, with approve or request changes, reserve, issue, release, return, and
+    "Show in 3D";
+  - Materials and stock: catalog, figures, archive, a ledger per material, corrections;
+  - Deliveries: new delivery, receive (the remaining quantity by default), change the expected date, close the
+    remainder, correct a receipt;
+  - Excel import: template, upload, preview, confirmation, history.
+- **Logistics members' tabs:** Overview, 3D model (viewer experience) and Logistics. They have no Tasks tab.
+- **Managers:**
+  - the task table gets a Materials column and readiness and at-risk filters;
+  - the task drawer gets a Materials section: add from a catalog search, change the quantity, cancel, "No
+    materials needed";
+  - the overview shows readiness counts.
+- **Workers:** their task cards show readiness and their own task's requirements, what is missing and the
+  estimate. They see no stock and no prices.
+- **3D element panel:** a readiness badge next to each task's status.
+- **The 3D colours are unchanged.** Readiness is a text-and-icon badge on a neutral outline, so it cannot be
+  confused with the four status colours.
+- **Four quantities are always kept apart, in words:**
+  - unapproved demand ("Requested (not approved)", "if approved" on its estimate);
+  - estimated availability ("Estimate: … – not guaranteed", "delivery overdue – availability uncertain");
+  - actual reservations ("Reserved");
+  - issued material ("Issued").
+  - An unresolved element never reads as plain "Materials ready": it reads "Materials allocated – element
+    identity unresolved".
+- **Movements are submitted once.** Each movement form creates its `request_id` when it opens, so a double click
+  or retry is recorded once.
 
 ### Code layout and the future AI surface
 
@@ -252,9 +321,10 @@ rule above is re-checked after the locks are taken.
   - correction vs reserving.
 - **Estimates:** a worker's estimate depends on other tasks' places in the queue. It reveals only a source and a
   date. Estimates are labelled as estimates.
-- **Deferred to later checkpoints or releases:**
-  - the Excel import (CP2; `opening` rows come only from it);
-  - the user interface (CP2);
+- **Import:** all-or-nothing imports mean one bad row blocks the whole file. Error locations (sheet, row, column)
+  make the fix quick. openpyxl is a large parser, so the remaining risk is a bug in it; the container checks,
+  size caps and defusedxml bound that risk.
+- **Deferred to later releases:**
   - multiple warehouses or currencies;
   - purchasing;
   - batch operations.

@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { call, open3D, signIn, taskColors } from "./team";
+import { call, open3D, seedDemo, signIn, taskColors } from "./team";
 
 // Documentation screenshots (docs/screenshots), all from the synthetic demo data (`manage.py seed_demo`):
 // the Riverside Clinic project, the demo.* accounts and the seeded tasks, whose deadlines are relative to the day
@@ -10,23 +9,6 @@ test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to refresh the documentat
 
 const OUT = fileURLToPath(new URL("../../../../docs/screenshots/", import.meta.url));
 const DESKTOP = { width: 1440, height: 900 };
-
-/** Runs `manage.py seed_demo` against the e2e backend's database and returns username → password. */
-function seedDemo(): Record<string, string> {
-  const backend = fileURLToPath(new URL("../../../../backend/", import.meta.url));
-  const env = {
-    ...process.env,
-    BIM_ENV: "test",
-    ALLOW_DEMO_DATA: "true",
-    POSTGRES_DB: process.env.E2E_POSTGRES_DB ?? "bim_platform_e2e",
-    STORAGE_ROOT: process.env.E2E_STORAGE_ROOT ?? `${process.env.TMPDIR ?? "/tmp"}/bim-platform-e2e-storage`,
-  };
-  const python = process.env.PYTHON ?? `${backend}.venv/bin/python`;
-  const run = (...args: string[]) => execFileSync(python, ["manage.py", "seed_demo", ...args], { cwd: backend, env, encoding: "utf8" });
-  let out = run();
-  if (!out.includes("  ROLE")) out = run("--reset-passwords"); // already seeded by an earlier run
-  return Object.fromEntries([...out.matchAll(/^ {2}(?:owner|manager|worker)\s+(\S+)\s+(\S+)/gm)].map((m) => [m[1], m[2]]));
-}
 
 /** GlobalIds of the open model's elements by name. */
 async function elementIds(page: Page): Promise<(name: string) => string> {

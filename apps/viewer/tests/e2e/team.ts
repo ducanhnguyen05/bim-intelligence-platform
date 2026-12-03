@@ -1,6 +1,8 @@
 /** Multi-user helpers for the construction-management tests: users, projects and models set up over the API. */
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { FIXTURE, openApp } from "./helpers";
 
 export const PASSWORD = "e2e-long-passphrase-123";
@@ -93,4 +95,29 @@ export async function signIn(browser: Browser, username: string, password: strin
   await page.waitForFunction(() => window.__bim1?.ready);
   await expect(page.locator("#btn-account")).toHaveText("Projects");
   return { context, page, username, id: me.id };
+}
+
+/**
+ * Runs a management command against the e2e backend's database (local backend only, as started by
+ * backend/scripts/e2e-server.sh): the same Python and environment fallbacks as that script.
+ */
+export function manage(...args: string[]): string {
+  const backend = fileURLToPath(new URL("../../../../backend/", import.meta.url));
+  const env = {
+    ...process.env,
+    BIM_ENV: "test",
+    ALLOW_DEMO_DATA: "true",
+    POSTGRES_DB: process.env.E2E_POSTGRES_DB ?? "bim_platform_e2e",
+    STORAGE_ROOT: process.env.E2E_STORAGE_ROOT ?? `${process.env.TMPDIR ?? "/tmp"}/bim-platform-e2e-storage`,
+  };
+  const venv = `${backend}.venv/bin/python`;
+  const python = process.env.PYTHON ?? (existsSync(venv) ? venv : "python");
+  return execFileSync(python, ["manage.py", ...args], { cwd: backend, env, encoding: "utf8" });
+}
+
+/** Seeds the synthetic Riverside Clinic demo (`manage.py seed_demo`) and returns username → password. */
+export function seedDemo(): Record<string, string> {
+  let out = manage("seed_demo");
+  if (!out.includes("  ROLE")) out = manage("seed_demo", "--reset-passwords"); // seeded by an earlier spec
+  return Object.fromEntries([...out.matchAll(/^ {2}(?:owner|manager|logistics|worker)\s+(\S+)\s+(\S+)/gm)].map((m) => [m[1], m[2]]));
 }

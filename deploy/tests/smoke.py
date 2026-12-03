@@ -114,7 +114,7 @@ def accounts() -> dict[str, tuple[str, str]]:
     """role-or-username → (username, password), from the seed_demo output saved by demo.sh or CI."""
     text = ACCOUNTS_FILE.read_text(encoding="utf-8")
     found: dict[str, tuple[str, str]] = {}
-    for role, username, password in re.findall(r"^\s+(owner|manager|worker)\s+(\S+)\s+(\S+)", text, re.MULTILINE):
+    for role, username, password in re.findall(r"^\s+(owner|manager|logistics|worker)\s+(\S+)\s+(\S+)", text, re.MULTILINE):
         found[username] = (username, password)
         found.setdefault(role, (username, password))
     if "manager" not in found or "demo.electrician" not in found:
