@@ -75,6 +75,9 @@ DATABASES = {
         "HOST": env_str("POSTGRES_HOST", "127.0.0.1"),
         "PORT": env_str("POSTGRES_PORT", "5432"),
         "CONN_MAX_AGE": 60,
+        # A kept connection is checked before it is reused, so the first request after a database restart reconnects
+        # instead of failing (once per server thread that held a connection).
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
