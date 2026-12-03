@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "projects",
     "bim",
     "tasks",
+    "logistics",
 ]
 
 MIDDLEWARE = [
@@ -116,6 +117,12 @@ INGEST_ADDRESS_SPACE_LIMIT_MB = env_int("INGEST_ADDRESS_SPACE_LIMIT_MB", 2 * ING
 # Jobs processing at the same time across ALL workers (enforced in the database when claiming).
 INGEST_MAX_CONCURRENT = env_int("INGEST_MAX_CONCURRENT", 1)
 ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
+
+# --- Logistics (ADR-004) ------------------------------------------------------------------------
+# The one currency of unit prices (ex VAT). There is no conversion; deliveries in another currency are refused.
+LOGISTICS_CURRENCY = env_str("LOGISTICS_CURRENCY", "EUR")
+# An open task whose materials are not ready is "at risk" when its deadline is at most this many days away.
+LOGISTICS_RISK_DAYS = env_int("LOGISTICS_RISK_DAYS", 7)
 
 # --- Clients behind a reverse proxy ------------------------------------------------------------
 # Number of reverse proxies in front of Django that append the client address to X-Forwarded-For (and set

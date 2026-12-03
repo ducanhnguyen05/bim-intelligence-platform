@@ -43,6 +43,9 @@ class Task(models.Model):
     priority = models.CharField(max_length=8, choices=Priority.choices, default=Priority.NORMAL)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.NOT_STARTED)
     completed_at = models.DateTimeField(null=True, blank=True)
+    # Set by a manager to say that this task needs no materials (readiness "not_required", ADR-004). Never true
+    # while the task has active material requirements (enforced by a trigger, logistics migration 0002).
+    materials_not_required = models.BooleanField(default=False)
     # Optimistic concurrency: every change increments it; a client must send the value it saw.
     row_version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -86,6 +89,7 @@ class TaskEvent(models.Model):
         STATUS = "status"
         ASSIGNMENT = "assignment"
         EDIT = "edit"
+        MATERIALS = "materials"  # a material requirement was added, changed, reviewed or cancelled (v0.4.0)
 
     id = models.BigAutoField(primary_key=True)
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="events")
