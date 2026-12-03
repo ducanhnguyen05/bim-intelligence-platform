@@ -7,6 +7,7 @@ history shows each one failing before its fix; the fix commit removes the marker
 import contextlib
 import io
 import json
+import subprocess
 from datetime import timedelta
 
 import ifcopenshell
@@ -712,7 +713,6 @@ def test_b2_an_identical_re_upload_is_not_counted_against_the_cap(ifc_model, ali
 # --- B3: shared rate-limit counters and proxy-aware client identity in production ------------------------------
 
 
-@pytest.mark.xfail(reason="v0.2.0: throttles use the per-process memory cache in production", **XFAIL)
 def test_b3_production_throttles_use_a_shared_cache():
     from .test_env import settings_in_subprocess
 
@@ -732,23 +732,78 @@ def failed_logins(n, remote_addr, forwarded_for=None):
 
 
 @pytest.fixture
-def strict_login_throttle(settings):
+def strict_login_throttle(settings, monkeypatch):
     from django.core.cache import cache
+    from rest_framework.throttling import ScopedRateThrottle
 
     cache.clear()
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {"auth": "2/min", "upload": "9/min"},
-    }
+    # DRF copies the rates into the class when it is first imported, so overriding the setting is not enough.
+    monkeypatch.setattr(ScopedRateThrottle, "THROTTLE_RATES", {"auth": "2/min", "upload": "9/min"})
     yield settings
     cache.clear()
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: NUM_PROXIES unset, so DRF uses the client's X-Forwarded-For as identity", **XFAIL)
 def test_b3_a_client_cannot_escape_the_login_throttle_by_forging_x_forwarded_for(strict_login_throttle):
     assert failed_logins(2, "198.51.100.7") == [400, 400]
     assert failed_logins(1, "198.51.100.7", forwarded_for="10.9.9.9") == [429]
+
+
+@pytest.mark.django_db
+def test_b3_throttle_counters_work_in_the_postgresql_cache_table(strict_login_throttle):
+    from django.core.cache import caches
+
+    strict_login_throttle.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "bim_cache"}
+    }
+    call_command("createcachetable", verbosity=0)
+    assert failed_logins(3, "198.51.100.9") == [400, 400, 429]
+    with connection.cursor() as cur:  # the counter is a row in PostgreSQL, visible to every server process
+        cur.execute("SELECT count(*) FROM bim_cache WHERE cache_key LIKE %s", ["%throttle_auth_198.51.100.9"])
+        assert cur.fetchone()[0] == 1
+    caches["default"].clear()
+
+
+def behind_proxies(settings, count):
+    settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": count}
+
+
+@pytest.mark.django_db
+def test_b3_without_a_trusted_proxy_forwarded_headers_are_ignored(strict_login_throttle):
+    behind_proxies(strict_login_throttle, 0)
+    assert failed_logins(1, "198.51.100.7", forwarded_for="10.0.0.1") == [400]
+    assert failed_logins(1, "198.51.100.7", forwarded_for="10.0.0.2") == [400]
+    assert failed_logins(1, "198.51.100.7") == [429]
+
+
+@pytest.mark.django_db
+def test_b3_behind_one_proxy_clients_are_told_apart_by_the_address_the_proxy_appended(strict_login_throttle):
+    behind_proxies(strict_login_throttle, 1)
+    proxy = "127.0.0.1"
+    assert failed_logins(2, proxy, forwarded_for="203.0.113.5") == [400, 400]
+    assert failed_logins(1, proxy, forwarded_for="203.0.113.5") == [429]
+    # another client behind the same proxy is not locked out by the first one
+    assert failed_logins(1, proxy, forwarded_for="203.0.113.6") == [400]
+    # a client that prepends a forged address still gets the address the proxy appended
+    assert failed_logins(1, proxy, forwarded_for="10.9.9.9, 203.0.113.5") == [429]
+
+
+def test_b3_production_requires_explicit_csrf_trusted_origins():
+    from .test_env import settings_in_subprocess
+
+    env = {"BIM_ENV": "prod", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_CSRF_TRUSTED_ORIGINS": " "}
+    with pytest.raises(subprocess.CalledProcessError) as refused:
+        settings_in_subprocess(env, "CSRF_TRUSTED_ORIGINS")
+    assert "requires DJANGO_CSRF_TRUSTED_ORIGINS" in refused.value.stderr
+
+
+def test_b3_production_trusts_x_forwarded_proto_only_behind_a_declared_proxy():
+    from .test_env import settings_in_subprocess
+
+    env = {"BIM_ENV": "prod", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_CSRF_TRUSTED_ORIGINS": "https://bim.example"}
+    expr = "(vars().get('SECURE_PROXY_SSL_HEADER'), REST_FRAMEWORK['NUM_PROXIES'])"
+    assert settings_in_subprocess(env, expr) == [None, 0]
+    assert settings_in_subprocess({**env, "TRUSTED_PROXY_COUNT": "1"}, expr) == [["HTTP_X_FORWARDED_PROTO", "https"], 1]
 
 
 # --- C2: malformed requests are 4xx, never 500 -------------------------------------------------------------------

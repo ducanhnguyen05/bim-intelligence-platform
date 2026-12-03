@@ -113,6 +113,18 @@ INGEST_ADDRESS_SPACE_LIMIT_MB = env_int("INGEST_ADDRESS_SPACE_LIMIT_MB", 2 * ING
 INGEST_MAX_CONCURRENT = env_int("INGEST_MAX_CONCURRENT", 1)
 ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
 
+# --- Clients behind a reverse proxy ------------------------------------------------------------
+# Number of reverse proxies in front of Django that append the client address to X-Forwarded-For (and set
+# X-Forwarded-Proto). 0: use the socket address and ignore forwarded headers, which clients can forge.
+TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
+
+# --- Cache (rate-limit counters) ------------------------------------------------------------------
+# Throttle counters must be shared by every server process, or each process counts on its own. Production
+# uses PostgreSQL (`manage.py createcachetable` creates the table). This makes the limits consistent; it is
+# not denial-of-service protection: every throttled request still reaches Django and the database.
+if BIM_ENV == "prod":
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "bim_cache"}}
+
 # --- REST API -------------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["projects.access.SessionAuth"],
@@ -120,6 +132,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+    # Without this, DRF identifies anonymous clients by the whole X-Forwarded-For header they send.
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,
     "DEFAULT_THROTTLE_RATES": {
         "auth": env_str("THROTTLE_AUTH", "20/min"),
         "upload": env_str("THROTTLE_UPLOAD", "60/hour"),
@@ -137,7 +151,8 @@ if BIM_ENV == "prod":
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = True
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    if TRUSTED_PROXY_COUNT:  # only a proxy we trust may tell Django that the client used HTTPS
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     # Preloading is a hard-to-undo decision for each deployment's domain, so it is not on by default.
@@ -145,6 +160,11 @@ if BIM_ENV == "prod":
     if not SECURE_HSTS_PRELOAD:
         SILENCED_SYSTEM_CHECKS = ["security.W021"]
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "http://127.0.0.1:5174,http://localhost:5174")
+if BIM_ENV == "prod" and not env_list("DJANGO_CSRF_TRUSTED_ORIGINS", ""):
+    raise RuntimeError(
+        "BIM_ENV=prod requires DJANGO_CSRF_TRUSTED_ORIGINS: the HTTPS origin(s) the viewer is served from, "
+        "e.g. https://bim.example.org"
+    )
 
 LOGGING = {
     "version": 1,

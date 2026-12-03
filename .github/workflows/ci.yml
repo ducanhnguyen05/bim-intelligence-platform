@@ -108,5 +108,6 @@ jobs:
         env:
           BIM_ENV: prod
           DJANGO_SECRET_KEY: ci-only-not-a-real-secret-0123456789-abcdefghijklmnopqrstuvwxyz
+          DJANGO_CSRF_TRUSTED_ORIGINS: https://bim.example.test
       - name: Tests (real PostgreSQL)
         run: pytest -q
