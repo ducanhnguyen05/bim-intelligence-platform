@@ -221,8 +221,13 @@ async function selectElement(globalId: string | null) {
       const cmp = stored && info ? compareWithLocal(storedToElementInfo(stored), info) : null;
       propsEl.append(storedSection(stored, cmp));
       window.__bim1.lastStored = { globalId, stored, comparison: cmp };
+      // Tasks first, right after the element's identity: for managers and workers they are the point of selecting it.
       const tasks = taskLayer.elementSection(globalId, stored);
-      if (tasks) propsEl.append(tasks);
+      if (tasks) {
+        const basics = propsEl.querySelector(":scope > dl, :scope > .kv");
+        if (basics) basics.after(tasks);
+        else propsEl.prepend(tasks);
+      }
     } catch (err) {
       if (token === selectionToken) propsEl.append(storedSection(null, null, `Stored data unavailable: ${errorMessage(err)}`));
     }
@@ -485,7 +490,10 @@ async function showProjectModel(projectId: string) {
       const m = await api.model(focus.modelId);
       wanted = m.current_version?.id ?? null;
       if (!wanted) return showError("This model has no usable version.");
-    } else if (!(current && openProjectId === projectId)) {
+    } else if (current && openProjectId === projectId) {
+      // The 3D tab shows current versions: an open historical version is replaced by its model's current one.
+      wanted = (await api.model(current.model)).current_version?.id ?? current.id;
+    } else {
       const models = await api.models(projectId);
       wanted = models.find((m) => m.current_version)?.current_version?.id ?? null;
       if (!wanted) return showError("This project has no model with a processed version yet. Upload one on the Overview tab.");

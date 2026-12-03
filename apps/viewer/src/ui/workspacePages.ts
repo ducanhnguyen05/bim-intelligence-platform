@@ -198,7 +198,9 @@ async function renderManagement(
       const deadline = el("td", deadlineText(t), t.overdue ? "overdue" : undefined);
       const actions = el("td");
       actions.append(focusButton(ctx, t));
-      tr.append(titleCell, elementCell, el("td", t.element.storey ?? "—"), el("td", t.assignee?.username ?? "Unassigned"), statusCell, el("td", PRIORITY_LABEL[t.priority]), deadline, actions);
+      statusCell.className = "nowrap";
+      actions.className = "nowrap";
+      tr.append(titleCell, elementCell, el("td", t.element.storey ?? "—"), el("td", t.assignee?.username ?? "Unassigned"), statusCell, el("td", PRIORITY_LABEL[t.priority], "nowrap"), deadline, actions);
       tbody.append(tr);
     }
     table.replaceChildren(thead, tbody);
