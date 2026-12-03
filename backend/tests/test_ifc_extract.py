@@ -154,3 +154,13 @@ def test_plain_values_are_jsonb_safe(value, expected):
 def test_plain_non_finite_floats_become_strings():
     assert plain(math.nan) == "nan"
     assert plain(math.inf) == "inf"
+
+
+def test_a_truncated_file_is_rejected_not_partially_read(tmp_path):
+    # IfcOpenShell itself opens a cut-off file without error and returns only part of the model.
+    data = FIXTURE.read_bytes()
+    p = tmp_path / "cut.ifc"
+    p.write_bytes(data[: len(data) // 2])
+    with pytest.raises(ExtractionError) as e:
+        extract(p)
+    assert (e.value.stage, e.value.code) == ("open", "truncated")

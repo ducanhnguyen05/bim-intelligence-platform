@@ -225,6 +225,16 @@ def header_schema(path: Path) -> str | None:
     return m.group(1).upper() if m else None
 
 
+def ends_with_step_terminator(path: Path) -> bool:
+    """True when the file ends with END-ISO-10303-21; (only whitespace may follow)."""
+    with path.open("rb") as fh:
+        fh.seek(0, 2)
+        size = fh.tell()
+        fh.seek(max(0, size - 1024))
+        tail = fh.read()
+    return tail.rstrip().upper().endswith(b"END-ISO-10303-21;")
+
+
 READABLE_DECLARED_SCHEMAS = {"IFC2X3", "IFC4", "IFC4X3", "IFC4X3_ADD1", "IFC4X3_ADD2"}
 SUPPORTED_TEXT = "Supported schemas: IFC2X3, IFC4 and IFC4X3 (ADD2)."
 
@@ -237,6 +247,14 @@ def open_ifc(path: Path):
     declared = header_schema(path)
     if declared and declared not in READABLE_DECLARED_SCHEMAS:
         raise ExtractionError("schema", "unsupported_schema", f"Schema {declared} is not supported. {SUPPORTED_TEXT}")
+    if declared and not ends_with_step_terminator(path):
+        # IfcOpenShell opens a cut-off file without complaint and silently returns only part of the model.
+        raise ExtractionError(
+            "open",
+            "truncated",
+            "The file is incomplete: it does not end with END-ISO-10303-21; "
+            "(it may have been cut off during export or upload).",
+        )
     try:
         f = ifcopenshell.open(str(path))
     except Exception as exc:  # IfcOpenShell raises several exception types for unreadable input
