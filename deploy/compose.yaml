@@ -64,7 +64,9 @@ services:
     mem_limit: ${DB_MEM_LIMIT:-1g}
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bim_platform -d bim_platform"]
+      # Over TCP: on first start the image runs a temporary, socket-only server while it initialises the
+      # database, and a socket check would report "ready" before the real server accepts connections.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bim_platform -d bim_platform"]
       interval: 5s
       timeout: 5s
       retries: 30

@@ -37,6 +37,18 @@ function maxDiff(a: Rgb[], b: Rgb[]) {
   return Math.max(...a.flatMap((p, i) => p.map((c, k) => Math.abs(c - b[i][k]))));
 }
 
+/** The pixels once the view has stopped changing (two identical reads in a row). */
+async function settledPixels(page: Page, points: { x: number; y: number }[]): Promise<Rgb[]> {
+  let last = await pixels(page, points);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(250);
+    const now = await pixels(page, points);
+    if (maxDiff(now, last) === 0) return now;
+    last = now;
+  }
+  throw new Error("the 3D view did not settle");
+}
+
 const sameAs = (page: Page, points: { x: number; y: number }[], original: Rgb[]) =>
   expect.poll(async () => maxDiff(await pixels(page, points), original), { message: "pixels equal the original IFC appearance" }).toBeLessThanOrEqual(3);
 
@@ -90,8 +102,8 @@ test("'No task colours' restores the original IFC appearance for managers and wo
   await expect(maria.page.getByTestId("tasks-panel")).toContainText("No tasks in this model yet");
   const mPoints = await samplePoints(maria.page);
   const wPoints = await samplePoints(wendy.page);
-  const mOriginal = await pixels(maria.page, mPoints);
-  const wOriginal = await pixels(wendy.page, wPoints);
+  const mOriginal = await settledPixels(maria.page, mPoints);
+  const wOriginal = await settledPixels(wendy.page, wPoints);
 
   // A task on every element, in all four statuses.
   const statuses = ["not_started", "in_progress", "blocked", "completed"];

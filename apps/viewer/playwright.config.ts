@@ -13,7 +13,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1, // software WebGL in CI/VMs: keep one browser at a time for stable timings
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  // "github": failures also become annotations on the CI run (readable without the job log).
+  reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: external ?? `http://127.0.0.1:${PORT}`,
     ignoreHTTPSErrors: Boolean(external),

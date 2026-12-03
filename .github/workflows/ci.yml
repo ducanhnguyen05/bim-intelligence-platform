@@ -130,9 +130,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Versions
-        run: docker version --format '{{.Server.Version}}' && docker compose version
+        run: |
+          echo "::notice title=versions::Docker Engine $(docker version --format '{{.Server.Version}}'), Docker Compose $(docker compose version --short), $(. /etc/os-release && echo "$PRETTY_NAME")"
       - name: Secrets and a self-signed certificate
         run: ./init.sh && ls -l secrets certs
+      - name: Validate the Compose file
+        run: docker compose config --quiet
       - name: Build images
         run: docker compose build
       - name: Start; wait until every service is healthy
@@ -187,7 +190,15 @@ jobs:
           python3 tests/smoke.py verify --write
       - name: Service logs
         if: failure()
-        run: docker compose ps -a; docker compose logs --no-color --tail 200
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 200
+          # The same as annotations, which the public API serves without repository admin rights.
+          annotate() { local t=$1 m=$2; m=${m//'%'/'%25'}; m=${m//$'\r'/'%0D'}; m=${m//$'\n'/'%0A'}; echo "::warning title=$t::$m"; }
+          annotate "compose ps" "$(docker compose ps -a --format '{{.Name}}  {{.State}}  {{.Status}}' 2>&1)"
+          for s in db migrate api worker web; do
+            annotate "logs $s" "$(docker compose logs --no-color --tail 40 "$s" 2>&1 | tail -c 6000)"
+          done
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
