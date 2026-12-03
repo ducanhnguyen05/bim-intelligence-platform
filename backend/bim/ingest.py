@@ -12,6 +12,8 @@ Rules:
 from __future__ import annotations
 
 import logging
+import resource
+import time
 
 import ifcopenshell
 from django.db import transaction
@@ -39,15 +41,17 @@ class StoreError(Exception):
 def ingest(version_id) -> ModelVersion:
     """Process one version. Safe to call for a version in any non-ready state."""
     version = ModelVersion.objects.select_related("model", "file").get(pk=version_id)
+    t0 = time.perf_counter()
     try:
         result = extract(absolute_path(version.file))
     except ExtractionError as e:
         return fail(version, e.stage, e.code, e.message)
     except FileNotFoundError:
         return fail(version, "open", "file_missing", "The stored file is missing from storage.")
+    result.stats["timing"] = {"extract_seconds": round(time.perf_counter() - t0, 2)}
     try:
         with transaction.atomic():
-            store(version, result)
+            store(version, result, started=t0)
     except Exception:
         log.exception("storing extraction results failed for version %s", version_id)
         return fail(version, "store", "store_failed", "The extracted data could not be saved.")
@@ -65,7 +69,7 @@ def fail(version: ModelVersion, stage: str, code: str, message: str) -> ModelVer
     return version
 
 
-def store(version: ModelVersion, result: ExtractResult) -> None:
+def store(version: ModelVersion, result: ExtractResult, started: float | None = None) -> None:
     """Write one version's extraction result. Must run inside a transaction."""
     model = IfcModel.objects.select_for_update(of=("self",)).select_related("current_version").get(pk=version.model_id)
     current = model.current_version
@@ -141,6 +145,10 @@ def store(version: ModelVersion, result: ExtractResult) -> None:
 
     stats = dict(result.stats)
     stats["objects"] = {"new": len(new_objects), "removed": removed, "became_current": becomes_current}
+    if started is not None:
+        stats.setdefault("timing", {})["total_seconds"] = round(time.perf_counter() - started, 2)
+    # Peak memory of this process. The worker runs each job in its own child process, so this is per file.
+    stats["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
     ModelVersion.objects.filter(pk=version.pk).update(
         status=ModelVersion.Status.READY_WITH_WARNINGS if warnings else ModelVersion.Status.READY,
         ifc_schema=result.schema_identifier,

@@ -1,6 +1,7 @@
 // Regenerates the README screenshots in docs/images/ from a running build.
 // Usage (from apps/viewer): npm run build && npx vite preview --port 4173 & node scripts/screenshots.mjs
-// BASE_URL defaults to http://127.0.0.1:4173. The FZK-Haus shot is taken only if that corpus file is present.
+// BASE_URL defaults to http://127.0.0.1:4173. The FZK-Haus shot is taken only if that corpus file is present;
+// the signed-in screens only if the backend answers on /api (start backend/scripts/e2e-server.sh first).
 import { chromium } from "@playwright/test";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -58,6 +59,42 @@ page = await open({ width: 1400, height: 860 }, null);
 await page.setInputFiles("#file-input", { name: "site-photo.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]) });
 await page.waitForSelector("[data-testid=error-state]:not([hidden])");
 await shot(page, "viewer-error.png");
+
+// Signed-in screens (v0.2.0): only when a backend is running (e.g. backend/scripts/e2e-server.sh).
+const backendUp = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);
+if (backendUp) {
+  page = await open({ width: 1400, height: 860 }, null);
+  await page.locator("#btn-account").click();
+  await page.getByRole("button", { name: "Create one" }).click();
+  await page.getByLabel("Username").fill(`demo-${Date.now().toString(36)}`);
+  await page.getByLabel("Password").fill("screenshot-passphrase-123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByTestId("project-list").waitFor();
+  await page.getByLabel("New project name").fill("Demo House project");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("heading", { name: "Demo House project" }).waitFor();
+  await page.getByLabel("New model name").fill("Architecture");
+  await page.getByRole("button", { name: "Add model" }).click();
+  await page.getByLabel("Upload IFC to Architecture").setInputFiles(join(root, "tests/fixtures/demo-house.ifc"));
+  await page.locator('tr[data-status="ready"]').waitFor({ timeout: 60000 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(out, "platform-project.png") });
+  console.log("docs/images/platform-project.png");
+  await page.getByRole("link", { name: "Open" }).click();
+  await page.waitForFunction(() => window.__bim1.lastLoad && window.__bim1.source().kind === "saved", null, {
+    timeout: 60000,
+  });
+  await treeSelect(page, "IFCWALL", "Wall South");
+  await page.getByTestId("stored-agreement").waitFor();
+  await page.evaluate(() => document.querySelector("#props")?.scrollIntoView({ block: "start" }));
+  await page.evaluate(() => {
+    const side = document.querySelector(".side");
+    const stored = document.querySelector("[data-testid=stored-section]");
+    if (side && stored) side.scrollTop = stored.getBoundingClientRect().top - side.getBoundingClientRect().top + side.scrollTop - 380;
+  });
+  await page.waitForTimeout(300);
+  await shot(page, "platform-saved-model.png");
+}
 
 const fzk = join(repo, "corpus/files/fzk_haus_ifc4.ifc");
 if (existsSync(fzk)) {

@@ -1,20 +1,26 @@
 # BIM Intelligence Platform
 
-**Open IFC building models in the browser and inspect every element's data. The file never leaves your computer.**
+**Open IFC building models in the browser and inspect every element's data. As a guest, the file never leaves
+your computer. Signed in, you can keep models in projects on your own server, with every element extracted into
+PostgreSQL.**
 
 BIM Intelligence Platform is an open-source project to connect building information models (BIM) with construction
-management. It is built in milestones, and this repository is at the first one.
+management. It is built in milestones.
 
 | | Status |
 |---|---|
-| **IFC viewer** (v0.1.0) | **Implemented, tested and released.** Everything in this README up to [Roadmap](#roadmap) describes it. |
-| Backend, construction management (tasks per building element, worker views) | Planned, not implemented |
+| **IFC viewer** (v0.1.0) | **Implemented, tested and released.** |
+| **Projects and IFC ingestion backend** (v0.2.0) | **Implemented and tested.** Accounts, projects, stored IFC versions, IfcOpenShell extraction into PostgreSQL, stable element references, element data API, saved models in the viewer. |
+| Construction management (tasks per building element, worker views) | Planned, not implemented |
 | AI features (questions over the model data) | Planned for a later milestone, not implemented |
 
-The v0.1.0 viewer is a standalone web app with no server. You open an `.ifc` file and navigate the 3D model.
+Everything in this README up to [Roadmap](#roadmap) describes what is implemented.
+
+The viewer works on its own as a web app with no server. You open an `.ifc` file and navigate the 3D model.
 Clicking any wall, slab or door shows its IFC data: GlobalId, class, property sets, quantities, materials and
 spatial container. The file is parsed with WebAssembly inside the browser tab. A Content-Security-Policy and
-automated tests guarantee that it is never uploaded.
+automated tests guarantee that a guest's file is never uploaded. Uploading happens only when a signed-in user
+explicitly saves a file to a project.
 
 ![A selected window in the AC20-FZK-Haus model with its IFC property sets and quantities](docs/images/viewer-fzk-haus.png)
 
@@ -32,6 +38,32 @@ automated tests guarantee that it is never uploaded.
 - **Responsive layout.** The side panel stacks below the 3D view on narrow screens.
 - **Keyboard shortcuts.** `Esc` clears the selection, `F` fits, `H` hides, `I` isolates and `S` shows all.
 
+### Saved projects (v0.2.0, optional backend)
+
+- **Accounts and projects.** Sign in, create projects, and add models to them (e.g. *Architecture*, *Structure*).
+  Projects are private: other users get "not found" for anything outside their own projects.
+- **Upload and keep IFC files.** Upload from the project page, or click **Save to project** while a local file is
+  open. Every upload becomes a numbered version. Uploading the identical file again changes nothing; the original
+  file is always kept.
+- **Server-side extraction.** A background worker reads each version with [IfcOpenShell](https://ifcopenshell.org)
+  and stores every element and spatial element in PostgreSQL: class, name, type, container, storey, materials,
+  property sets and quantities (JSONB). Progress, warnings and readable errors appear on the project page; failed
+  versions can be retried.
+- **Stable references.** Each element gets a reference that stays the same across versions of a model, keyed by
+  its GlobalId. Elements that disappear are marked *removed*, never deleted. This is what future tasks will point
+  to ([ADR-002](docs/adr/002-data-model-and-identity.md)).
+- **Reopen saved models.** A saved version opens in the same viewer. Selecting an element adds a
+  **Stored in project** section with its reference and version history, and checks the stored values against what
+  the viewer reads from the file.
+- **Element data API.** Projects, versions and every element's stored data are available as JSON under `/api/`
+  ([backend/README.md](backend/README.md)).
+
+The guest viewer is unchanged: without signing in, nothing is uploaded, and an end-to-end test proves it.
+
+| Project page with an ingested version | Saved model: stored data next to the file's data |
+|---|---|
+| ![Project page](docs/images/platform-project.png) | ![Saved model with the Stored in project section](docs/images/platform-saved-model.png) |
+
 ## Quick start
 
 Requirements: Node.js 22.12+ (or 24 / 26) and a browser with WebGL.
@@ -45,6 +77,21 @@ npm run dev        # http://127.0.0.1:5174
 
 Then click **Try the demo model**, or drop your own `.ifc` file onto the page.
 For a production build, run `npm run build && npm run preview` (served at http://127.0.0.1:4173).
+
+**With saved projects:** the viewer above, plus Python 3.12 and PostgreSQL 14+ for the backend. In short:
+
+```bash
+cd backend
+python3.12 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt
+cp .env.example .env && chmod 600 .env       # set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, STORAGE_ROOT
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py runserver 127.0.0.1:8000 &    # API
+.venv/bin/python manage.py ingest_worker &               # processes uploads
+cd ../apps/viewer && npm run dev                         # proxies /api to the backend
+```
+
+Then click **Sign in** → **Create one**. Database setup, configuration and the API are described in
+[backend/README.md](backend/README.md).
 
 ## Demo walkthrough
 
@@ -110,7 +157,7 @@ Full write-up: [docs/viewer-comparison.md](docs/viewer-comparison.md) · decisio
 - Each value is typed as `present` or `absent` all the way to the UI (`Field<T>` in
   [`ViewerEngine.ts`](apps/viewer/src/engine/ViewerEngine.ts)).
 - IFC strings are rendered with `textContent` only, because a model file is untrusted input.
-- Elements are addressed by IFC GlobalId at every boundary, so the next milestone can link database records to 3D objects.
+- Elements are addressed by IFC GlobalId at every boundary, which is how stored records (v0.2.0) link to 3D objects.
 
 ## Verified models
 
@@ -135,41 +182,85 @@ Results with That Open in headless Chromium using software WebGL (median of 3 ru
 
 IFC files are not committed. [`corpus/manifest.json`](corpus/manifest.json) lists each file's source and sha256.
 
+### Backend ingestion (v0.2.0)
+
+Each corpus file was uploaded, processed by the worker (IfcOpenShell 0.8.3, one child process per file) and stored
+in PostgreSQL 14. The stored rows were compared field by field with the IfcOpenShell reference extractor on 50
+sampled elements per file: **100 % agreement on every field of every readable file**, and every element of the
+reference is stored. Times include the database transaction. Development VM, one worker.
+
+| Model | Size | Elements stored¹ | Ingest time | Peak memory |
+|---|---:|---:|---:|---:|
+| web-ifc `example` | 0.4 MB | 115 | 0.1 s | 182 MB |
+| xBIM sample house | 2.3 MB | 60 | 0.2 s | 189 MB |
+| Duplex | 2.4 MB | 218 | 0.3 s | 189 MB |
+| AC20-FZK-Haus | 2.6 MB | 85 | 0.2 s | 192 MB |
+| Private project A (anonymised) | 4.9 MB | 646 | 0.6 s | 213 MB |
+| Digital Hub | 14.3 MB | 720 | 1.8 s | 307 MB |
+| Viadotto Acerno (bridge) | 33.0 MB | 6,891 | 3.6 s | 319 MB |
+| Schependomlaan | 49.3 MB | 3,635 | 6.9 s | 587 MB |
+| ISSUE_098 (large model) | 72.9 MB | 11,298 | 12.6 s | 801 MB |
+| KIT simple road (IFC4X3_RC2) | 0.4 MB | — | rejected at upload² | — |
+
+¹ Elements plus spatial elements (site, building, storeys, spaces), so the counts are higher than the 3D element
+counts above. ² IfcOpenShell cannot read the pre-release RC2 schema; the upload gets a readable "schema not
+supported" message. Raw results: [`bench/results/ingest-v0.2.0.json`](bench/results/ingest-v0.2.0.json).
+
 ## Tests
 
 | Suite | What | Command |
 |---|---|---|
-| Unit (Vitest), 17 tests | property normalisation (IFC2X3/IFC4 type links, same-named sets, absent values), spatial tree conversion, file-type detection, render filtering | `npm test` |
+| Backend (pytest, real PostgreSQL), 155 tests | extraction golden test against the demo model's expected values, upload validation and storage, ingestion transactions, re-upload and revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, **permission matrix over every API route**, API responses | `pytest` (in `backend/`) |
+| Backend corpus (local only), 11 tests | ingest every corpus file and compare with the IfcOpenShell reference | `pytest -m corpus` |
+| Unit (Vitest), 29 tests | property normalisation (IFC2X3/IFC4 type links, same-named sets, absent values), spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison | `npm test` |
 | Comparator (node:test), 4 tests | the benchmark's scoring logic | `node --test bench/` (repo root) |
-| End-to-end (Playwright), 13 tests | load, click-to-select with pixel-checked highlight, IFC data panel, hide/isolate/show all, storey isolate, error states, demo model, **no-egress proof**, CSP enforcement, detector self-checks, benchmark engine smoke test | `npm run test:e2e` |
-| Type check | app and tests, `strict` | `npm run typecheck` |
+| End-to-end (Playwright), 18 tests | load, click-to-select with pixel-checked highlight, IFC data panel, hide/isolate/show all, storey isolate, error states, demo model, **no-egress proof**, CSP enforcement, detector self-checks, benchmark engine smoke test; **with the backend:** register → project → upload → ingest → reopen, stored data agrees with the viewer for every demo element, other users get 404, a signed-in user's local file is uploaded only after Save to project, a truncated upload fails with a readable message. The no-egress proof runs with the backend up, so it also shows that a guest sends nothing to it | `npm run test:e2e` |
+| Lint and checks | ruff, migrations up to date, Django deployment checks, TypeScript `strict` | see [backend/README.md](backend/README.md), `npm run typecheck` |
 
-The end-to-end tests run against the **production build** and use the synthetic demo model. CI therefore needs no
-private data. GitHub Actions runs everything on each push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+The end-to-end tests run against the **production build** and a real backend on a throwaway database, and use the
+synthetic demo model. CI therefore needs no private data. GitHub Actions runs everything on each push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  F[".ifc file<br/>(File API, stays in tab)"] --> M["main.ts<br/>UI state: empty / loading / ready / error"]
-  M --> E["ViewerEngine interface<br/>(GlobalId at the boundary)"]
-  E --> T["ThatOpenEngine<br/>That Open Components + Fragments"]
-  E -. benchmark only .-> L["IfcLiteEngine<br/>ifc-lite + three.js"]
-  T --> W["web-ifc WASM + Fragments worker<br/>(self-hosted)"]
-  T --> N["thatopen-normalize.ts<br/>→ ElementInfo (present | absent)"]
-  N --> P["Property panel + spatial tree<br/>(textContent only)"]
+  subgraph Browser["apps/viewer"]
+    F[".ifc file<br/>(guest: File API, stays in tab)"] --> M["main.ts<br/>UI state, hash routes"]
+    M --> E["ViewerEngine interface<br/>(GlobalId at the boundary)"]
+    E --> T["ThatOpenEngine<br/>That Open Components + Fragments"]
+    T --> N["thatopen-normalize.ts<br/>→ ElementInfo (present | absent)"]
+    N --> P["Property panel + spatial tree<br/>(textContent only)"]
+    M --> A["Account pages + Stored in project<br/>(signed in only)"]
+  end
+  subgraph Server["backend/ (Django + DRF, 127.0.0.1)"]
+    API["REST API<br/>session auth + CSRF"]
+    WK["ingest_worker<br/>IfcOpenShell, child process per file"]
+    DB[("PostgreSQL<br/>projects, versions,<br/>element snapshots (JSONB),<br/>stable references")]
+    FS[("File store<br/>by SHA-256")]
+  end
+  A -- "/api, same origin" --> API
+  API --> DB
+  API --> FS
+  WK --> DB
+  WK --> FS
 ```
 
 ```
 apps/viewer/            Vite + TypeScript app (no UI framework)
   src/engine/           ViewerEngine interface, That Open adapter (+ normaliser), ifc-lite adapter (benchmark)
-  src/ui/               property panel, spatial tree, pure tree helpers
+  src/ui/               property panel, spatial tree, account and project pages, stored-data section
+  src/api/              API client, stored data → ElementInfo mapping and comparison
   tests/unit, tests/e2e, tests/fixtures/demo-house.ifc (+ expected values)
+backend/                Django project
+  config/               settings from environment variables
+  projects/             projects, models, versions, file storage, upload, auth, permissions
+  bim/                  IfcOpenShell extraction, element snapshots and stable references, ingestion, worker
+  tests/                pytest suite (PostgreSQL)
 bench/                  benchmark harness, comparator, results (aggregates only)
-tools/reference/        IfcOpenShell ground-truth extractor
+tools/reference/        IfcOpenShell ground-truth extractor (uses backend/bim/ifc_extract.py)
 tools/fixtures/         generator for the synthetic demo model
 corpus/manifest.json    test corpus: sources + sha256 (files not committed)
-docs/                   comparison report, ADR-001, limitations
+docs/                   comparison report, ADR-001 (viewer), ADR-002 (data model and identity), limitations
 ```
 
 ## Limitations
@@ -180,25 +271,23 @@ The main limitations are listed below. The full list is in [docs/limitations.md]
 - Units are shown as stored.
 - Only one model can be open at a time.
 - `.ifczip` and ifcXML are not supported.
+- Backend: every project member is an owner (no sharing yet), no password reset, no geometry caching (a saved
+  model is converted in the browser on each open), and no packaged deployment yet.
 
 ## Roadmap
 
-Nothing in this section is implemented yet. v0.1.0 is the viewer only: no accounts, server, database, task
-management or AI.
+Nothing in this section is implemented yet.
 
-The next milestone connects the viewer to a backend:
+v0.2.0 delivered the first half of the platform's core flow: **IFC upload → backend ingestion (IfcOpenShell) → BIM
+object records in PostgreSQL**. The next milestone builds on it:
 
-**IFC upload → backend ingestion (IfcOpenShell) → BIM object records in PostgreSQL → management assigns tasks to
-elements → each worker sees their assigned elements highlighted in 3D.**
+**management assigns tasks to elements → each worker sees their assigned elements highlighted in 3D.**
 
-v0.1.0 prepares for it in four ways:
-- **GlobalId boundary.** Every engine call and UI event already uses IFC GlobalIds. Server records will be keyed by
-  `(project, model, GlobalId)`, because GlobalIds alone can repeat across discipline models.
-- **Multi-element highlight and isolate** (`select(globalIds[])`, `isolate(globalIds[])`). This is exactly what
-  "show my assigned elements" needs.
-- **Verified extraction.** The IfcOpenShell reference extractor and the comparator become the backend's ingestion
-  checks.
-- **Swappable engine** behind `ViewerEngine`.
+- **Tasks** reference the stable element references from v0.2.0, never IFC data, so they survive model revisions
+  ([ADR-002](docs/adr/002-data-model-and-identity.md)).
+- **Highlighting** uses the viewer's existing multi-element `select(globalIds[])` and `isolate(globalIds[])`.
+- **Project sharing** with the reserved `viewer` role, so workers can see a project without editing it.
+- **Docker Compose** for a one-command self-hosted install, and Fragments caching so saved models open faster.
 
 AI features, such as natural-language questions over the BIM data, are planned for later milestones. They will be built on this verified data
 layer.
@@ -209,5 +298,7 @@ layer.
 ## License
 
 MIT for this project's own code ([LICENSE](LICENSE)). Third-party packages keep their own licenses, listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). That Open Components and Fragments are MIT. web-ifc and ifc-lite are MPL-2.0 and
-are used unmodified.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (viewer) and
+[backend/THIRD_PARTY_NOTICES.md](backend/THIRD_PARTY_NOTICES.md) (backend). That Open Components and Fragments are
+MIT. web-ifc and ifc-lite are MPL-2.0. Django and Django REST Framework are BSD-3-Clause. IfcOpenShell
+(LGPL-3.0-or-later) and psycopg (LGPL-3.0) are used as separately installed libraries. All are used unmodified.
