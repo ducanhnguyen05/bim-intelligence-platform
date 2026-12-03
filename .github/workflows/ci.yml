@@ -140,8 +140,8 @@ jobs:
         run: docker compose build
       - name: Check the nginx configuration
         # nginx -t in the built web image, as Compose runs it: read-only root, /tmp in memory, the certificates
-        # mounted. nginx resolves upstream host names when it loads its configuration and the api service is not
-        # running yet, so for this check only its name points at a placeholder address.
+        # mounted. The api host name exists only on the Compose network (nginx looks it up while running, through
+        # Docker's DNS); for this check it points at a placeholder address.
         run: |
           image=$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["web"]["image"])')
           if ! out=$(docker run --rm --read-only --tmpfs /tmp --add-host api:127.0.0.1 \
@@ -184,6 +184,31 @@ jobs:
         run: |
           docker compose restart
           docker compose up -d --wait --wait-timeout 300
+          python3 tests/smoke.py verify
+      - name: The API comes back at another address - nginx follows without a restart
+        # The cause of an earlier failure: nginx looked up "api" once, at its start, and kept sending requests to that
+        # address after the API container had come back at another one. Here only the API restarts (as after a
+        # crash), placeholder containers take free addresses until one holds the API's old address, and nginx must
+        # find the API again without being restarted (it re-resolves the name every 10 s).
+        run: |
+          api=$(docker compose ps -q api); web=$(docker compose ps -q web)
+          image=$(docker inspect -f '{{.Config.Image}}' "$api")
+          net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$api")
+          addr() { docker inspect -f "{{(index .NetworkSettings.Networks \"$net\").IPAddress}}" "$1"; }
+          old=$(addr "$api"); web_started=$(docker inspect -f '{{.State.StartedAt}}' "$web")
+          holders=(); trap '[ ${#holders[@]} -eq 0 ] || docker rm -f "${holders[@]}" > /dev/null' EXIT
+          docker stop "$api"
+          for i in $(seq 8); do
+            holders+=("$(docker run -d --rm --network "$net" --entrypoint sleep "$image" 600)")
+            [ "$(addr "${holders[-1]}")" = "$old" ] && break
+          done
+          docker start "$api"
+          new=$(addr "$api"); echo "api address: $old -> $new"
+          test -n "$new" && test "$new" != "$old"
+          for i in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' "$api")" = healthy ] && break; sleep 2; done
+          for i in $(seq 30); do curl -fsSk -o /dev/null https://localhost:8443/api/health && break; sleep 2; done
+          curl -fsSk https://localhost:8443/api/health; echo
+          test "$(docker inspect -f '{{.State.StartedAt}}' "$web")" = "$web_started"   # nginx was not restarted
           python3 tests/smoke.py verify
       - name: Down and up - data persists in the volumes
         run: |

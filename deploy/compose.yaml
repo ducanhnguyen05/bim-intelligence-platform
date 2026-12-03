@@ -5,6 +5,9 @@
 #   ./demo.sh                      # optional: the above plus synthetic demo data (see README.md)
 #
 # Services: db (PostgreSQL 17) → migrate (one-shot) → api (gunicorn) + worker (IFC ingestion) → web (nginx, HTTPS).
+# The dependencies carry `restart: true`, so `docker compose restart` follows the same order as a first start (each
+# service once the ones it depends on are healthy or, for migrate, finished); without it, Compose restarts every
+# service at the same moment.
 # Only `web` publishes a port, on 127.0.0.1 by default. Settings: deploy/.env (see .env.example) or the shell.
 
 name: bim-platform
@@ -88,6 +91,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+        restart: true
 
   api:
     <<: *backend
@@ -99,8 +103,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+        restart: true
       migrate:
         condition: service_completed_successfully
+        restart: true
     healthcheck:
       # Directly to gunicorn, as nginx would ask (HTTPS behind the proxy); 200 only if PostgreSQL answers.
       test:
@@ -135,8 +141,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+        restart: true
       migrate:
         condition: service_completed_successfully
+        restart: true
     healthcheck:
       # The heartbeat is touched between jobs; one job may run up to 30 minutes (the worker's timeout).
       test:
@@ -168,6 +176,7 @@ services:
     depends_on:
       api:
         condition: service_healthy
+        restart: true
     healthcheck:
       # Through nginx to the API: TLS, proxying and the database in one check.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1/api/health"]

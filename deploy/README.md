@@ -32,7 +32,10 @@ scripts for setup, the demo, backups and restores.
 | `seed` | backend image | optional demo data (profile `demo`), never started by `up` | — |
 
 Services start in order (`db` healthy → `migrate` finished → `api` and `worker` → `api` healthy → `web`), and
-`docker compose up --wait` returns only when every service is healthy.
+`docker compose up --wait` returns only when every service is healthy. `docker compose restart` keeps the same order
+(the dependencies are marked `restart: true`), so `migrate` runs again, harmlessly, once the database is ready. nginx
+looks up the API's address again every 10 seconds, so it also finds the API after the API container alone restarts
+or is recreated at another address.
 
 ## Requirements
 
@@ -138,6 +141,7 @@ Remove the demo and all its data: `docker compose --profile demo down -v`.
 | Status | `docker compose ps` |
 | Logs | `docker compose logs -f api worker web` (rotated: 5 × 10 MB per service) |
 | Stop / start | `docker compose stop` · `docker compose up -d --wait` |
+| Restart | `docker compose restart` (in dependency order, like a first start) |
 | Remove containers, keep data | `docker compose down` |
 | Remove everything including data | `docker compose down -v` |
 | Upgrade | `git pull && docker compose up -d --build --wait` (migrations run automatically; back up first) |
@@ -171,7 +175,8 @@ The development VM cannot run Docker, so the deployment is tested where Docker r
      the manager creates a task on an element for a worker, the worker sees only their tasks and starts it, the
      manager sees the status, the history and the 3D overlay, and the file downloads byte-identical.
 4. The browser tests for the manager → worker → manager workflow and the task colours, against the stack.
-5. `docker compose restart`, then `down` / `up`: everything from step 3 is still there.
+5. `docker compose restart`; the API alone restarting at another address while nginx keeps running; then
+   `down` / `up`: everything from step 3 is still there each time.
 6. `backup.sh`, `down -v` (all data deleted, verified), `restore.sh`: everything is back, and the restored
    database accepts changes.
 
