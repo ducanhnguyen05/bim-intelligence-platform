@@ -198,6 +198,9 @@ def read_workbook(data: bytes, report: Report) -> dict[str, list[tuple[int, dict
             if k in sheets:
                 report.error(ws.title, None, None, "This sheet appears twice.")
                 continue
+            # The <dimension> a sheet declares is a hint from whatever saved it; a stale one would hide rows.
+            # Read to the end instead (MAX_SCANNED_ROWS still bounds the work).
+            ws.reset_dimensions()
             sheets[k] = read_sheet(ws, k, report)
     except LogisticsError:
         raise

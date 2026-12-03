@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from datetime import date, timedelta
 
@@ -294,6 +295,17 @@ def test_formulas_are_refused(lx):
 
     imp = preview(lx, workbook(opening=[["HINGE-01", 1]], extra=add_formula))
     assert ("OpeningStock", 2, None) in errors_of(imp) and imp.status == "rejected"
+
+
+def test_rows_beyond_a_stale_sheet_dimension_are_read(lx):
+    """A sheet's <dimension> is a hint written by whatever saved the file; a stale one must not hide rows."""
+    base = workbook(materials=[["DIM-1", "Bracket", "pcs"], ["DIM-2", "Plate", "pcs"]])
+    sheet = sheet_name_of(base, "Materials")
+    xml = zipfile.ZipFile(io.BytesIO(base)).read(sheet)
+    stale = re.sub(rb'<dimension ref="A1:([A-Z]+)3"', rb'<dimension ref="A1:\g<1>1"', xml)
+    assert stale != xml
+    imp = preview(lx, with_entries(base, replace={sheet: stale}))
+    assert imp.summary["materials_new"] == 2, imp.errors
 
 
 def test_openpyxl_parses_with_defusedxml():
