@@ -37,9 +37,10 @@ x-backend-env: &backend-env
   ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
   THROTTLE_AUTH: ${THROTTLE_AUTH:-20/min}
   THROTTLE_UPLOAD: ${THROTTLE_UPLOAD:-60/hour}
+  THROTTLE_IMPORT: ${THROTTLE_IMPORT:-30/hour}
 
 x-backend: &backend
-  image: bim-platform-backend:${IMAGE_TAG:-0.3.0}
+  image: bim-platform-backend:${IMAGE_TAG:-0.4.0}
   build:
     context: ..
     dockerfile: deploy/backend.Dockerfile
@@ -158,7 +159,7 @@ services:
       start_period: 20s
 
   web:
-    image: bim-platform-web:${IMAGE_TAG:-0.3.0}
+    image: bim-platform-web:${IMAGE_TAG:-0.4.0}
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
