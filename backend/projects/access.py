@@ -55,11 +55,12 @@ def role_in(user, project: Project) -> str | None:
     return m.role if m else None
 
 
-OWNER, MANAGER, WORKER, VIEWER = (
+OWNER, MANAGER, WORKER, VIEWER, LOGISTICS = (
     ProjectMembership.Role.OWNER,
     ProjectMembership.Role.MANAGER,
     ProjectMembership.Role.WORKER,
     ProjectMembership.Role.VIEWER,
+    ProjectMembership.Role.LOGISTICS,
 )
 
 # capability -> roles that have it. Reading project data needs only membership and is not listed.
@@ -74,6 +75,23 @@ CAN: dict[str, frozenset[str]] = {
     "tasks.view_own": frozenset({WORKER}),
     "tasks.update_own_status": frozenset({WORKER}),
     "identity.confirm": frozenset({OWNER, MANAGER}),
+    # --- logistics (v0.4.0, ADR-004) ---
+    # the catalog as managers need it to define requirements: code, name, unit, category
+    "materials.search": frozenset({OWNER, MANAGER, LOGISTICS}),
+    # stock figures: on hand, reserved, available, incoming, next expected date
+    "inventory.view": frozenset({OWNER, MANAGER, LOGISTICS}),
+    "materials.manage": frozenset({OWNER, LOGISTICS}),
+    # receipts, corrections, reservations, releases, issues and returns
+    "inventory.manage": frozenset({OWNER, LOGISTICS}),
+    # the ledger: who moved what, why, against which delivery
+    "inventory.history": frozenset({OWNER, LOGISTICS}),
+    # suppliers, delivery references, prices, delivery notes, imports
+    "commercial.view": frozenset({OWNER, LOGISTICS}),
+    "commercial.manage": frozenset({OWNER, LOGISTICS}),
+    "requirements.manage": frozenset({OWNER, MANAGER}),
+    "requirements.review": frozenset({OWNER, LOGISTICS}),
+    # every task's requirements and readiness (workers: their own tasks, checked per task)
+    "requirements.view_all": frozenset({OWNER, MANAGER, LOGISTICS}),
 }
 
 MESSAGES = {
@@ -82,6 +100,16 @@ MESSAGES = {
     "members.manage": "Only the project owner can manage members.",
     "models.write": "Only owners and managers can change models.",
     "identity.confirm": "Only owners and managers can confirm element identities.",
+    "materials.search": "Your role in this project does not include the material catalog.",
+    "inventory.view": "Your role in this project does not include stock figures.",
+    "materials.manage": "Only owners and logistics can change the material catalog.",
+    "inventory.manage": "Only owners and logistics can record stock movements.",
+    "inventory.history": "Only owners and logistics can see the stock ledger.",
+    "commercial.view": "Only owners and logistics can see suppliers and deliveries.",
+    "commercial.manage": "Only owners and logistics can change suppliers and deliveries.",
+    "requirements.manage": "Only owners and managers can define material requirements.",
+    "requirements.review": "Only owners and logistics can review material requirements.",
+    "requirements.view_all": "Your role in this project does not include material requirements.",
 }
 
 

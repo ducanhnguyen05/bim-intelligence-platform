@@ -23,7 +23,7 @@ def test_the_database_refuses_an_unknown_role(project, bob):
         )
 
 
-@pytest.mark.parametrize("role", ["owner", "manager", "worker", "viewer"])
+@pytest.mark.parametrize("role", ["owner", "manager", "worker", "viewer", "logistics"])
 def test_every_role_can_be_stored(project, bob, role):
     ProjectMembership.objects.create(project=project, user=bob, role=role)
 

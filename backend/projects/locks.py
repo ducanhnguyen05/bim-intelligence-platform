@@ -1,14 +1,22 @@
-"""Row and advisory locks shared by membership, task and identity operations.
+"""Row and advisory locks shared by membership, task, identity and logistics operations.
 
-Lock order (ADR-003). Every transaction takes the locks it needs in this order and skips the ones it does not:
+Lock order (ADR-003, extended by ADR-004). Every transaction takes the locks it needs in this order and skips the
+ones it does not:
 
-1. project membership advisory lock: exclusive for membership changes, shared for task mutations
-2. ModelVersion row (ingestion only)
-3. IfcModel row: FOR UPDATE for ingestion, upload numbering and identity confirmation; FOR SHARE for task
-   creation and reassignment
-4. BimObject rows
-5. Task row
-6. TaskEvent inserts
+ 1. project membership advisory lock: exclusive for membership changes, shared for every task and logistics
+    mutation (so a role change or removal serializes with them, and they re-check the role under the lock)
+ 2. ModelVersion row (ingestion only)
+ 3. IfcModel row: FOR UPDATE for ingestion, upload numbering and identity confirmation; FOR SHARE for task
+    creation and reassignment, and for adding requirements, reserving and issuing (element checks)
+ 4. BimObject rows
+ 5. material_import row (import confirmation)
+ 6. material rows, ordered by id: FOR NO KEY UPDATE to edit or archive; FOR SHARE to reference them
+ 7. Task row: FOR UPDATE for task changes and every operation that writes a TaskEvent; FOR SHARE for reserving
+    and issuing (the task must stay open)
+ 8. task_material_requirement rows, ordered by id
+ 9. delivery_line rows, ordered by id
+10. stock_balance rows, ordered by material id
+11. inserts: TaskEvent, inventory_txn (whose trigger updates rows 8-10, already locked)
 
 All of these must be called inside transaction.atomic(); the locks are released at commit or rollback.
 """
@@ -32,3 +40,19 @@ def model_for_share(model_id):
         c.execute("SELECT current_version_id FROM ifc_model WHERE id = %s FOR SHARE", [model_id])
         row = c.fetchone()
     return row[0] if row else None
+
+
+def task_for_share(task_id) -> str | None:
+    """Locks the task row against status changes (FOR UPDATE) and returns its status."""
+    with connection.cursor() as c:
+        c.execute("SELECT status FROM task WHERE id = %s FOR SHARE", [task_id])
+        row = c.fetchone()
+    return row[0] if row else None
+
+
+def materials_for_share(material_ids) -> None:
+    """Locks material rows against edits and archiving while they are being referenced."""
+    ids = sorted({str(i) for i in material_ids})
+    if ids:
+        with connection.cursor() as c:
+            c.execute("SELECT id FROM material WHERE id = ANY(%s::uuid[]) ORDER BY id FOR SHARE", [ids])

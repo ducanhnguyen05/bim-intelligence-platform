@@ -43,6 +43,7 @@ class ProjectMembership(models.Model):
         MANAGER = "manager", "Manager"
         WORKER = "worker", "Worker"
         VIEWER = "viewer", "Viewer"
+        LOGISTICS = "logistics", "Logistics"
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="project_memberships")
@@ -54,7 +55,8 @@ class ProjectMembership(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["project", "user"], name="uniq_membership_project_user"),
             models.CheckConstraint(
-                condition=models.Q(role__in=["owner", "manager", "worker", "viewer"]), name="membership_role_valid"
+                condition=models.Q(role__in=["owner", "manager", "worker", "viewer", "logistics"]),
+                name="membership_role_valid",
             ),
         ]
 
