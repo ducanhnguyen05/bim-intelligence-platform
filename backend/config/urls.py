@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from bim import api as bim_api
+from logistics import api as logistics_api
 from projects import api
 from tasks import api as tasks_api
 
@@ -60,5 +61,31 @@ urlpatterns = [
     path("api/versions/<uuid:pk>/elements/", bim_api.ElementListView.as_view(), name="element-list"),
     path(
         "api/versions/<uuid:pk>/elements/<str:global_id>/", bim_api.ElementDetailView.as_view(), name="element-detail"
+    ),
+    # logistics (v0.4.0, ADR-004)
+    path("api/projects/<uuid:pk>/materials/", logistics_api.MaterialListView.as_view(), name="material-list"),
+    path("api/materials/<uuid:pk>/", logistics_api.MaterialDetailView.as_view(), name="material-detail"),
+    path(
+        "api/projects/<uuid:pk>/inventory/transactions/",
+        logistics_api.TransactionListView.as_view(),
+        name="inventory-transactions",
+    ),
+    path("api/projects/<uuid:pk>/suppliers/", logistics_api.SupplierListView.as_view(), name="supplier-list"),
+    path("api/projects/<uuid:pk>/deliveries/", logistics_api.DeliveryListView.as_view(), name="delivery-list"),
+    path("api/deliveries/<uuid:pk>/", logistics_api.DeliveryDetailView.as_view(), name="delivery-detail"),
+    path("api/delivery-lines/<uuid:pk>/", logistics_api.DeliveryLineView.as_view(), name="delivery-line-detail"),
+    path("api/tasks/<uuid:pk>/materials/", logistics_api.TaskMaterialsView.as_view(), name="task-materials"),
+    path("api/requirements/<uuid:pk>/", logistics_api.RequirementView.as_view(), name="requirement-detail"),
+    path(
+        "api/requirements/<uuid:pk>/cancel/", logistics_api.RequirementCancelView.as_view(), name="requirement-cancel"
+    ),
+    path(
+        "api/requirements/<uuid:pk>/review/", logistics_api.RequirementReviewView.as_view(), name="requirement-review"
+    ),
+    path("api/projects/<uuid:pk>/requirements/", logistics_api.RequirementQueueView.as_view(), name="requirement-list"),
+    path(
+        "api/projects/<uuid:pk>/logistics/summary/",
+        logistics_api.LogisticsSummaryView.as_view(),
+        name="logistics-summary",
     ),
 ]

@@ -1,46 +1,49 @@
-"""Permission matrix: every API route x {anonymous, owner, manager, worker, viewer, stranger} -> expected status.
+"""Permission matrix: every API route x {anonymous, owner, manager, logistics, worker, viewer, stranger} -> expected
+status.
 
 test_every_api_route_is_in_the_matrix fails when a route is added without an entry here, so no endpoint can
 ship untested. Strangers get 404 (never 403) so other users' resources do not reveal their existence.
 """
+
+from datetime import timedelta
 
 import pytest
 from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver
 
 from bim.ingest import ingest
+from logistics import services as logistics
 from projects.models import ProjectMembership
 from projects.services import add_version
 from tasks.services import create_task
 
 from .ifc_edits import MINIMAL_IFC4, WALL_SOUTH, demo_bytes
+from .logistics_helpers import SOON
 
 pytestmark = pytest.mark.django_db
 
 ANON, OWNER, MANAGER, WORKER, VIEWER, STRANGER = "anon", "owner", "manager", "worker", "viewer", "stranger"
+LOGISTICS = "logistics"
+ROLES = (OWNER, MANAGER, LOGISTICS, WORKER, VIEWER)
+RECEIPT_ID = "6f2d0a7e-3c51-4b8e-9a43-1d2e5f6a7b8c"
 
 
 def read(ok=200):
     """Readable by every member; anonymous 401, non-members 404."""
-    return {ANON: 401, OWNER: ok, MANAGER: ok, WORKER: ok, VIEWER: ok, STRANGER: 404}
+    return {ANON: 401, **dict.fromkeys(ROLES, ok), STRANGER: 404}
 
 
 def write(ok, *allowed):
     """Changeable by the listed roles only; other members 403."""
-    members = {r: (ok if r in allowed else 403) for r in (OWNER, MANAGER, WORKER, VIEWER)}
+    members = {r: (ok if r in allowed else 403) for r in ROLES}
     return {ANON: 401, **members, STRANGER: 404}
 
 
 # name: [(method, path template, body, {who: status})]
 MATRIX = {
     "project-list": [
-        ("get", "/api/projects/", None, {ANON: 401, OWNER: 200, MANAGER: 200, WORKER: 200, VIEWER: 200, STRANGER: 200}),
-        (
-            "post",
-            "/api/projects/",
-            {"name": "New"},
-            {ANON: 401, OWNER: 201, MANAGER: 201, WORKER: 201, VIEWER: 201, STRANGER: 201},
-        ),
+        ("get", "/api/projects/", None, {ANON: 401, **dict.fromkeys(ROLES, 200), STRANGER: 200}),
+        ("post", "/api/projects/", {"name": "New"}, {ANON: 401, **dict.fromkeys(ROLES, 201), STRANGER: 201}),
     ],
     "project-detail": [
         ("get", "/api/projects/{p}/", None, read()),
@@ -125,13 +128,69 @@ MATRIX = {
             write(409, OWNER, MANAGER),
         ),
     ],
-}
+    # --- v0.4.0: logistics (ADR-004) ---
+    "material-list": [
+        ("get", "/api/projects/{p}/materials/", None, write(200, OWNER, MANAGER, LOGISTICS)),
+        ("post", "/api/projects/{p}/materials/", {"code": "SCREW-4X40", "name": "Screw", "unit": "pcs"},
+         write(201, OWNER, LOGISTICS)),
+    ],
+    "material-detail": [
+        ("get", "/api/materials/{mat}/", None, write(200, OWNER, MANAGER, LOGISTICS)),
+        ("patch", "/api/materials/{mat}/", {"row_version": 1, "name": "Steel hinge"}, write(200, OWNER, LOGISTICS)),
+    ],
+    "inventory-transactions": [
+        ("get", "/api/projects/{p}/inventory/transactions/", None, write(200, OWNER, LOGISTICS)),
+        ("post", "/api/projects/{p}/inventory/transactions/",
+         {"kind": "receipt", "delivery_line_id": "{dl}", "quantity": "5", "row_version": 1, "request_id": RECEIPT_ID},
+         write(201, OWNER, LOGISTICS)),
+    ],
+    "supplier-list": [
+        ("get", "/api/projects/{p}/suppliers/", None, write(200, OWNER, LOGISTICS)),
+        ("post", "/api/projects/{p}/suppliers/", {"name": "Other Supplies"}, write(201, OWNER, LOGISTICS)),
+    ],
+    "delivery-list": [
+        ("get", "/api/projects/{p}/deliveries/", None, write(200, OWNER, LOGISTICS)),
+        ("post", "/api/projects/{p}/deliveries/",
+         {"supplier_id": "{s}", "reference": "PO-2", "lines": [
+             {"material_id": "{mat}", "ordered_quantity": "3", "expected_date": "{soon}"}]},
+         write(201, OWNER, LOGISTICS)),
+    ],
+    "delivery-detail": [
+        ("get", "/api/deliveries/{d}/", None, write(200, OWNER, LOGISTICS)),
+    ],
+    "delivery-line-detail": [
+        ("patch", "/api/delivery-lines/{dl}/", {"row_version": 1, "expected_date": "{later}"},
+         write(200, OWNER, LOGISTICS)),
+    ],
+    "task-materials": [  # the task is assigned to the worker
+        ("get", "/api/tasks/{t}/materials/", None, write(200, OWNER, MANAGER, LOGISTICS, WORKER)),
+        ("post", "/api/tasks/{t}/materials/", {"material_id": "{mat2}", "quantity": "1"}, write(201, OWNER, MANAGER)),
+    ],
+    "requirement-detail": [
+        ("patch", "/api/requirements/{r}/", {"row_version": 1, "quantity": "3"}, write(200, OWNER, MANAGER)),
+    ],
+    "requirement-cancel": [
+        ("post", "/api/requirements/{r}/cancel/", {"row_version": 1}, write(200, OWNER, MANAGER)),
+    ],
+    "requirement-review": [
+        ("post", "/api/requirements/{r}/review/", {"row_version": 1, "decision": "approve"},
+         write(200, OWNER, LOGISTICS)),
+    ],
+    "requirement-list": [
+        ("get", "/api/projects/{p}/requirements/", None, write(200, OWNER, MANAGER, LOGISTICS)),
+    ],
+    "logistics-summary": [
+        ("get", "/api/projects/{p}/logistics/summary/", None, write(200, OWNER, LOGISTICS)),
+    ],
+}  # fmt: skip
 
 
 def fill(body, world):
     """Replace "{key}" values in a request body with the world's values (ids keep their type)."""
     if isinstance(body, dict):
         return {k: fill(v, world) for k, v in body.items()}
+    if isinstance(body, list):
+        return [fill(v, world) for v in body]
     if isinstance(body, str) and body.startswith("{") and body.endswith("}"):
         value = world[body[1:-1]]
         return value if isinstance(value, int) else str(value)
@@ -167,7 +226,7 @@ def test_every_api_route_is_in_the_matrix():
 def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     settings.STORAGE_ROOT = tmp_path / "storage"
     users = {OWNER: alice, STRANGER: bob}
-    for role, name in ((MANAGER, "maria"), (WORKER, "wendy"), (VIEWER, "carol")):
+    for role, name in ((MANAGER, "maria"), (LOGISTICS, "lena"), (WORKER, "wendy"), (VIEWER, "carol")):
         users[role] = make_user(name)
         ProjectMembership.objects.create(project=project, user=users[role], role=role)
     make_user("newbie")
@@ -176,6 +235,13 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     task = create_task(
         alice, project, version_id=version.pk, global_id=WALL_SOUTH, title="Tile", assignee_id=users[WORKER].pk
     )
+    hinge = logistics.create_material(alice, project, code="HINGE-01", name="Hinge", unit="pcs")
+    handle = logistics.create_material(alice, project, code="HANDLE-01", name="Handle", unit="pcs")
+    logistics.record_opening_stock(alice, project, hinge.pk, "10")
+    supplier = logistics.create_supplier(alice, project, "Acme Hardware Ltd")
+    delivery = logistics.create_delivery(alice, project, supplier_id=str(supplier.pk), reference="PO-1", lines=[
+        {"material_id": str(hinge.pk), "ordered_quantity": "30", "expected_date": SOON.isoformat()}])  # fmt: skip
+    requirement = logistics.add_requirement(alice, task.pk, material_id=str(hinge.pk), quantity="2")
     return {
         "p": project.pk,
         "m": ifc_model.pk,
@@ -184,6 +250,14 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         "t": task.pk,
         "w": users[WORKER].pk,
         "c": users[VIEWER].pk,
+        "soon": SOON.isoformat(),
+        "later": (SOON + timedelta(days=30)).isoformat(),
+        "mat": hinge.pk,
+        "mat2": handle.pk,
+        "s": supplier.pk,
+        "d": delivery.pk,
+        "dl": delivery.lines.get().pk,
+        "r": requirement.pk,
         "users": users,
     }
 
@@ -223,6 +297,8 @@ def state_of(world):
     from django.contrib.auth import get_user_model
 
     from bim.models import BimObject
+    from logistics.models import Delivery, DeliveryLine, InventoryTxn, Material, StockBalance, Supplier
+    from logistics.models import TaskMaterialRequirement as Requirement
     from projects.models import IfcModel, ModelVersion, Project
     from tasks.models import Task, TaskEvent
 
@@ -235,6 +311,17 @@ def state_of(world):
         "tasks": sorted(Task.objects.values_list("title", "status", "row_version", "assignee_id")),
         "events": TaskEvent.objects.count(),
         "review": sorted(BimObject.objects.values_list("global_id", "needs_review", "review_reasons")),
+        "materials": sorted(Material.objects.values_list("code", "name", "unit", "archived_at", "row_version")),
+        "balances": sorted(StockBalance.objects.values_list("material__code", "on_hand", "reserved", "issued")),
+        "suppliers": sorted(Supplier.objects.values_list("name", flat=True)),
+        "deliveries": sorted(Delivery.objects.values_list("reference", flat=True)),
+        "lines": sorted(
+            DeliveryLine.objects.values_list("received_quantity", "expected_date", "closed_at", "row_version")
+        ),
+        "requirements": sorted(
+            Requirement.objects.values_list("status", "required_quantity", "reserved_quantity", "row_version")
+        ),
+        "ledger": InventoryTxn.objects.count(),
     }
 
 

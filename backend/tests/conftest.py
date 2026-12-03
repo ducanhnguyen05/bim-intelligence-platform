@@ -76,3 +76,11 @@ def site(tmp_path, settings, project, ifc_model, alice, make_user):
         ProjectMembership.objects.create(project=project, user=people[name], role=role)
     v1 = ingest(upload(ifc_model, alice, DEMO_IFC.read_bytes()).pk)
     return SimpleNamespace(project=project, model=ifc_model, v1=v1, tmp=tmp_path, **people)
+
+
+@pytest.fixture
+def lx(site, make_user):
+    """site + a logistics member (lena), 4 hinges (pcs) and 100.5 m of cable in stock (logistics_helpers)."""
+    from .logistics_helpers import stocked_site
+
+    return stocked_site(site, make_user)
