@@ -78,6 +78,10 @@ child process, which releases memory after every file and survives crashes in If
 - Resource failures are not retried automatically: `memory_limit` (above `INGEST_MEMORY_LIMIT_MB`) and `killed`
   (the process got `SIGKILL`, usually the kernel or a cgroup running out of memory). Crashes and timeouts are
   retried as above.
+- While a job saves its results to the database (the last stage, about 2 s for the 73 MB file), the worker's
+  memory and timeout checks can pause: its heartbeat update waits for the row lock the job holds until it
+  commits. During that window only the address-space limit (`INGEST_ADDRESS_SPACE_LIMIT_MB`) and the
+  operating-system limit (`MemoryMax`) still apply.
 - `SIGTERM` to the worker process lets the current file finish first. (`Ctrl-C` in a terminal also interrupts the
   child process; that job is then requeued as described above.)
 - Failed versions can be retried from the project page or with `POST /api/versions/{id}/retry/`.
@@ -108,7 +112,9 @@ Session authentication with CSRF protection, JSON only. Resources outside your p
 | `GET /api/versions/{id}/elements/{globalId}/` | all stored data of one element, plus its stable reference |
 | `GET /api/models/{id}/objects/{globalId}/` | stable reference of an element and the versions it appears in |
 
-Write requests take a JSON object; anything else is `400`. No route answers a malformed request with `500`.
+Write requests take a JSON object; anything else is `400`. Malformed bodies, non-text values, NUL characters in
+text fields, filters and GlobalIds in URLs, and the known concurrent conflicts (duplicate model names,
+simultaneous retries) get controlled `4xx` answers; the tests cover these cases, not every possible input.
 
 ### Uploading a file
 

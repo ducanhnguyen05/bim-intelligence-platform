@@ -95,6 +95,10 @@ affected.
   the 73 MB file, 11,298 elements). A job above `INGEST_MEMORY_LIMIT_MB` (3 GB) is stopped and fails with
   `memory_limit`; it is not retried automatically. Rows are built in memory before the transaction; streaming
   inserts are future work.
+- While a job saves its results to the database (the last stage, about 2 s for the 73 MB file), the worker's
+  memory and timeout checks can pause: its heartbeat update waits for the row lock the job holds until it
+  commits. During that window only the address-space limit (`INGEST_ADDRESS_SPACE_LIMIT_MB`) and the
+  operating-system limit (`MemoryMax`) still apply.
 - **One job at a time by default** (`INGEST_MAX_CONCURRENT=1`, across all workers). There is no fairness between
   users: one user's large files can keep the slot busy while others wait.
 - **Re-extraction.** Changing the extractor does not update stored versions; there is no command to re-extract a

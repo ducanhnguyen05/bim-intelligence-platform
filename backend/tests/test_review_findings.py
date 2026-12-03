@@ -868,6 +868,21 @@ def test_c2_nul_characters_in_element_filters_are_a_400(request):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "path", ["/api/versions/{v}/elements/{nul}/", "/api/models/{m}/objects/{nul}/"], ids=["element", "object"]
+)
+def test_c2_an_encoded_nul_in_a_global_id_url_is_a_404(request, path):
+    from .test_permissions import OWNER
+
+    w = request.getfixturevalue("world")
+    c = Client(raise_request_exception=False)
+    c.force_login(w["users"][OWNER])
+    r = c.get(path.format(**w, nul="a%00b"))
+    assert r.status_code == 404
+    assert r["Content-Type"] == "application/json"
+
+
+@pytest.mark.django_db
 def test_c2_a_model_name_taken_concurrently_is_a_clean_rejection(client, project, ifc_model, monkeypatch):
     from django.db.models import QuerySet
 

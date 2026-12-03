@@ -111,6 +111,7 @@ Unless noted, tests are in `backend/tests/test_review_findings.py` (prefix `test
 | v0.2.0 | `500` for JSON arrays, numbers or NUL characters on every write route except logout and retry. Also `500` for NUL characters in element filters, a model name taken between check and insert (`IntegrityError`), and the second of two simultaneous retries (`ValueError`). |
 | Fix (`069dee0`) | Write views accept only a JSON object. Text fields are checked for type, length and NUL characters. Model names rely on the unique constraint inside a savepoint. `retry_version` raises `Conflict` (`409`) under the row lock. |
 | Tests | Generated over every write route × 7 malformed bodies (never 5xx; 4xx answers are JSON), NUL filters, a concurrent name, concurrent retries (`[200, 409]`). |
+| Follow-up | The final verification of v0.2.1 found one more case: an encoded NUL in the GlobalId of `GET /api/versions/{id}/elements/{globalId}/` and `GET /api/models/{id}/objects/{globalId}/` was `500` (members only; the same in v0.2.0). It is now `404`, tested for both routes (`test_c2_an_encoded_nul_in_a_global_id_url_is_a_404`). |
 | Note | A duplicate model name, whether found by the check or by the constraint, is `400`, as in v0.2.0, the same as a taken username. The plan suggested `409` for the race case; one status for one condition is clearer. |
 
 ### C3. Test gaps
@@ -128,4 +129,7 @@ Unless noted, tests are in `backend/tests/test_review_findings.py` (prefix `test
   processing slot busy with large files.
 - **The watchdog samples every 0.25 s.** An allocation faster than that is caught by the address-space backstop
   or the operating-system limit (`MemoryMax`), and then fails as `memory_limit` or `killed`.
+- **Monitoring can pause during the store stage.** The worker's heartbeat update waits for the version row lock
+  that the job holds while saving its results, so memory and timeout checks pause for that stage (about 2 s for
+  the 73 MB file). The address-space and operating-system limits still apply.
 - **No packaged deployment.** The proxy and systemd settings are documented examples, not tested configuration.

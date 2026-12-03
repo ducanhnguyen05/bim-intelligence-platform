@@ -88,6 +88,8 @@ class ElementDetailView(APIView):
         version, not_ready = usable_version(request.user, pk)
         if not_ready:
             return not_ready
+        if "\x00" in global_id:  # no GlobalId contains NUL, and PostgreSQL text cannot hold one
+            raise Http404
         try:
             snap = ElementSnapshot.objects.select_related(
                 "bim_object__first_version", "bim_object__last_seen_version"
@@ -100,6 +102,8 @@ class ElementDetailView(APIView):
 class BimObjectView(APIView):
     def get(self, request, pk, global_id):
         model = access.get_model(request.user, pk)
+        if "\x00" in global_id:  # no GlobalId contains NUL, and PostgreSQL text cannot hold one
+            raise Http404
         try:
             obj = BimObject.objects.select_related("first_version", "last_seen_version").get(
                 model=model, global_id=global_id

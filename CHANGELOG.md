@@ -76,13 +76,14 @@ Findings, failures and fixes are listed in [docs/review-v0.2.1.md](docs/review-v
   - non-object JSON bodies
   - non-text values in text fields
   - NUL characters in text fields and filters
+  - an encoded NUL character in a GlobalId in the URL (now `404`)
   - a model name taken by a concurrent request
 
   Two simultaneous retries of the same version get `200` and `409`.
 
 ### Tests
 
-- Backend: 155 → 231 tests, including CSRF refusal on every state-changing route and project-list isolation.
+- Backend: 155 → 233 tests, including CSRF refusal on every state-changing route and project-list isolation.
 - End-to-end: 18 → 22 tests.
 
 ## v0.2.0 (2026-12-03): projects and IFC ingestion
