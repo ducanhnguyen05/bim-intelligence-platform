@@ -40,7 +40,9 @@ class Project(models.Model):
 class ProjectMembership(models.Model):
     class Role(models.TextChoices):
         OWNER = "owner", "Owner"
-        VIEWER = "viewer", "Viewer"  # reserved for v0.3 (sharing); not granted by the API yet
+        MANAGER = "manager", "Manager"
+        WORKER = "worker", "Worker"
+        VIEWER = "viewer", "Viewer"
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="project_memberships")
@@ -49,7 +51,12 @@ class ProjectMembership(models.Model):
 
     class Meta:
         db_table = "project_membership"
-        constraints = [models.UniqueConstraint(fields=["project", "user"], name="uniq_membership_project_user")]
+        constraints = [
+            models.UniqueConstraint(fields=["project", "user"], name="uniq_membership_project_user"),
+            models.CheckConstraint(
+                condition=models.Q(role__in=["owner", "manager", "worker", "viewer"]), name="membership_role_valid"
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.user} → {self.project} ({self.role})"

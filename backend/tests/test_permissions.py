@@ -1,4 +1,4 @@
-"""Permission matrix: every API route x {anonymous, owner, viewer member, stranger} -> expected status.
+"""Permission matrix: every API route x {anonymous, owner, manager, worker, viewer, stranger} -> expected status.
 
 test_every_api_route_is_in_the_matrix fails when a route is added without an entry here, so no endpoint can
 ship untested. Strangers get 404 (never 403) so other users' resources do not reveal their existence.
@@ -16,49 +16,65 @@ from .ifc_edits import MINIMAL_IFC4, WALL_SOUTH, demo_bytes
 
 pytestmark = pytest.mark.django_db
 
-ANON, OWNER, VIEWER, STRANGER = "anon", "owner", "viewer", "stranger"
+ANON, OWNER, MANAGER, WORKER, VIEWER, STRANGER = "anon", "owner", "manager", "worker", "viewer", "stranger"
+
+
+def read(ok=200):
+    """Readable by every member; anonymous 401, non-members 404."""
+    return {ANON: 401, OWNER: ok, MANAGER: ok, WORKER: ok, VIEWER: ok, STRANGER: 404}
+
+
+def write(ok, *allowed):
+    """Changeable by the listed roles only; other members 403."""
+    members = {r: (ok if r in allowed else 403) for r in (OWNER, MANAGER, WORKER, VIEWER)}
+    return {ANON: 401, **members, STRANGER: 404}
 
 
 # name: [(method, path template, body, {who: status})]
 MATRIX = {
     "project-list": [
-        ("get", "/api/projects/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 200}),
-        ("post", "/api/projects/", {"name": "New"}, {ANON: 401, OWNER: 201, VIEWER: 201, STRANGER: 201}),
+        ("get", "/api/projects/", None, {ANON: 401, OWNER: 200, MANAGER: 200, WORKER: 200, VIEWER: 200, STRANGER: 200}),
+        (
+            "post",
+            "/api/projects/",
+            {"name": "New"},
+            {ANON: 401, OWNER: 201, MANAGER: 201, WORKER: 201, VIEWER: 201, STRANGER: 201},
+        ),
     ],
     "project-detail": [
-        ("get", "/api/projects/{p}/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
-        ("patch", "/api/projects/{p}/", {"name": "Renamed"}, {ANON: 401, OWNER: 200, VIEWER: 403, STRANGER: 404}),
-        ("delete", "/api/projects/{p}/", None, {ANON: 401, OWNER: 204, VIEWER: 403, STRANGER: 404}),
+        ("get", "/api/projects/{p}/", None, read()),
+        ("patch", "/api/projects/{p}/", {"name": "Renamed"}, write(200, OWNER)),
+        ("delete", "/api/projects/{p}/", None, write(204, OWNER)),
     ],
     "model-list": [
-        ("get", "/api/projects/{p}/models/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
-        ("post", "/api/projects/{p}/models/", {"name": "MEP"}, {ANON: 401, OWNER: 201, VIEWER: 403, STRANGER: 404}),
+        ("get", "/api/projects/{p}/models/", None, read()),
+        ("post", "/api/projects/{p}/models/", {"name": "MEP"}, write(201, OWNER, MANAGER)),
     ],
     "model-detail": [
-        ("get", "/api/models/{m}/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
-        ("patch", "/api/models/{m}/", {"name": "Arch"}, {ANON: 401, OWNER: 200, VIEWER: 403, STRANGER: 404}),
+        ("get", "/api/models/{m}/", None, read()),
+        ("patch", "/api/models/{m}/", {"name": "Arch"}, write(200, OWNER, MANAGER)),
     ],
     "version-list": [
-        ("get", "/api/models/{m}/versions/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
-        ("upload", "/api/models/{m}/versions/", None, {ANON: 401, OWNER: 201, VIEWER: 403, STRANGER: 404}),
+        ("get", "/api/models/{m}/versions/", None, read()),
+        ("upload", "/api/models/{m}/versions/", None, write(201, OWNER, MANAGER)),
     ],
     "object-detail": [
-        ("get", "/api/models/{m}/objects/{g}/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
+        ("get", "/api/models/{m}/objects/{g}/", None, read()),
     ],
     "version-detail": [
-        ("get", "/api/versions/{v}/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
+        ("get", "/api/versions/{v}/", None, read()),
     ],
-    "version-retry": [  # the version is ready, so the owner gets 409 (only failed versions can be retried)
-        ("post", "/api/versions/{v}/retry/", {}, {ANON: 401, OWNER: 409, VIEWER: 403, STRANGER: 404}),
+    "version-retry": [  # the version is ready, so those allowed get 409 (only failed versions can be retried)
+        ("post", "/api/versions/{v}/retry/", {}, write(409, OWNER, MANAGER)),
     ],
     "version-file": [
-        ("get", "/api/versions/{v}/file", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
+        ("get", "/api/versions/{v}/file", None, read()),
     ],
     "element-list": [
-        ("get", "/api/versions/{v}/elements/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
+        ("get", "/api/versions/{v}/elements/", None, read()),
     ],
     "element-detail": [
-        ("get", "/api/versions/{v}/elements/{g}/", None, {ANON: 401, OWNER: 200, VIEWER: 200, STRANGER: 404}),
+        ("get", "/api/versions/{v}/elements/{g}/", None, read()),
     ],
 }
 # Routes meant to be used without signing in; their behaviour is tested in test_api.py.
@@ -89,8 +105,10 @@ def test_every_api_route_is_in_the_matrix():
 @pytest.fixture
 def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     settings.STORAGE_ROOT = tmp_path / "storage"
-    carol = make_user("carol")
-    ProjectMembership.objects.create(project=project, user=carol, role=ProjectMembership.Role.VIEWER)
+    users = {OWNER: alice, STRANGER: bob}
+    for role, name in ((MANAGER, "maria"), (WORKER, "wendy"), (VIEWER, "carol")):
+        users[role] = make_user(name)
+        ProjectMembership.objects.create(project=project, user=users[role], role=role)
     version, _ = add_version(ifc_model, alice, [demo_bytes()], "house.ifc")
     ingest(version.pk)
     return {
@@ -98,7 +116,7 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         "m": ifc_model.pk,
         "v": version.pk,
         "g": WALL_SOUTH,
-        "users": {OWNER: alice, VIEWER: carol, STRANGER: bob},
+        "users": users,
     }
 
 

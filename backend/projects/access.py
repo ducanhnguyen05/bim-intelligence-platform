@@ -1,7 +1,8 @@
 """The access policy. Every API view gets its objects through these functions; none queries models directly.
 
 - Anything outside the caller's projects is reported as 404 (not 403), so its existence does not leak.
-- Reading needs any membership; changing needs the owner role (the viewer role is reserved for v0.3).
+- Reading needs any membership. Everything else is a capability granted to roles in CAN (see ADR-003);
+  a member without the capability gets 403.
 """
 
 from __future__ import annotations
@@ -54,6 +55,45 @@ def role_in(user, project: Project) -> str | None:
     return m.role if m else None
 
 
-def require_owner(user, project: Project) -> None:
-    if role_in(user, project) != ProjectMembership.Role.OWNER:
-        raise PermissionDenied("Only the project owner can change this project.")
+OWNER, MANAGER, WORKER, VIEWER = (
+    ProjectMembership.Role.OWNER,
+    ProjectMembership.Role.MANAGER,
+    ProjectMembership.Role.WORKER,
+    ProjectMembership.Role.VIEWER,
+)
+
+# capability -> roles that have it. Reading project data needs only membership and is not listed.
+CAN: dict[str, frozenset[str]] = {
+    "project.edit": frozenset({OWNER}),
+    "project.delete": frozenset({OWNER}),
+    "members.manage": frozenset({OWNER}),
+    "members.list": frozenset({OWNER, MANAGER}),
+    "models.write": frozenset({OWNER, MANAGER}),
+    "tasks.manage": frozenset({OWNER, MANAGER}),
+    "tasks.view_all": frozenset({OWNER, MANAGER}),
+    "tasks.view_own": frozenset({WORKER}),
+    "tasks.update_own_status": frozenset({WORKER}),
+    "identity.confirm": frozenset({OWNER, MANAGER}),
+}
+
+MESSAGES = {
+    "project.edit": "Only the project owner can change this project.",
+    "project.delete": "Only the project owner can delete this project.",
+    "members.manage": "Only the project owner can manage members.",
+    "models.write": "Only owners and managers can change models.",
+    "identity.confirm": "Only owners and managers can confirm element identities.",
+}
+
+
+def can(role: str | None, capability: str) -> bool:
+    return role in CAN[capability]
+
+
+def require(user, project: Project, capability: str) -> str:
+    """The caller's role, if it has the capability. Non-members get 404, members without it 403."""
+    role = role_in(user, project)
+    if role is None:
+        raise Http404
+    if role not in CAN[capability]:
+        raise PermissionDenied(MESSAGES.get(capability, "Your role in this project does not allow this."))
+    return role

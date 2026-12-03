@@ -162,7 +162,7 @@ class ProjectDetailView(APIView):
 
     def patch(self, request, pk):
         project = access.get_project(request.user, pk)
-        access.require_owner(request.user, project)
+        access.require(request.user, project, "project.edit")
         data = json_object(request)
         if "name" in data:
             project.name = required_text(data, "name", 200)
@@ -173,7 +173,7 @@ class ProjectDetailView(APIView):
 
     def delete(self, request, pk):
         project = access.get_project(request.user, pk)
-        access.require_owner(request.user, project)
+        access.require(request.user, project, "project.delete")
         project.delete()  # stored files are removed later by `manage.py gc_files`
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -186,7 +186,7 @@ class ModelListView(APIView):
 
     def post(self, request, pk):
         project = access.get_project(request.user, pk)
-        access.require_owner(request.user, project)
+        access.require(request.user, project, "models.write")
         name = required_text(json_object(request), "name", 200)
         try:
             with transaction.atomic():  # savepoint: the unique constraint decides, also between concurrent requests
@@ -202,7 +202,7 @@ class ModelDetailView(APIView):
 
     def patch(self, request, pk):
         model = access.get_model(request.user, pk)
-        access.require_owner(request.user, model.project)
+        access.require(request.user, model.project, "models.write")
         name = required_text(json_object(request), "name", 200)
         model.name = name
         try:
@@ -269,7 +269,7 @@ class VersionListView(APIView):
 
     def post(self, request, pk):
         model = access.get_model(request.user, pk)
-        access.require_owner(request.user, model.project)
+        access.require(request.user, model.project, "models.write")
         if request.content_type.split(";")[0].strip().lower() != "application/octet-stream":
             return Response(
                 {
@@ -306,7 +306,7 @@ class VersionDetailView(APIView):
 class VersionRetryView(APIView):
     def post(self, request, pk):
         version = access.get_version(request.user, pk)
-        access.require_owner(request.user, version.model.project)
+        access.require(request.user, version.model.project, "models.write")
         try:
             version = services.retry_version(version)
         except services.Conflict as e:
