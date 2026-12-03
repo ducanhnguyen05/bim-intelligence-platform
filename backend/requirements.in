@@ -1,0 +1,6 @@
+# Runtime dependencies. Pinned exactly; requirements.txt is generated from this file:
+#   uv pip compile requirements.in --python-version 3.12 --generate-hashes -o requirements.txt
+Django==5.2.20                 # LTS, security support until April 2028 (BSD-3-Clause)
+djangorestframework==3.18.3    # BSD-3-Clause
+psycopg[binary]==3.3.9         # PostgreSQL driver (LGPL-3.0, used unmodified)
+ifcopenshell==0.8.3.post2      # IFC reader (LGPL-3.0+, used unmodified); same version as the benchmark reference

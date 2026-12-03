@@ -25,5 +25,10 @@ __pycache__/
 # exploratory spikes are kept locally only
 spikes/
 apps/viewer/public/THIRD_PARTY_NOTICES.md
+# backend: uploaded IFC storage (default dev location) and collected static files
+.local-storage/
+backend/staticfiles/
+.pytest_cache/
+.ruff_cache/
 # local working notes (machine paths, backup locations) — not for the public repo
 docs/STATUS.md

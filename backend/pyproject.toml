@@ -1,0 +1,27 @@
+[project]
+name = "bim-intelligence-platform-backend"
+version = "0.2.0.dev0"
+description = "BIM Intelligence Platform backend: projects, IFC storage and IfcOpenShell ingestion"
+license = "MIT"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]  # test passwords
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-m 'not corpus' --strict-markers"
+markers = [
+  "corpus: needs the local IFC corpus in corpus/files (not available in CI)",
+]

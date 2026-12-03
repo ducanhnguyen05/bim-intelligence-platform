@@ -43,3 +43,46 @@ jobs:
           name: playwright-report
           path: apps/viewer/playwright-report
           retention-days: 7
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_DB: bim_platform
+          POSTGRES_USER: bim_platform
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bim_platform" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_DB: bim_platform
+      POSTGRES_USER: bim_platform
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Install pinned dependencies (hash-checked)
+        run: pip install --require-hashes -r requirements-dev.txt
+      - name: Lint and format check
+        run: ruff check . && ruff format --check .
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+      - name: Deployment checks (prod profile)
+        run: python manage.py check --deploy --fail-level WARNING
+        env:
+          BIM_ENV: prod
+          DJANGO_SECRET_KEY: ci-only-not-a-real-secret-0123456789-abcdefghijklmnopqrstuvwxyz
+      - name: Tests (real PostgreSQL)
+        run: pytest -q
