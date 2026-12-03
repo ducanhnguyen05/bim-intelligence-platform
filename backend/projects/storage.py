@@ -18,13 +18,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import connection, transaction
 
 from bim.ifc_extract import READABLE_DECLARED_SCHEMAS, SUPPORTED_TEXT
 
 from .models import StoredFile
 
 HEADER_PROBE_BYTES = 64 * 1024
+DIGEST_LOCK_NAMESPACE = 0x1FC  # first key of pg_advisory_xact_lock(int, int): "stored file" locks
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 FILE_SCHEMA_RE = re.compile(rb"FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'", re.IGNORECASE)
 
@@ -78,15 +79,27 @@ def absolute_path(stored: StoredFile) -> Path:
     return path
 
 
-def store_upload(chunks, max_bytes: int | None = None) -> tuple[StoredFile, HeaderInfo]:
-    """Stream an upload into storage. `chunks` is an iterable of bytes (e.g. UploadedFile.chunks()).
+@dataclass
+class Staged:
+    """A validated upload in STORAGE_ROOT/tmp, not yet installed or referenced by the database."""
 
-    Returns the StoredFile (existing one if the same bytes were stored before) and the header info.
-    Nothing is left behind when the upload is rejected.
+    path: Path
+    sha256: str
+    size: int
+    header: HeaderInfo
+
+    def discard(self) -> None:
+        self.path.unlink(missing_ok=True)
+
+
+def stage_upload(chunks, max_bytes: int | None = None) -> Staged:
+    """Stream an upload to a staging file while hashing and validating it. Touches no database rows.
+
+    `chunks` is an iterable of bytes. Raises UploadRejected (and leaves nothing behind) for oversized, empty
+    or non-IFC input. The caller must install() or discard() the result.
     """
     limit = settings.MAX_UPLOAD_BYTES if max_bytes is None else max_bytes
-    root = storage_root()
-    tmp_dir = root / "tmp"
+    tmp_dir = storage_root() / "tmp"
     tmp_dir.mkdir(parents=True, exist_ok=True)
     digest, size, head = hashlib.sha256(), 0, b""
     fd, tmp_name = tempfile.mkstemp(dir=tmp_dir, suffix=".upload")
@@ -105,21 +118,79 @@ def store_upload(chunks, max_bytes: int | None = None) -> tuple[StoredFile, Head
                         inspect_header_prefix(head)
                 digest.update(chunk)
                 out.write(chunk)
+            out.flush()
+            os.fsync(out.fileno())  # the bytes are on disk before the file can be installed and referenced
         if size == 0:
             raise UploadRejected(400, "empty", "The file is empty.")
         info = inspect_header(head)
-        sha = digest.hexdigest()
-        final = root / relative_path_for(sha)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    return Staged(path=tmp, sha256=digest.hexdigest(), size=size, header=info)
+
+
+def digest_lock(sha256: str) -> None:
+    """Serialize everything that installs, references or deletes one stored file (transaction-scoped).
+
+    Uploads hold this lock from installing the file until the version that references it is committed;
+    garbage collection holds it while it re-checks references and deletes. So a file can never be deleted
+    between an upload's existence check and its version's commit.
+    """
+    if not connection.in_atomic_block:
+        raise RuntimeError("digest_lock() must be called inside a transaction")
+    key = int.from_bytes(bytes.fromhex(sha256[:8]), "big", signed=True)  # a collision only serializes two files
+    with connection.cursor() as c:
+        c.execute("SELECT pg_advisory_xact_lock(%s, %s)", [DIGEST_LOCK_NAMESPACE, key])
+
+
+def install(staged: Staged) -> StoredFile:
+    """Make sure the stored file row and its bytes exist. Must run inside the transaction that references it.
+
+    Takes the digest lock. If the bytes are missing (garbage-collected meanwhile, or lost), they are restored
+    from the staged copy, so an accepted upload always has its file.
+    """
+    digest_lock(staged.sha256)
+    obj, _ = StoredFile.objects.get_or_create(
+        sha256=staged.sha256, defaults={"size_bytes": staged.size, "path": relative_path_for(staged.sha256)}
+    )
+    final = absolute_path(obj)
+    if not final.exists() or final.stat().st_size != staged.size:
         final.parent.mkdir(parents=True, exist_ok=True)
-        if final.exists():
-            tmp.unlink()
-        else:
-            os.chmod(tmp, 0o440)
-            os.replace(tmp, final)  # atomic within the same filesystem
-        return _stored_file_row(sha, size), info
+        os.chmod(staged.path, 0o440)
+        os.replace(staged.path, final)  # atomic within the same filesystem
+    return obj
+
+
+def store_upload(chunks, max_bytes: int | None = None) -> tuple[StoredFile, HeaderInfo]:
+    """Stage and install a file in one transaction (no version). Returns the StoredFile and header info."""
+    staged = stage_upload(chunks, max_bytes)
+    try:
+        with transaction.atomic():
+            return install(staged), staged.header
     finally:
-        if tmp.exists():
-            tmp.unlink()
+        staged.discard()
+
+
+def remove_blob(path: Path) -> None:
+    path.unlink(missing_ok=True)
+
+
+def delete_unreferenced(sha256: str) -> bool:
+    """Delete a stored file (row and bytes) if no version references it. Returns True if deleted.
+
+    Runs in its own transaction under the digest lock. The bytes are removed before commit, while the lock
+    is held; if the transaction then fails, the row stays and `storage_check` reports the missing bytes
+    (the next upload of the same file restores them).
+    """
+    with transaction.atomic():
+        digest_lock(sha256)
+        stored = StoredFile.objects.select_for_update().filter(pk=sha256).first()
+        if stored is None or stored.versions.exists():
+            return False
+        path = absolute_path(stored)
+        stored.delete()
+        remove_blob(path)
+    return True
 
 
 def inspect_header_prefix(head: bytes) -> None:
@@ -128,14 +199,3 @@ def inspect_header_prefix(head: bytes) -> None:
         len(head) >= 256 and not head[:256].decode("latin1").lstrip().upper().startswith("ISO-10303-21")
     ):
         inspect_header(head)
-
-
-def _stored_file_row(sha: str, size: int) -> StoredFile:
-    try:
-        with transaction.atomic():
-            obj, _ = StoredFile.objects.get_or_create(
-                sha256=sha, defaults={"size_bytes": size, "path": relative_path_for(sha)}
-            )
-    except IntegrityError:  # a concurrent upload of the same bytes won the race
-        obj = StoredFile.objects.get(sha256=sha)
-    return obj

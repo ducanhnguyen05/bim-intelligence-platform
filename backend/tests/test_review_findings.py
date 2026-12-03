@@ -4,6 +4,7 @@ Each test reproduces one confirmed bug. They were committed first as strict xfai
 history shows each one failing before its fix; the fix commit removes the marker.
 """
 
+import contextlib
 import io
 from datetime import timedelta
 
@@ -11,7 +12,7 @@ import ifcopenshell
 import ifcopenshell.guid
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, connection, transaction
 from django.test import Client
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, ClientHandler, encode_multipart
@@ -20,8 +21,8 @@ from django.utils import timezone
 from bim import worker
 from bim.ingest import ingest
 from bim.models import BimObject, ElementSnapshot
-from projects import storage
-from projects.models import IfcModel, ModelVersion
+from projects import services, storage
+from projects.models import IfcModel, ModelVersion, StoredFile
 from projects.services import add_version
 from projects.storage import absolute_path
 
@@ -149,22 +150,164 @@ def test_a1_a_retried_version_gets_a_new_claim_token(ifc_model, alice):
 # --- A2: garbage collection must not delete a file that an upload is about to reference -------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.xfail(reason="v0.2.0: the file row is committed before the version that references it", **XFAIL)
-def test_a2_gc_between_blob_check_and_version_creation_keeps_the_file(ifc_model, alice, make_project, monkeypatch):
+def in_thread(fn):
+    """Run fn in a thread with its own database connection; returns (thread, result dict)."""
+    import threading
+
+    from django.db import connections
+
+    result = {}
+
+    def run():
+        try:
+            result["value"] = fn()
+        except BaseException as e:  # noqa: BLE001 - reported by the test
+            result["error"] = e
+        finally:
+            connections.close_all()
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t, result
+
+
+def wait_until_a_session_waits_for_an_advisory_lock(timeout=20):
+    import time
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with connection.cursor() as c:
+            c.execute("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")
+            if c.fetchone()[0]:
+                return
+        time.sleep(0.05)
+    raise AssertionError("nobody is waiting for the digest lock")
+
+
+@pytest.fixture
+def unreferenced_blob(alice, make_project):
+    """The demo file is stored but no version references it any more: a garbage-collection candidate."""
     other = IfcModel.objects.create(project=make_project(alice, "Old"), name="Old", created_by=alice)
-    upload(other, alice, demo_bytes())
-    other.project.delete()  # the stored file is now unreferenced: a candidate for gc_files
+    version = upload(other, alice, demo_bytes())
+    path = absolute_path(version.file)
+    other.project.delete()
+    assert StoredFile.objects.filter(versions__isnull=True).count() == 1 and path.exists()
+    return path
 
-    original = storage._stored_file_row
 
-    def gc_runs_here(sha, size):  # the worst moment: the uploader saw the blob and discarded its own copy
-        call_command("gc_files")
-        return original(sha, size)
+def storage_check() -> str:
+    out = io.StringIO()
+    with contextlib.suppress(CommandError):  # exits non-zero when problems are found
+        call_command("storage_check", stdout=out)
+    return out.getvalue()
 
-    monkeypatch.setattr(storage, "_stored_file_row", gc_runs_here)
-    version = upload(ifc_model, alice, demo_bytes())
-    assert absolute_path(version.file).exists(), "accepted version without its IFC bytes"
+
+@pytest.mark.django_db(transaction=True)
+def test_a2_gc_between_blob_check_and_version_creation_keeps_the_file(ifc_model, alice, unreferenced_blob, monkeypatch):
+    """GC runs at the worst moment: the upload found the stored file but has not committed its version."""
+    import threading
+
+    paused, release = threading.Event(), threading.Event()
+    original = services.install
+
+    def install_then_pause(staged):
+        stored = original(staged)
+        paused.set()
+        assert release.wait(30)
+        return stored
+
+    monkeypatch.setattr(services, "install", install_then_pause)
+    uploader, uploaded = in_thread(lambda: add_version(ifc_model, alice, [demo_bytes()], "again.ifc"))
+    assert paused.wait(30)
+    gc, _ = in_thread(lambda: call_command("gc_files", stdout=io.StringIO()))
+    wait_until_a_session_waits_for_an_advisory_lock()  # GC is blocked by the upload's digest lock
+    release.set()
+    uploader.join(30)
+    gc.join(30)
+    assert "error" not in uploaded, uploaded.get("error")
+    version, created = uploaded["value"]
+    assert created
+    assert absolute_path(version.file).read_bytes() == demo_bytes(), "accepted version without its IFC bytes"
+    assert "0 problem(s)" in storage_check()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a2_an_upload_that_waits_for_gc_restores_the_deleted_file(ifc_model, alice, unreferenced_blob, monkeypatch):
+    import threading
+
+    deleted, release = threading.Event(), threading.Event()
+    original = storage.remove_blob
+
+    def remove_then_pause(path):
+        original(path)
+        deleted.set()
+        assert release.wait(30)
+
+    monkeypatch.setattr(storage, "remove_blob", remove_then_pause)
+    gc, collected = in_thread(lambda: call_command("gc_files", stdout=io.StringIO()))
+    assert deleted.wait(30)  # GC holds the lock: row deleted (uncommitted), bytes already removed
+    assert not unreferenced_blob.exists()
+    uploader, uploaded = in_thread(lambda: add_version(ifc_model, alice, [demo_bytes()], "again.ifc"))
+    wait_until_a_session_waits_for_an_advisory_lock()  # the upload waits for GC to finish
+    release.set()
+    gc.join(30)
+    uploader.join(30)
+    assert "error" not in collected and "error" not in uploaded, (collected, uploaded)
+    version, _ = uploaded["value"]
+    assert absolute_path(version.file).read_bytes() == demo_bytes()  # restored from the upload's staged copy
+    assert "0 problem(s)" in storage_check()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a2_a_failure_between_installing_and_committing_leaves_a_reported_orphan(ifc_model, alice, monkeypatch):
+    def boom(**kwargs):
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(ModelVersion.objects, "create", boom)
+    with pytest.raises(RuntimeError):
+        add_version(ifc_model, alice, [demo_bytes()], "house.ifc")
+    monkeypatch.undo()
+    assert StoredFile.objects.count() == 0  # rolled back
+    assert list((storage.storage_root() / "tmp").iterdir()) == []  # staging cleaned up
+    assert "orphan" in storage_check()  # the installed bytes have no row: reported, harmless
+
+    version, created = add_version(ifc_model, alice, [demo_bytes()], "house.ifc")  # the next upload works
+    assert created and absolute_path(version.file).read_bytes() == demo_bytes()
+    assert "0 problem(s)" in storage_check()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a2_a_gc_failure_after_deleting_the_bytes_is_reported_and_repaired_by_the_next_upload(
+    ifc_model, alice, unreferenced_blob, monkeypatch
+):
+    original = storage.remove_blob
+
+    def remove_then_fail(path):
+        original(path)
+        raise RuntimeError("crash before commit")
+
+    monkeypatch.setattr(storage, "remove_blob", remove_then_fail)
+    with pytest.raises(RuntimeError):
+        call_command("gc_files", stdout=io.StringIO())
+    monkeypatch.undo()
+    assert StoredFile.objects.count() == 1 and not unreferenced_blob.exists()
+    assert "missing" in storage_check()
+
+    version, _ = add_version(ifc_model, alice, [demo_bytes()], "house.ifc")
+    assert absolute_path(version.file).read_bytes() == demo_bytes()
+    assert "0 problem(s)" in storage_check()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a2_storage_check_deletes_orphans_only_when_asked(ifc_model, alice, monkeypatch):
+    monkeypatch.setattr(ModelVersion.objects, "create", lambda **kw: (_ for _ in ()).throw(RuntimeError()))
+    with pytest.raises(RuntimeError):
+        add_version(ifc_model, alice, [demo_bytes()], "house.ifc")
+    monkeypatch.undo()
+    out = io.StringIO()
+    call_command("storage_check", "--delete-orphans", stdout=out)
+    assert "deleted  orphan" in out.getvalue()
+    assert "0 problem(s)" in storage_check()
 
 
 # --- A3: first_version must be the earliest version an element appears in -------------------------------------

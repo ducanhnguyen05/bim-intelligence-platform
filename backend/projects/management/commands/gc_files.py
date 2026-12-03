@@ -1,8 +1,7 @@
 from django.core.management.base import BaseCommand
-from django.db import transaction
 
-from projects.models import ModelVersion, StoredFile
-from projects.storage import absolute_path
+from projects.models import StoredFile
+from projects.storage import delete_unreferenced
 
 
 class Command(BaseCommand):
@@ -13,18 +12,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, dry_run, **options):
         removed = freed = 0
-        for stored in StoredFile.objects.filter(versions__isnull=True):
-            path = absolute_path(stored)
+        for sha, size in StoredFile.objects.filter(versions__isnull=True).values_list("sha256", "size_bytes"):
             if dry_run:
-                self.stdout.write(f"would delete {stored.sha256} ({stored.size_bytes} bytes)")
+                self.stdout.write(f"would delete {sha} ({size} bytes)")
                 continue
-            with transaction.atomic():
-                locked = StoredFile.objects.select_for_update().filter(pk=stored.pk).first()
-                if locked is None or ModelVersion.objects.filter(file=locked).exists():  # referenced again meanwhile
-                    continue
-                locked.delete()
-                if path.exists():
-                    path.unlink()
-            removed += 1
-            freed += stored.size_bytes
+            # Re-checked under the file's digest lock: an upload that is about to reference it wins.
+            if delete_unreferenced(sha):
+                removed += 1
+                freed += size
         self.stdout.write(f"deleted {removed} file(s), {freed} bytes")

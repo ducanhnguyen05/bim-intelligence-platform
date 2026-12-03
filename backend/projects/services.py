@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Max
 
 from .models import IfcModel, ModelVersion, Project, ProjectMembership
-from .storage import store_upload
+from .storage import install, stage_upload
 
 MAX_FILENAME = 255
 
@@ -24,21 +24,27 @@ def add_version(model: IfcModel, user, chunks, original_filename: str) -> tuple[
     Returns (version, created). Uploading bytes that are already a version of this model returns that
     version with created=False and changes nothing (including which version is current).
     """
-    stored, header = store_upload(chunks)
-    with transaction.atomic():
-        IfcModel.objects.select_for_update().get(pk=model.pk)  # serialize version numbering per model
-        existing = ModelVersion.objects.filter(model=model, file=stored).first()
-        if existing is not None:
-            return existing, False
-        number = (ModelVersion.objects.filter(model=model).aggregate(n=Max("number"))["n"] or 0) + 1
-        version = ModelVersion.objects.create(
-            model=model,
-            number=number,
-            file=stored,
-            original_filename=(original_filename or "model.ifc")[:MAX_FILENAME],
-            uploaded_by=user,
-            ifc_schema=header.schema,
-        )
+    staged = stage_upload(chunks)  # validated and hashed on disk; no database rows yet
+    try:
+        # One transaction: the stored file is installed under its digest lock and stays locked until the
+        # version referencing it is committed, so garbage collection cannot delete it in between.
+        with transaction.atomic():
+            IfcModel.objects.select_for_update().get(pk=model.pk)  # serialize version numbering per model
+            stored = install(staged)
+            existing = ModelVersion.objects.filter(model=model, file=stored).first()
+            if existing is not None:
+                return existing, False
+            number = (ModelVersion.objects.filter(model=model).aggregate(n=Max("number"))["n"] or 0) + 1
+            version = ModelVersion.objects.create(
+                model=model,
+                number=number,
+                file=stored,
+                original_filename=(original_filename or "model.ifc")[:MAX_FILENAME],
+                uploaded_by=user,
+                ifc_schema=staged.header.schema,
+            )
+    finally:
+        staged.discard()  # after commit (or rollback); a no-op if the file was moved into place
     return version, True
 
 
