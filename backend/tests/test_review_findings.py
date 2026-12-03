@@ -392,13 +392,56 @@ def test_a4_the_flag_stays_until_a_person_reviews_it_and_the_api_shows_it(ifc_mo
 # --- A5: PostgreSQL must reject references across models --------------------------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.xfail(reason="v0.2.0: plain foreign keys allow another model's version", **XFAIL)
-def test_a5_current_version_from_another_model_is_rejected_by_the_database(ifc_model, alice, project):
+@pytest.fixture
+def two_models(ifc_model, alice, project):
+    """Architecture and Structure, both with an ingested demo version (same GlobalIds, separate anchors)."""
     other = IfcModel.objects.create(project=project, name="Structure", created_by=alice)
-    foreign = upload(other, alice, demo_bytes())
+    mine = ingest(upload(ifc_model, alice, demo_bytes()).pk)
+    foreign = ingest(upload(other, alice, demo_bytes()).pk)
+    return mine, foreign
+
+
+def violates(sql, params):
     with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as c:
-        c.execute("UPDATE ifc_model SET current_version_id = %s WHERE id = %s", [foreign.pk, ifc_model.pk])
+        c.execute(sql, params)  # deferred constraints are checked when the atomic block commits
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a5_current_version_from_another_model_is_rejected_by_the_database(ifc_model, two_models):
+    mine, foreign = two_models
+    violates("UPDATE ifc_model SET current_version_id = %s WHERE id = %s", [foreign.pk, ifc_model.pk])
+    ifc_model.refresh_from_db()
+    assert ifc_model.current_version_id == mine.pk
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a5_anchor_versions_from_another_model_are_rejected(ifc_model, two_models):
+    _, foreign = two_models
+    obj = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
+    violates("UPDATE bim_object SET first_version_id = %s WHERE id = %s", [foreign.pk, obj.pk])
+    violates("UPDATE bim_object SET last_seen_version_id = %s WHERE id = %s", [foreign.pk, obj.pk])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a5_snapshots_must_match_their_anchor_model_and_global_id(ifc_model, two_models):
+    mine, foreign = two_models
+    snap = ElementSnapshot.objects.get(version=mine, global_id=WALL_SOUTH)
+    foreign_anchor = BimObject.objects.get(model=foreign.model, global_id=WALL_SOUTH)
+    other_anchor = BimObject.objects.filter(model=ifc_model).exclude(global_id=WALL_SOUTH).first()
+    template = {f: getattr(snap, f) for f in ElementSnapshot.RECORD_FIELDS}
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ElementSnapshot.objects.filter(pk=snap.pk).delete()
+        ElementSnapshot.objects.create(version=mine, bim_object=foreign_anchor, **template)  # other model
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ElementSnapshot.objects.filter(pk=snap.pk).delete()
+        ElementSnapshot.objects.create(version=mine, bim_object=other_anchor, **template)  # other GlobalId
+    assert ElementSnapshot.objects.filter(pk=snap.pk).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a5_deleting_a_project_still_removes_everything(ifc_model, two_models, project):
+    project.delete()
+    assert not IfcModel.objects.exists() and not BimObject.objects.exists() and not ElementSnapshot.objects.exists()
 
 
 # --- B1: rejected upload requests must not be read (or spooled to disk) by Django ------------------------------
