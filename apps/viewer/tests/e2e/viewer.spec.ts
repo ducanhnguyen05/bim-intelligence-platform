@@ -31,9 +31,9 @@ test.describe("BIM Intelligence Platform viewer", () => {
     const gid = await page.evaluate(() => window.__bim1.selected());
     expect(ALL_IDS).toContain(gid);
     await expect(page.getByTestId("props")).toContainText(gid!);
-    // The highlight colour is amber (#f59e0b): red clearly above blue at the picked pixel.
-    await expect.poll(async () => { const [r, , b] = await pixelAt(page, x, y); return r - b; }).toBeGreaterThan(80);
-    expect(before[0] - before[2]).toBeLessThan(60); // it was not amber before
+    // The selection colour is cyan (#06b6d4), distinct from every task status colour: blue clearly above red.
+    await expect.poll(async () => { const [r, , b] = await pixelAt(page, x, y); return b - r; }).toBeGreaterThan(80);
+    expect(before[2] - before[0]).toBeLessThan(60); // it was not cyan before
     // Top-left corner of the view shows sky/grid only.
     await page.mouse.click(box.x + 15, box.y + 15);
     await expect.poll(() => page.evaluate(() => window.__bim1.selected())).toBeNull();

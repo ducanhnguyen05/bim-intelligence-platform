@@ -84,8 +84,18 @@ export interface ViewerEngine {
   /** Returns the GlobalId of the element under the given client coordinates, or null. */
   pickAt(clientX: number, clientY: number): Promise<string | null>;
   getElementInfo(globalId: string): Promise<ElementInfo | null>;
-  /** Highlights exactly these elements (an empty list clears the highlight). */
+  /**
+   * Highlights exactly these elements (an empty list clears the selection). Selection is temporary and drawn over
+   * task colours; deselecting an element restores its task colour.
+   */
   select(globalIds: readonly string[]): Promise<void>;
+  /**
+   * Replaces the persistent task colours: GlobalId -> CSS hex colour. Elements not listed keep their own material.
+   * Independent of selection and visibility.
+   */
+  setTaskColors(colors: Readonly<Record<string, string>>): Promise<void>;
+  /** The task colours currently applied (GlobalIds without geometry in this model are left out). */
+  getTaskColors(): Record<string, string>;
   hide(globalIds: readonly string[]): Promise<void>;
   isolate(globalIds: readonly string[]): Promise<void>;
   showAll(): Promise<void>;

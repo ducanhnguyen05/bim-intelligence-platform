@@ -24,8 +24,14 @@ import { absent, present } from "./ViewerEngine";
 import { readIfcSchema } from "../ifc/header";
 import { meshDataToThree } from "./ifclite-mesh";
 import { isRenderable } from "./renderable";
+import { SELECTION_COLOR } from "../tasks/colors";
 
-const HIGHLIGHT = new THREE.MeshStandardMaterial({ color: "#f59e0b", side: THREE.DoubleSide });
+const materials = new Map<string, THREE.MeshStandardMaterial>();
+const material = (hex: string) => {
+  let m = materials.get(hex);
+  if (!m) materials.set(hex, (m = new THREE.MeshStandardMaterial({ color: hex, side: THREE.DoubleSide })));
+  return m;
+};
 
 type Extracted = { name: string; type?: number; value: unknown; values?: string[] };
 
@@ -127,6 +133,8 @@ export class IfcLiteEngine implements ViewerEngine {
   private clear() {
     for (const m of this.originalMaterial.keys()) m.material = this.originalMaterial.get(m)!;
     this.originalMaterial.clear();
+    this.selectedGids = new Set();
+    this.taskColors = {};
     this.modelRoot.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -203,13 +211,34 @@ export class IfcLiteEngine implements ViewerEngine {
     };
   }
 
-  async select(globalIds: readonly string[]): Promise<void> {
-    for (const [m, mat] of this.originalMaterial) m.material = mat;
-    this.originalMaterial.clear();
-    for (const m of this.meshesFor(globalIds)) {
-      this.originalMaterial.set(m, m.material);
-      m.material = HIGHLIGHT;
+  private selectedGids = new Set<string>();
+  private taskColors: Record<string, string> = {};
+
+  /** Selection over task colour over the element's own material (same rule as the That Open engine). */
+  private repaint(gids: Iterable<string>) {
+    for (const g of new Set(gids)) {
+      const color = this.selectedGids.has(g) ? SELECTION_COLOR : this.taskColors[g];
+      for (const m of this.meshesFor([g])) {
+        if (!this.originalMaterial.has(m)) this.originalMaterial.set(m, m.material);
+        m.material = color ? material(color) : this.originalMaterial.get(m)!;
+      }
     }
+  }
+
+  async select(globalIds: readonly string[]): Promise<void> {
+    const changed = [...this.selectedGids, ...globalIds];
+    this.selectedGids = new Set(globalIds);
+    this.repaint(changed);
+  }
+
+  async setTaskColors(colors: Readonly<Record<string, string>>): Promise<void> {
+    const changed = [...Object.keys(this.taskColors), ...Object.keys(colors)];
+    this.taskColors = Object.fromEntries(Object.entries(colors).filter(([g]) => this.idOf(g) !== null));
+    this.repaint(changed);
+  }
+
+  getTaskColors(): Record<string, string> {
+    return { ...this.taskColors };
   }
 
   private meshesFor(globalIds: readonly string[]): THREE.Mesh[] {

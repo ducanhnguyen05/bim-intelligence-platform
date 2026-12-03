@@ -11,6 +11,7 @@ import * as WEBIFC from "web-ifc";
 import type { ElementInfo, LoadResult, ProgressFn, SpatialNode, ViewerEngine } from "./ViewerEngine";
 import { readIfcSchema } from "../ifc/header";
 import { convertThatOpenTree, normalizeThatOpenItem } from "./thatopen-normalize";
+import { SELECTION_COLOR } from "../tasks/colors";
 
 export type PropsMode = "default" | "all";
 
@@ -60,12 +61,16 @@ const subtypesOf = (cls: number): number[] =>
 const VOIDS = new Set([WEBIFC.IFCFEATUREELEMENTSUBTRACTION, ...subtypesOf(WEBIFC.IFCFEATUREELEMENTSUBTRACTION), WEBIFC.IFCVIRTUALELEMENT]);
 const EXTRA_ELEMENT_CLASSES = [...new Set(subtypesOf(WEBIFC.IFCELEMENT))].filter((c) => !VOIDS.has(c));
 
-const HIGHLIGHT: FRAGS.MaterialDefinition = {
-  color: new THREE.Color("#f59e0b"),
-  renderedFaces: FRAGS.RenderedFaces.TWO,
-  opacity: 1,
-  transparent: false,
-};
+/** One opaque highlight material per colour, reused (Fragments keeps one highlight per item). */
+const materials = new Map<string, FRAGS.MaterialDefinition>();
+function material(hex: string): FRAGS.MaterialDefinition {
+  let m = materials.get(hex);
+  if (!m) {
+    m = { color: new THREE.Color(hex), renderedFaces: FRAGS.RenderedFaces.TWO, opacity: 1, transparent: false };
+    materials.set(hex, m);
+  }
+  return m;
+}
 
 export class ThatOpenEngine implements ViewerEngine {
   readonly name: string;
@@ -76,6 +81,13 @@ export class ThatOpenEngine implements ViewerEngine {
   private loader!: OBC.IfcLoader;
   private model: FRAGS.FragmentsModel | null = null;
   private modelCounter = 0;
+  /**
+   * Appearance is composed here, because Fragments keeps a single highlight per item: an item shows the
+   * selection colour if selected, else its task colour if it has one, else its own material.
+   */
+  private selectedIds = new Set<number>();
+  private taskColors = new Map<number, string>();
+  private taskColorsByGid: Record<string, string> = {};
 
   constructor(options: ThatOpenOptions = {}) {
     this.opts = {
@@ -144,6 +156,9 @@ export class ThatOpenEngine implements ViewerEngine {
   }
 
   private async unloadCurrent() {
+    this.selectedIds = new Set();
+    this.taskColors = new Map();
+    this.taskColorsByGid = {};
     if (!this.model) return;
     const id = this.model.modelId;
     this.world.scene.three.remove(this.model.object);
@@ -234,12 +249,49 @@ export class ThatOpenEngine implements ViewerEngine {
     return raw ? normalizeThatOpenItem(raw) : null;
   }
 
-  async select(globalIds: readonly string[]): Promise<void> {
+  /** Re-applies the composed appearance of these items only. */
+  private async repaint(ids: Iterable<number>): Promise<void> {
     const model = this.requireModel();
-    await model.resetHighlight();
-    const ids = await this.localIds(globalIds);
-    if (ids.length) await model.highlight(ids, HIGHLIGHT);
+    const reset: number[] = [];
+    const byColor = new Map<string, number[]>();
+    for (const id of new Set(ids)) {
+      const color = this.selectedIds.has(id) ? SELECTION_COLOR : this.taskColors.get(id);
+      if (color === undefined) reset.push(id);
+      else byColor.set(color, [...(byColor.get(color) ?? []), id]);
+    }
+    if (reset.length) await model.resetHighlight(reset);
+    for (const [color, group] of byColor) await model.highlight(group, material(color));
     await this.fragments.core.update(true);
+  }
+
+  async select(globalIds: readonly string[]): Promise<void> {
+    const next = new Set(await this.localIds(globalIds));
+    const changed = [...this.selectedIds, ...next];
+    this.selectedIds = next;
+    await this.repaint(changed);
+  }
+
+  async setTaskColors(colors: Readonly<Record<string, string>>): Promise<void> {
+    const model = this.requireModel();
+    const gids = Object.keys(colors);
+    const ids = gids.length ? await model.getLocalIdsByGuids(gids) : [];
+    const next = new Map<number, string>();
+    const byGid: Record<string, string> = {};
+    ids.forEach((id, i) => {
+      if (id === null) return;
+      next.set(id, colors[gids[i]]);
+      byGid[gids[i]] = colors[gids[i]];
+    });
+    const changed = [...new Set([...this.taskColors.keys(), ...next.keys()])].filter(
+      (id) => this.taskColors.get(id) !== next.get(id),
+    );
+    this.taskColors = next;
+    this.taskColorsByGid = byGid;
+    await this.repaint(changed);
+  }
+
+  getTaskColors(): Record<string, string> {
+    return { ...this.taskColorsByGid };
   }
 
   async hide(globalIds: readonly string[]): Promise<void> {
