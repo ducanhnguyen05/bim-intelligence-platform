@@ -44,24 +44,106 @@ def upload(model, user, data: bytes, name="model.ifc"):
 # --- A1: a stale worker attempt must not commit over (or fail) a newer attempt ------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.xfail(reason="v0.2.0: writes are not tied to the attempt that claimed the job", **XFAIL)
-def test_a1_a_stale_attempt_cannot_overwrite_the_attempt_that_owns_the_job(ifc_model, alice):
-    version = upload(ifc_model, alice, demo_bytes())
-    first = worker.claim()  # attempt 1, then its worker stops heart-beating (paused or killed parent)
+def stale_then_reclaimed(version):
+    """Attempt 1 claims the job, its worker stops heart-beating (paused or killed), attempt 2 reclaims it."""
+    first = worker.claim()
     ModelVersion.objects.filter(pk=version.pk).update(heartbeat_at=timezone.now() - timedelta(minutes=10))
     assert worker.requeue_stale() == 1
-    second = worker.claim()  # attempt 2 owns the job now
-    assert second.attempts == 2
+    second = worker.claim()
+    assert (first.pk, second.pk, second.attempts) == (version.pk, version.pk, 2)
+    assert first.claim_token != second.claim_token
+    return first, second
 
-    ingest(first.pk)  # the orphaned first attempt finishes anyway
-    ingest(second.pk)  # the real owner finishes
+
+@pytest.mark.django_db(transaction=True)
+def test_a1_a_stale_attempt_cannot_overwrite_the_attempt_that_owns_the_job(ifc_model, alice):
+    version = upload(ifc_model, alice, demo_bytes())
+    first, second = stale_then_reclaimed(version)
+
+    ingest(first.pk, first.claim_token)  # the orphaned first attempt finishes anyway: discarded
+    assert ElementSnapshot.objects.filter(version=version).count() == 0
+    ingest(second.pk, second.claim_token)  # the real owner finishes
 
     version.refresh_from_db()
     ifc_model.refresh_from_db()
     assert version.status == "ready", version.error
     assert ifc_model.current_version_id == version.pk
     assert ElementSnapshot.objects.filter(version=version).count() == 11
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a1_after_the_owner_committed_a_stale_attempt_changes_nothing(ifc_model, alice):
+    version = upload(ifc_model, alice, demo_bytes())
+    first, second = stale_then_reclaimed(version)
+    ingest(second.pk, second.claim_token)
+    from bim.ingest import fail
+
+    ingest(first.pk, first.claim_token)  # would have hit the unique constraint and marked the version failed
+    fail(first, first.claim_token, "store", "store_failed", "late failure of the stale attempt")
+    worker.give_up(first, "crashed", "late crash report of the stale attempt")
+    version.refresh_from_db()
+    ifc_model.refresh_from_db()
+    assert (version.status, version.error, version.attempts) == ("ready", None, 2)
+    assert ifc_model.current_version_id == version.pk
+    assert ElementSnapshot.objects.filter(version=version).count() == 11
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a1_a_stale_heartbeat_does_not_keep_the_new_attempt_alive(ifc_model, alice):
+    version = upload(ifc_model, alice, demo_bytes())
+    first, second = stale_then_reclaimed(version)
+    assert worker.owned(first).update(heartbeat_at=timezone.now()) == 0
+    assert worker.owned(second).update(heartbeat_at=timezone.now()) == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a1_two_overlapping_worker_processes(ifc_model, alice, tmp_path, monkeypatch):
+    """Real child processes: attempt 1 is held back until attempt 2 has committed, then finishes too."""
+    import threading
+
+    from django.db import connections
+
+    barrier = tmp_path / "release-attempt-1"
+    monkeypatch.setenv("BIM_TEST_BARRIER", str(barrier))
+    version = upload(ifc_model, alice, demo_bytes())
+    first = worker.claim()
+
+    def run_first():
+        try:
+            worker.run_job(first, target="tests.worker_targets.wait_then_ingest")
+        finally:
+            connections.close_all()
+
+    t = threading.Thread(target=run_first)
+    t.start()
+    ModelVersion.objects.filter(pk=version.pk).update(heartbeat_at=timezone.now() - timedelta(minutes=10))
+    assert worker.requeue_stale() == 1
+    second = worker.claim()
+    worker.run_job(second)  # attempt 2 runs the real ingestion in its own child process
+    version.refresh_from_db()
+    assert version.status == "ready"
+    barrier.touch()  # now let attempt 1 try to commit
+    t.join(timeout=120)
+    assert not t.is_alive()
+    version.refresh_from_db()
+    ifc_model.refresh_from_db()
+    assert (version.status, version.error, version.attempts) == ("ready", None, 2)
+    assert ifc_model.current_version_id == version.pk
+    assert ElementSnapshot.objects.filter(version=version).count() == 11
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a1_a_retried_version_gets_a_new_claim_token(ifc_model, alice):
+    from projects.services import retry_version
+
+    version = upload(ifc_model, alice, b"ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n")
+    first = worker.claim()
+    ingest(first.pk, first.claim_token)  # truncated file: fails
+    version.refresh_from_db()
+    assert (version.status, version.claim_token) == ("failed", None)
+    retry_version(version)
+    again = worker.claim()
+    assert again.claim_token not in (None, first.claim_token)
 
 
 # --- A2: garbage collection must not delete a file that an upload is about to reference -------------------

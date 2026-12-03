@@ -51,6 +51,9 @@ def retry_version(version: ModelVersion) -> ModelVersion:
         v.status = ModelVersion.Status.QUEUED
         v.attempts = 0
         v.error = None
+        v.claim_token = None
         v.started_at = v.heartbeat_at = v.finished_at = None
-        v.save(update_fields=["status", "attempts", "error", "started_at", "heartbeat_at", "finished_at"])
+        v.save(
+            update_fields=["status", "attempts", "error", "claim_token", "started_at", "heartbeat_at", "finished_at"]
+        )
     return v

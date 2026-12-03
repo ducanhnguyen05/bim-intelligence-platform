@@ -114,6 +114,9 @@ class ModelVersion(models.Model):
     ifc_schema = models.CharField(max_length=32, blank=True, default="")
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.QUEUED)
     attempts = models.PositiveSmallIntegerField(default=0)
+    # Identifies the processing attempt that owns this job. Set at each claim; every worker write (heartbeat,
+    # result, failure, requeue) is conditional on it, so a stale attempt can never commit or change the status.
+    claim_token = models.UUIDField(null=True, blank=True, editable=False)
     started_at = models.DateTimeField(null=True, blank=True)
     heartbeat_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)

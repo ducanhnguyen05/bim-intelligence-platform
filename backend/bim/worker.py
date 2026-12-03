@@ -6,13 +6,19 @@ the OS after every file.
 
 Job states live on ModelVersion: queued -> processing -> ready | ready_with_warnings | failed.
 A job whose heartbeat stops (worker killed, machine rebooted) is requeued, up to MAX_ATTEMPTS.
+
+Ownership: every claim gets a fresh claim_token. Heartbeats, results, failures and requeues only apply while
+the version is still `processing` with that token, so an attempt that was given up on (e.g. its worker was
+paused past STALE_AFTER and the job was reclaimed) can neither commit results nor change the status.
 """
 
 from __future__ import annotations
 
 import logging
 import multiprocessing as mp
+import os
 import time
+import uuid
 from datetime import timedelta
 
 from django.db import connection, transaction
@@ -44,10 +50,16 @@ def claim():
         now = timezone.now()
         v.status = ModelVersion.Status.PROCESSING
         v.attempts += 1
+        v.claim_token = uuid.uuid4()
         v.started_at = v.heartbeat_at = now
         v.finished_at = None
-        v.save(update_fields=["status", "attempts", "started_at", "heartbeat_at", "finished_at"])
+        v.save(update_fields=["status", "attempts", "claim_token", "started_at", "heartbeat_at", "finished_at"])
         return v
+
+
+def owned(v: ModelVersion):
+    """Queryset matching the version only while this attempt (its claim_token) still owns it."""
+    return ModelVersion.objects.filter(pk=v.pk, status=ModelVersion.Status.PROCESSING, claim_token=v.claim_token)
 
 
 def requeue_stale(now=None) -> int:
@@ -65,17 +77,22 @@ def requeue_stale(now=None) -> int:
 
 
 def give_up(v: ModelVersion, code: str, message: str) -> None:
-    """After a crash/timeout/stale job: requeue while attempts remain, otherwise fail."""
+    """After a crash/timeout/stale job: requeue while attempts remain, otherwise fail. Only for the owner."""
     if v.attempts < MAX_ATTEMPTS:
-        ModelVersion.objects.filter(pk=v.pk).update(status=ModelVersion.Status.QUEUED, heartbeat_at=None)
-        log.warning("version %s: %s, requeued (attempt %s of %s)", v.pk, code, v.attempts, MAX_ATTEMPTS)
+        n = owned(v).update(status=ModelVersion.Status.QUEUED, heartbeat_at=None, claim_token=None)
+        if n:
+            log.warning("version %s: %s, requeued (attempt %s of %s)", v.pk, code, v.attempts, MAX_ATTEMPTS)
     else:
-        ModelVersion.objects.filter(pk=v.pk).update(
+        n = owned(v).update(
             status=ModelVersion.Status.FAILED,
             error={"stage": "worker", "code": code, "message": f"{message} Gave up after {v.attempts} attempts."},
+            claim_token=None,
             finished_at=timezone.now(),
         )
-        log.error("version %s: %s, failed after %s attempts", v.pk, code, v.attempts)
+        if n:
+            log.error("version %s: %s, failed after %s attempts", v.pk, code, v.attempts)
+    if not n:
+        log.info("version %s: attempt %s no longer owns the job; nothing changed", v.pk, v.attempts)
 
 
 def run_job(v: ModelVersion, timeout: float = DEFAULT_TIMEOUT_SECONDS, target: str = "bim.ingest.ingest") -> None:
@@ -83,7 +100,11 @@ def run_job(v: ModelVersion, timeout: float = DEFAULT_TIMEOUT_SECONDS, target: s
     from django.conf import settings
 
     overrides = {"db_name": connection.settings_dict["NAME"], "storage_root": str(settings.STORAGE_ROOT)}
-    proc = mp.get_context("spawn").Process(target=worker_child.main, args=(str(v.pk), overrides, target), daemon=True)
+    proc = mp.get_context("spawn").Process(
+        target=worker_child.main,
+        args=(str(v.pk), str(v.claim_token), overrides, target, os.getpid()),
+        daemon=True,
+    )
     started = last_beat = time.monotonic()
     proc.start()
     while True:
@@ -98,11 +119,10 @@ def run_job(v: ModelVersion, timeout: float = DEFAULT_TIMEOUT_SECONDS, target: s
             return
         if now - last_beat >= HEARTBEAT_SECONDS:
             last_beat = now
-            ModelVersion.objects.filter(pk=v.pk, status=ModelVersion.Status.PROCESSING).update(
-                heartbeat_at=timezone.now()
-            )
-    v.refresh_from_db()
-    if proc.exitcode != 0 and v.status == ModelVersion.Status.PROCESSING:
+            owned(v).update(heartbeat_at=timezone.now())
+    # No refresh_from_db() here: `v` must keep this attempt's claim token. give_up() only acts while this
+    # attempt still owns the job (a child that recorded its own failure has already left `processing`).
+    if proc.exitcode != 0:
         give_up(v, "crashed", f"The processing step crashed (exit code {proc.exitcode}).")
 
 

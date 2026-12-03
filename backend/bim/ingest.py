@@ -7,6 +7,8 @@ Rules:
 - The model's current version only moves forward: a version that finishes after a newer one became
   current is stored, but does not change which version is current or which objects are active.
 - BIM objects are never deleted. An object missing from the new current version becomes 'removed'.
+- Every write belongs to one processing attempt (ModelVersion.claim_token). The version row is locked and the
+  token checked inside the storing transaction, so an attempt that no longer owns the job commits nothing.
 """
 
 from __future__ import annotations
@@ -14,9 +16,11 @@ from __future__ import annotations
 import logging
 import resource
 import time
+import uuid
 
 import ifcopenshell
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from projects.models import IfcModel, ModelVersion
@@ -34,43 +38,81 @@ MASS_REMOVAL_SHARE = 0.5
 MASS_REMOVAL_MIN = 10
 
 
-class StoreError(Exception):
-    pass
+class StaleAttempt(Exception):
+    """This processing attempt no longer owns the version (it was requeued, reclaimed or finished)."""
 
 
-def ingest(version_id) -> ModelVersion:
-    """Process one version. Safe to call for a version in any non-ready state."""
+def take(version_id) -> uuid.UUID | None:
+    """Claim one specific queued version for a direct (non-worker) run; returns its claim token, or None."""
+    token = uuid.uuid4()
+    now = timezone.now()
+    n = ModelVersion.objects.filter(pk=version_id, status=ModelVersion.Status.QUEUED).update(
+        status=ModelVersion.Status.PROCESSING,
+        claim_token=token,
+        attempts=F("attempts") + 1,
+        started_at=now,
+        heartbeat_at=now,
+        finished_at=None,
+    )
+    return token if n else None
+
+
+def ingest(version_id, claim_token=None) -> ModelVersion:
+    """Process one version as the attempt identified by claim_token.
+
+    The worker passes the token it claimed the job with. Called without one (tests, synchronous use), ingest
+    claims the version itself, and only if it is queued.
+    """
+    if claim_token is None:
+        claim_token = take(version_id)
+        if claim_token is None:
+            log.info("version %s is not queued; not processing it", version_id)
+            return ModelVersion.objects.get(pk=version_id)
+    token = uuid.UUID(str(claim_token))
     version = ModelVersion.objects.select_related("model", "file").get(pk=version_id)
     t0 = time.perf_counter()
     try:
         result = extract(absolute_path(version.file))
     except ExtractionError as e:
-        return fail(version, e.stage, e.code, e.message)
+        return fail(version, token, e.stage, e.code, e.message)
     except FileNotFoundError:
-        return fail(version, "open", "file_missing", "The stored file is missing from storage.")
+        return fail(version, token, "open", "file_missing", "The stored file is missing from storage.")
     result.stats["timing"] = {"extract_seconds": round(time.perf_counter() - t0, 2)}
     try:
         with transaction.atomic():
-            store(version, result, started=t0)
+            store(version, result, token, started=t0)
+    except StaleAttempt:
+        log.warning("version %s: this attempt no longer owns the job; its results were discarded", version_id)
     except Exception:
         log.exception("storing extraction results failed for version %s", version_id)
-        return fail(version, "store", "store_failed", "The extracted data could not be saved.")
+        return fail(version, token, "store", "store_failed", "The extracted data could not be saved.")
     version.refresh_from_db()
     return version
 
 
-def fail(version: ModelVersion, stage: str, code: str, message: str) -> ModelVersion:
-    ModelVersion.objects.filter(pk=version.pk).update(
+def fail(version: ModelVersion, token, stage: str, code: str, message: str) -> ModelVersion:
+    """Record a failure, but only while this attempt still owns the version."""
+    n = ModelVersion.objects.filter(pk=version.pk, status=ModelVersion.Status.PROCESSING, claim_token=token).update(
         status=ModelVersion.Status.FAILED,
         error={"stage": stage, "code": code, "message": message},
+        claim_token=None,
         finished_at=timezone.now(),
     )
+    if not n:
+        log.warning("version %s: stale attempt failed (%s); status left unchanged", version.pk, code)
     version.refresh_from_db()
     return version
 
 
-def store(version: ModelVersion, result: ExtractResult, started: float | None = None) -> None:
-    """Write one version's extraction result. Must run inside a transaction."""
+def store(version: ModelVersion, result: ExtractResult, token, started: float | None = None) -> None:
+    """Write one version's extraction result. Must run inside a transaction.
+
+    Locks the version row first and checks ownership: until this transaction commits, a requeue (or any other
+    attempt) waits on that lock and then no longer finds the version in `processing` with this token.
+    """
+    locked = ModelVersion.objects.select_for_update().filter(pk=version.pk).values("status", "claim_token").first()
+    if locked is None or locked["status"] != ModelVersion.Status.PROCESSING or locked["claim_token"] != token:
+        raise StaleAttempt
     model = IfcModel.objects.select_for_update(of=("self",)).select_related("current_version").get(pk=version.model_id)
     current = model.current_version
     becomes_current = current is None or version.number > current.number
@@ -149,8 +191,9 @@ def store(version: ModelVersion, result: ExtractResult, started: float | None = 
         stats.setdefault("timing", {})["total_seconds"] = round(time.perf_counter() - started, 2)
     # Peak memory of this process. The worker runs each job in its own child process, so this is per file.
     stats["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
-    ModelVersion.objects.filter(pk=version.pk).update(
+    ModelVersion.objects.filter(pk=version.pk, claim_token=token).update(
         status=ModelVersion.Status.READY_WITH_WARNINGS if warnings else ModelVersion.Status.READY,
+        claim_token=None,
         ifc_schema=result.schema_identifier,
         length_unit_scale=result.length_unit_scale,
         warnings=warnings,
