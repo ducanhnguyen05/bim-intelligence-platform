@@ -10,7 +10,7 @@ management. It is built in milestones.
 | | Status |
 |---|---|
 | **IFC viewer** (v0.1.0) | **Implemented, tested and released.** |
-| **Projects and IFC ingestion backend** (v0.2.0) | **Implemented and tested.** Accounts, projects, stored IFC versions, IfcOpenShell extraction into PostgreSQL, stable element references, element data API, saved models in the viewer. |
+| **Projects and IFC ingestion backend** (v0.2.0, reliability fixes in v0.2.1) | **Implemented and tested.** Accounts, projects, stored IFC versions, IfcOpenShell extraction into PostgreSQL, stable element references, element data API, saved models in the viewer. Changes per version: [CHANGELOG.md](CHANGELOG.md). |
 | Construction management (tasks per building element, worker views) | Planned, not implemented |
 | AI features (questions over the model data) | Planned for a later milestone, not implemented |
 
@@ -50,8 +50,9 @@ explicitly saves a file to a project.
   property sets and quantities (JSONB). Progress, warnings and readable errors appear on the project page; failed
   versions can be retried.
 - **Stable references.** Each element gets a reference that stays the same across versions of a model, keyed by
-  its GlobalId. Elements that disappear are marked *removed*, never deleted. This is what future tasks will point
-  to ([ADR-002](docs/adr/002-data-model-and-identity.md)).
+  its GlobalId. Elements that disappear are marked *removed*, never deleted. A reference whose GlobalId was
+  duplicated or whose IFC class changed is flagged *needs review* instead of being silently reused. This is what
+  future tasks will point to ([ADR-002](docs/adr/002-data-model-and-identity.md)).
 - **Reopen saved models.** A saved version opens in the same viewer. Selecting an element adds a
   **Stored in project** section with its reference and version history, and checks the stored values against what
   the viewer reads from the file.
@@ -59,6 +60,7 @@ explicitly saves a file to a project.
   ([backend/README.md](backend/README.md)).
 
 The guest viewer is unchanged: without signing in, nothing is uploaded, and an end-to-end test proves it.
+Signing out closes whatever model is open.
 
 | Project page with an ingested version | Saved model: stored data next to the file's data |
 |---|---|
@@ -182,39 +184,43 @@ Results with That Open in headless Chromium using software WebGL (median of 3 ru
 
 IFC files are not committed. [`corpus/manifest.json`](corpus/manifest.json) lists each file's source and sha256.
 
-### Backend ingestion (v0.2.0)
+### Backend ingestion (v0.2.1)
 
-Each corpus file was uploaded, processed by the worker (IfcOpenShell 0.8.3, one child process per file) and stored
-in PostgreSQL 14. The stored rows were compared field by field with the IfcOpenShell reference extractor on 50
+Each corpus file was uploaded, processed by the worker (IfcOpenShell 0.8.3, one child process per file, default
+memory and concurrency limits) and stored in PostgreSQL 14. The stored rows were compared field by field with the IfcOpenShell reference extractor on 50
 sampled elements per file: **100 % agreement on every field of every readable file**, and every element of the
 reference is stored. Times include the database transaction. Development VM, one worker.
 
 | Model | Size | Elements stored¹ | Ingest time | Peak memory |
 |---|---:|---:|---:|---:|
-| web-ifc `example` | 0.4 MB | 115 | 0.1 s | 182 MB |
-| xBIM sample house | 2.3 MB | 60 | 0.2 s | 189 MB |
-| Duplex | 2.4 MB | 218 | 0.3 s | 189 MB |
-| AC20-FZK-Haus | 2.6 MB | 85 | 0.2 s | 192 MB |
-| Private project A (anonymised) | 4.9 MB | 646 | 0.6 s | 213 MB |
-| Digital Hub | 14.3 MB | 720 | 1.8 s | 307 MB |
-| Viadotto Acerno (bridge) | 33.0 MB | 6,891 | 3.6 s | 319 MB |
-| Schependomlaan | 49.3 MB | 3,635 | 6.9 s | 587 MB |
-| ISSUE_098 (large model) | 72.9 MB | 11,298 | 12.6 s | 801 MB |
+| web-ifc `example` | 0.4 MB | 115 | 0.1 s | 188 MB |
+| xBIM sample house | 2.3 MB | 60 | 0.2 s | 192 MB |
+| Duplex | 2.4 MB | 218 | 0.3 s | 192 MB |
+| AC20-FZK-Haus | 2.6 MB | 85 | 0.2 s | 190 MB |
+| Private project A (anonymised) | 4.9 MB | 646 | 0.6 s | 214 MB |
+| Digital Hub | 14.3 MB | 720 | 1.8 s | 308 MB |
+| Viadotto Acerno (bridge) | 33.0 MB | 6,891 | 3.6 s | 320 MB |
+| Schependomlaan | 49.3 MB | 3,635 | 6.7 s | 597 MB |
+| ISSUE_098 (large model) | 72.9 MB | 11,298 | 12.1 s | 807 MB |
 | KIT simple road (IFC4X3_RC2) | 0.4 MB | — | rejected at upload² | — |
 
 ¹ Elements plus spatial elements (site, building, storeys, spaces), so the counts are higher than the 3D element
 counts above. ² IfcOpenShell cannot read the pre-release RC2 schema; the upload gets a readable "schema not
-supported" message. Raw results: [`bench/results/ingest-v0.2.0.json`](bench/results/ingest-v0.2.0.json).
+supported" message. Raw results: [`bench/results/ingest-v0.2.1.json`](bench/results/ingest-v0.2.1.json).
+Extracted counts and field agreement are identical to v0.2.0
+([`ingest-v0.2.0.json`](bench/results/ingest-v0.2.0.json)); times are within ±5 % and peak memory within +10 MB.
+Peak memory is about 11 × the file size + 150 MB; see [backend/README.md](backend/README.md#sizing) for the
+limits this sets.
 
 ## Tests
 
 | Suite | What | Command |
 |---|---|---|
-| Backend (pytest, real PostgreSQL), 155 tests | extraction golden test against the demo model's expected values, upload validation and storage, ingestion transactions, re-upload and revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, **permission matrix over every API route**, API responses | `pytest` (in `backend/`) |
+| Backend (pytest, real PostgreSQL), 231 tests | extraction golden test against the demo model's expected values, upload validation and storage, ingestion transactions, re-upload and revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, **permission matrix over every API route**, CSRF refusal on every state-changing route, API responses; **v0.2.1 regression tests** for every review finding (stale worker attempts, upload vs. garbage collection with real concurrent sessions, identity flags, database constraints, 0 bytes read for rejected uploads, memory/concurrency/queue limits, proxy-aware throttling, no 500 on malformed or concurrent requests) | `pytest` (in `backend/`) |
 | Backend corpus (local only), 11 tests | ingest every corpus file and compare with the IfcOpenShell reference | `pytest -m corpus` |
-| Unit (Vitest), 29 tests | property normalisation (IFC2X3/IFC4 type links, same-named sets, absent values), spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison | `npm test` |
+| Unit (Vitest), 30 tests | property normalisation (IFC2X3/IFC4 type links, same-named sets, absent values), spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison | `npm test` |
 | Comparator (node:test), 4 tests | the benchmark's scoring logic | `node --test bench/` (repo root) |
-| End-to-end (Playwright), 18 tests | load, click-to-select with pixel-checked highlight, IFC data panel, hide/isolate/show all, storey isolate, error states, demo model, **no-egress proof**, CSP enforcement, detector self-checks, benchmark engine smoke test; **with the backend:** register → project → upload → ingest → reopen, stored data agrees with the viewer for every demo element, other users get 404, a signed-in user's local file is uploaded only after Save to project, a truncated upload fails with a readable message. The no-egress proof runs with the backend up, so it also shows that a guest sends nothing to it | `npm run test:e2e` |
+| End-to-end (Playwright), 22 tests | load, click-to-select with pixel-checked highlight, IFC data panel, hide/isolate/show all, storey isolate, error states, demo model, **no-egress proof**, CSP enforcement, detector self-checks, benchmark engine smoke test; **with the backend:** register → project → upload → ingest → reopen, stored data agrees with the viewer for every demo element, other users get 404, a signed-in user's local file is uploaded only after Save to project, a truncated upload fails with a readable message, signing out closes the open model (also mid-download and when the logout request fails). The no-egress proof runs with the backend up, so it also shows that a guest sends nothing to it | `npm run test:e2e` |
 | Lint and checks | ruff, migrations up to date, Django deployment checks, TypeScript `strict` | see [backend/README.md](backend/README.md), `npm run typecheck` |
 
 The end-to-end tests run against the **production build** and a real backend on a throwaway database, and use the
@@ -273,6 +279,9 @@ The main limitations are listed below. The full list is in [docs/limitations.md]
 - `.ifczip` and ifcXML are not supported.
 - Backend: every project member is an owner (no sharing yet), no password reset, no geometry caching (a saved
   model is converted in the browser on each open), and no packaged deployment yet.
+- Backend extraction memory grows with file size (about 11 × the file); jobs above the configured limit fail
+  rather than run. Rate limits keep counts consistent but are not denial-of-service protection; that belongs to
+  the reverse proxy.
 
 ## Roadmap
 

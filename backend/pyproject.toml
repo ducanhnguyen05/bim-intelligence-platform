@@ -1,6 +1,6 @@
 [project]
 name = "bim-intelligence-platform-backend"
-version = "0.2.0"
+version = "0.2.1"
 description = "BIM Intelligence Platform backend: projects, IFC storage and IfcOpenShell ingestion"
 license = "MIT"
 requires-python = ">=3.12"

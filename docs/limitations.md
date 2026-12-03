@@ -1,13 +1,14 @@
-# Known limitations (v0.2.0)
+# Known limitations (v0.2.1)
 
 Everything here was observed and measured on the test corpus (`corpus/manifest.json`) or the synthetic demo model.
 Viewer numbers are in [viewer-comparison.md](viewer-comparison.md); backend ingestion numbers are in
-`bench/results/ingest-v0.2.0.json`.
+`bench/results/ingest-v0.2.1.json` (v0.2.0: `ingest-v0.2.0.json`). What v0.2.1 fixed, and what it left open, is
+in [review-v0.2.1.md](review-v0.2.1.md).
 
 ## Scope (deliberately not in this version)
 
-- No tasks, logistics, service manuals or AI features. v0.2.0 adds accounts, projects, stored IFC files and
-  extracted element data; nothing else.
+- No tasks, logistics, service manuals or AI features. v0.2.0 added accounts, projects, stored IFC files and
+  extracted element data; v0.2.1 fixes reliability issues in them and adds nothing else.
 - One model at a time in the viewer; opening a new file or saved version replaces the current one.
 - Input is IFC STEP (`.ifc`) only. `.ifczip` is detected and rejected with an "unzip it first" message;
   ifcXML and IFC5 (IFCX) are not supported.
@@ -63,7 +64,7 @@ affected.
   - Element data is fetched level by level (nested relation fetches return thousands of objects).
 - Re-run the benchmark after every That Open or web-ifc upgrade.
 
-## Backend: projects, storage and ingestion (v0.2.0)
+## Backend: projects, storage and ingestion
 
 - **Roles.** Every project member is an owner. The `viewer` role exists in the schema but is not used yet; there is
   no way to invite another user to a project. Projects are private to their creator.
@@ -77,18 +78,31 @@ affected.
   in-app comparison checks the container only where the viewer reports one.
 - **Units are stored as in the file**, like the viewer shows them. The model's length unit scale is recorded per
   version (`length_unit_scale`), but values are not converted.
-- **Uploads go to one server process.** Files are streamed to disk and hashed while uploading; the limit is
-  `MAX_UPLOAD_MB` (500 MB by default). `.ifczip` and ifcXML are rejected. A truncated file (no
-  `END-ISO-10303-21;`) fails in the worker with a readable message.
+- **Uploads** are sent as the raw request body and streamed to disk once, hashed while uploading. The limit is
+  `MAX_UPLOAD_MB` (250 MB by default), and each user may have `MAX_PENDING_UPLOADS_PER_USER` (10) versions
+  waiting or processing. Rejected uploads are refused before Django reads any of the body. A reverse proxy in
+  front still receives the bytes; bounding them there is the deployment's job ([backend/README.md](../backend/README.md#reverse-proxy)).
+  `.ifczip` and ifcXML are rejected. A truncated file (no `END-ISO-10303-21;`) fails in the worker with a
+  readable message.
+- **Rate limits are not denial-of-service protection.** Login, registration and upload limits are counted in
+  PostgreSQL in production, so they hold across server processes, but throttled requests still reach Django and
+  the database.
+- **Ambiguous element identities are flagged, not resolved.** An element whose GlobalId was duplicated in a file
+  or whose IFC class changed carries `needs_review` until a person reviews it; there is no review screen yet.
 - **No geometry is cached.** Reopening a saved model downloads the original IFC and converts it in the browser
   again (about 9 s for the 73 MB file); Fragments caching is planned.
-- **Extraction is single-threaded per file.** Measured: 12.6 s and 0.8 GB peak memory for the 73 MB file
-  (11,298 elements). Several `ingest_worker` processes can run in parallel.
+- **Extraction memory grows with file size**: about 11 × the file + 150 MB (measured: 12.1 s and 0.8 GB peak for
+  the 73 MB file, 11,298 elements). A job above `INGEST_MEMORY_LIMIT_MB` (3 GB) is stopped and fails with
+  `memory_limit`; it is not retried automatically. Rows are built in memory before the transaction; streaming
+  inserts are future work.
+- **One job at a time by default** (`INGEST_MAX_CONCURRENT=1`, across all workers). There is no fairness between
+  users: one user's large files can keep the slot busy while others wait.
 - **Re-extraction.** Changing the extractor does not update stored versions; there is no command to re-extract a
   version yet. Retry applies only to failed versions; to re-extract a ready one, upload the file to a new model.
 - **Deleting** a project deletes its rows; the stored files stay until `manage.py gc_files` is run.
-- **No packaged deployment.** v0.2.0 documents a venv + PostgreSQL setup ([backend/README.md](../backend/README.md)).
-  Docker Compose and a production reverse-proxy recipe are planned for v0.3.0.
+- **No packaged deployment.** The backend README documents a venv + PostgreSQL setup with example nginx and
+  systemd settings ([backend/README.md](../backend/README.md#production-notes)); those examples are not tested
+  configuration. Docker Compose is planned.
 - **Development database on the build VM** lives on the container's local disk and is lost if the container is
   reset; uploaded files are on persistent storage. Use `pg_dump` for anything worth keeping.
 
