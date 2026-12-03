@@ -1,0 +1,291 @@
+"""Regression tests for the findings of the independent v0.2.0 review (fixed in v0.2.1).
+
+Each test reproduces one confirmed bug. They were committed first as strict xfail against v0.2.0, so the
+history shows each one failing before its fix; the fix commit removes the marker.
+"""
+
+import io
+from datetime import timedelta
+
+import ifcopenshell
+import ifcopenshell.guid
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import IntegrityError, connection, transaction
+from django.test import Client
+from django.test.client import BOUNDARY, MULTIPART_CONTENT, ClientHandler, encode_multipart
+from django.utils import timezone
+
+from bim import worker
+from bim.ingest import ingest
+from bim.models import BimObject, ElementSnapshot
+from projects import storage
+from projects.models import IfcModel, ModelVersion
+from projects.services import add_version
+from projects.storage import absolute_path
+
+from .conftest import DEMO_IFC, PASSWORD
+from .ifc_edits import WALL_SOUTH, demo_bytes, revised_demo
+
+XFAIL = {"strict": True}
+
+
+@pytest.fixture(autouse=True)
+def storage_root(tmp_path, settings):
+    settings.STORAGE_ROOT = tmp_path / "storage"
+
+
+def upload(model, user, data: bytes, name="model.ifc"):
+    version, _ = add_version(model, user, [data], name)
+    return version
+
+
+# --- A1: a stale worker attempt must not commit over (or fail) a newer attempt ------------------------------
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.xfail(reason="v0.2.0: writes are not tied to the attempt that claimed the job", **XFAIL)
+def test_a1_a_stale_attempt_cannot_overwrite_the_attempt_that_owns_the_job(ifc_model, alice):
+    version = upload(ifc_model, alice, demo_bytes())
+    first = worker.claim()  # attempt 1, then its worker stops heart-beating (paused or killed parent)
+    ModelVersion.objects.filter(pk=version.pk).update(heartbeat_at=timezone.now() - timedelta(minutes=10))
+    assert worker.requeue_stale() == 1
+    second = worker.claim()  # attempt 2 owns the job now
+    assert second.attempts == 2
+
+    ingest(first.pk)  # the orphaned first attempt finishes anyway
+    ingest(second.pk)  # the real owner finishes
+
+    version.refresh_from_db()
+    ifc_model.refresh_from_db()
+    assert version.status == "ready", version.error
+    assert ifc_model.current_version_id == version.pk
+    assert ElementSnapshot.objects.filter(version=version).count() == 11
+
+
+# --- A2: garbage collection must not delete a file that an upload is about to reference -------------------
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.xfail(reason="v0.2.0: the file row is committed before the version that references it", **XFAIL)
+def test_a2_gc_between_blob_check_and_version_creation_keeps_the_file(ifc_model, alice, make_project, monkeypatch):
+    other = IfcModel.objects.create(project=make_project(alice, "Old"), name="Old", created_by=alice)
+    upload(other, alice, demo_bytes())
+    other.project.delete()  # the stored file is now unreferenced: a candidate for gc_files
+
+    original = storage._stored_file_row
+
+    def gc_runs_here(sha, size):  # the worst moment: the uploader saw the blob and discarded its own copy
+        call_command("gc_files")
+        return original(sha, size)
+
+    monkeypatch.setattr(storage, "_stored_file_row", gc_runs_here)
+    version = upload(ifc_model, alice, demo_bytes())
+    assert absolute_path(version.file).exists(), "accepted version without its IFC bytes"
+
+
+# --- A3: first_version must be the earliest version an element appears in -------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: first_version is set only when the anchor is created", **XFAIL)
+def test_a3_first_version_is_the_earliest_even_when_versions_finish_out_of_order(ifc_model, alice, tmp_path):
+    v1 = upload(ifc_model, alice, demo_bytes())
+    v2 = upload(ifc_model, alice, revised_demo(tmp_path))
+    ingest(v2.pk)  # v2 finishes first
+    ingest(v1.pk)
+    obj = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
+    assert ElementSnapshot.objects.filter(bim_object=obj).count() == 2
+    assert (obj.first_version_id, obj.last_seen_version_id) == (v1.pk, v2.pk)
+
+
+# --- A4: an anchor whose GlobalId becomes ambiguous must be flagged, not silently reused ----------------------
+
+
+def reassigned_wall_south(tmp_path) -> bytes:
+    """Demo model where Wall South got a new GlobalId and two OTHER elements (not walls) carry its old one:
+    a different physical element now wins the duplicate and would silently inherit Wall South's anchor."""
+    f = ifcopenshell.open(str(DEMO_IFC))
+    f.by_guid(WALL_SOUTH).GlobalId = ifcopenshell.guid.new()
+    others = sorted((e for e in f.by_type("IfcElement") if not e.is_a("IfcWall")), key=lambda e: e.id())[:2]
+    for e in others:
+        e.GlobalId = WALL_SOUTH
+    out = tmp_path / "reassigned.ifc"
+    f.write(str(out))
+    return out.read_bytes()
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: duplicate/reassigned GlobalIds silently reuse the anchor", **XFAIL)
+def test_a4_a_reassigned_global_id_flags_the_anchor_for_review(ifc_model, alice, tmp_path):
+    ingest(upload(ifc_model, alice, demo_bytes()).pk)
+    before = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
+    ingest(upload(ifc_model, alice, reassigned_wall_south(tmp_path)).pk)
+    after = BimObject.objects.get(model=ifc_model, global_id=WALL_SOUTH)
+    assert after.pk == before.pk  # references are preserved for human review ...
+    assert after.needs_review  # ... but the anchor is marked ambiguous
+    assert {r["code"] for r in after.review_reasons} == {"duplicate_global_id", "class_changed"}
+
+
+# --- A5: PostgreSQL must reject references across models --------------------------------------------------------
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.xfail(reason="v0.2.0: plain foreign keys allow another model's version", **XFAIL)
+def test_a5_current_version_from_another_model_is_rejected_by_the_database(ifc_model, alice, project):
+    other = IfcModel.objects.create(project=project, name="Structure", created_by=alice)
+    foreign = upload(other, alice, demo_bytes())
+    with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as c:
+        c.execute("UPDATE ifc_model SET current_version_id = %s WHERE id = %s", [foreign.pk, ifc_model.pk])
+
+
+# --- B1: rejected upload requests must not be read (or spooled to disk) by Django ------------------------------
+
+
+class CountingInput(io.BytesIO):
+    def __init__(self, data: bytes):
+        super().__init__(data)
+        self.consumed = 0
+
+    def read(self, *args):
+        chunk = super().read(*args)
+        self.consumed += len(chunk)
+        return chunk
+
+    def readline(self, *args):
+        line = super().readline(*args)
+        self.consumed += len(line)
+        return line
+
+
+def raw_request(path, body: bytes, content_type: str, cookies: dict, headers: dict | None = None):
+    """Send a request through Django's full handler stack, CSRF enforced, counting the body bytes read."""
+    stream = CountingInput(body)
+    environ = {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": path,
+        "SCRIPT_NAME": "",
+        "QUERY_STRING": "",
+        "SERVER_NAME": "testserver",
+        "SERVER_PORT": "80",
+        "SERVER_PROTOCOL": "HTTP/1.1",
+        "REMOTE_ADDR": "127.0.0.1",
+        "wsgi.version": (1, 0),
+        "wsgi.url_scheme": "http",
+        "wsgi.input": stream,
+        "wsgi.errors": io.StringIO(),
+        "wsgi.multithread": False,
+        "wsgi.multiprocess": False,
+        "wsgi.run_once": False,
+        "CONTENT_TYPE": content_type,
+        "CONTENT_LENGTH": str(len(body)),
+        "HTTP_COOKIE": "; ".join(f"{k}={v}" for k, v in cookies.items()),
+    }
+    for name, value in (headers or {}).items():
+        environ["HTTP_" + name.upper().replace("-", "_")] = value
+    response = ClientHandler(enforce_csrf_checks=True)(environ)
+    return response, stream.consumed
+
+
+def session_for(user):
+    c = Client()
+    c.force_login(user)
+    c.get("/api/auth/csrf")
+    return {"sessionid": c.cookies["sessionid"].value, "csrftoken": c.cookies["csrftoken"].value}
+
+
+def multipart_body(size=200_000) -> bytes:
+    data = demo_bytes()
+    return encode_multipart(BOUNDARY, {"file": SimpleUploadedFile("big.ifc", data + b" " * (size - len(data)))})
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: the CSRF check parses the multipart body before the view's checks", **XFAIL)
+def test_b1_a_stranger_upload_is_rejected_without_reading_the_body(ifc_model, bob):
+    cookies = session_for(bob)
+    body = multipart_body()
+    response, consumed = raw_request(
+        f"/api/models/{ifc_model.pk}/versions/", body, MULTIPART_CONTENT, cookies, {"X-CSRFToken": cookies["csrftoken"]}
+    )
+    assert response.status_code in (404, 415)
+    assert consumed == 0, f"{consumed} of {len(body)} bytes read for a request that was rejected"
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: csrf_protect on login parses multipart bodies of anonymous requests", **XFAIL)
+def test_b1_an_anonymous_multipart_post_to_login_is_not_read(db):
+    c = Client()
+    c.get("/api/auth/csrf")
+    cookies = {"csrftoken": c.cookies["csrftoken"].value}
+    body = multipart_body()
+    response, consumed = raw_request(
+        "/api/auth/login", body, MULTIPART_CONTENT, cookies, {"X-CSRFToken": cookies["csrftoken"]}
+    )
+    assert consumed == 0, f"{consumed} of {len(body)} bytes read for an anonymous request"
+    assert response.status_code == 415
+
+
+# --- B2: resource limits ------------------------------------------------------------------------------------------
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.xfail(reason="v0.2.0: no memory limit on extraction", **XFAIL)
+def test_b2_a_job_over_the_memory_limit_fails_without_retry(ifc_model, alice, settings):
+    settings.INGEST_MEMORY_LIMIT_MB = 300
+    upload(ifc_model, alice, demo_bytes())
+    v = worker.claim()
+    worker.run_job(v, timeout=30, target="tests.worker_targets.allocate")  # v0.2.0 would wait for the timeout
+    v.refresh_from_db()
+    assert (v.status, (v.error or {}).get("code"), v.attempts) == ("failed", "memory_limit", 1)
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: no global cap on concurrent jobs", **XFAIL)
+def test_b2_claim_respects_the_global_concurrency_cap(ifc_model, alice, settings, tmp_path):
+    settings.INGEST_MAX_CONCURRENT = 1
+    upload(ifc_model, alice, demo_bytes())
+    upload(ifc_model, alice, revised_demo(tmp_path))
+    assert worker.claim() is not None
+    assert worker.claim() is None
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: no cap on pending uploads per user", **XFAIL)
+def test_b2_pending_uploads_per_user_are_capped(ifc_model, alice, settings):
+    settings.MAX_PENDING_UPLOADS_PER_USER = 1
+    upload(ifc_model, alice, demo_bytes())
+    c = Client()
+    c.force_login(alice)
+    body = demo_bytes() + b"\n"
+    r = c.post(
+        f"/api/models/{ifc_model.pk}/versions/",
+        {"file": SimpleUploadedFile("second.ifc", body)},
+    )
+    assert r.status_code == 429
+
+
+# --- B3: shared rate-limit counters and proxy-aware client identity in production ------------------------------
+
+
+@pytest.mark.xfail(reason="v0.2.0: throttles use the per-process memory cache in production", **XFAIL)
+def test_b3_production_throttles_use_a_shared_cache():
+    from .test_env import settings_in_subprocess
+
+    s = settings_in_subprocess(
+        {"BIM_ENV": "prod", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_CSRF_TRUSTED_ORIGINS": "https://bim.example"},
+        "vars().get('CACHES', {'default': {'BACKEND': 'Django default: per-process LocMemCache'}})"
+        "['default']['BACKEND']",
+    )
+    assert s == "django.core.cache.backends.db.DatabaseCache"
+
+
+# --- C2: malformed requests are 4xx, never 500 -------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.xfail(reason="v0.2.0: views assume a JSON object", **XFAIL)
+def test_c2_a_json_array_sent_to_login_is_a_400():
+    c = Client(raise_request_exception=False)
+    r = c.post("/api/auth/login", ["alice", PASSWORD], content_type="application/json")
+    assert r.status_code == 400

@@ -1,6 +1,26 @@
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from config.env import env_bool, env_list, env_str, load_dotenv
+
+BACKEND = Path(__file__).resolve().parents[1]
+
+
+def settings_in_subprocess(env: dict, expr: str):
+    """Evaluate `expr` against config.settings imported in a fresh interpreter with extra environment variables.
+
+    Raises subprocess.CalledProcessError (with stderr) when the settings refuse to load.
+    """
+    code = f"import json; import config.settings as s; print(json.dumps(eval({expr!r}, vars(s))))"
+    out = subprocess.run(  # noqa: S603 - fixed interpreter and code, test-only
+        [sys.executable, "-c", code], cwd=BACKEND, env=os.environ | env, capture_output=True, text=True, check=True
+    )
+    return json.loads(out.stdout)
 
 
 def test_dotenv_does_not_override_real_environment(tmp_path, monkeypatch):
