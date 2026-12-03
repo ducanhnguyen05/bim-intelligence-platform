@@ -11,6 +11,8 @@ dist/
 *.ifczip
 # ...except the synthetic test model we generate ourselves (tools/fixtures/make_demo_house.py, MIT)
 !apps/viewer/tests/fixtures/demo-house.ifc
+# ...and the synthetic demo building for the optional demonstration data (tools/fixtures/make_demo_building.py, MIT)
+!backend/demo/demo-building.ifc
 corpus/files/
 # generated reference data (re-creatable) and raw bench output
 tools/reference/out/
@@ -32,3 +34,8 @@ backend/staticfiles/
 .ruff_cache/
 # local working notes (machine paths, backup locations) — not for the public repo
 docs/STATUS.md
+# Compose deployment: generated secrets, certificates, backups and local settings
+deploy/secrets/
+deploy/certs/
+deploy/backups/
+deploy/.env
