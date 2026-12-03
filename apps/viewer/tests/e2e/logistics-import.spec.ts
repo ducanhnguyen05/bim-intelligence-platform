@@ -77,6 +77,29 @@ test("Logistics imports a catalog, opening stock and a delivery from Excel: prev
   await l.goto(`/#/projects/${projectId}/logistics/deliveries`);
   await expect(l.getByTestId("delivery-table")).toContainText(`E2E-${codes[0][0]}`);
 
+  // A delivery entered in the app: new supplier, one line; a partial receipt, then the rest closed.
+  await l.getByTestId("new-delivery").locator("summary").click();
+  const nd = l.getByTestId("new-delivery");
+  await nd.getByLabel("New supplier").fill("E2E Hardware");
+  await nd.getByLabel("Delivery reference").fill(`PO-${tag}`);
+  await nd.getByLabel("Product code").fill(codes[0][0]);
+  await nd.getByLabel("Ordered quantity").fill("5");
+  await nd.getByLabel("Expected date").fill(new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10));
+  await nd.getByRole("button", { name: "Create delivery" }).click();
+  const dl = l.getByTestId("delivery-lines").locator(`[data-code="${codes[0][0]}"]`);
+  await expect(dl.locator(".line-status")).toHaveText("Expected");
+  await dl.locator('[data-action="receive"]').click();
+  await dl.getByLabel("Quantity").fill("3");
+  await dl.getByRole("button", { name: "Record receipt" }).click();
+  await expect(l.getByTestId("delivery-lines").locator(`[data-code="${codes[0][0]}"] .line-status`)).toHaveText("Partly received");
+  await expect(l.getByTestId("delivery-lines").getByTestId("line-figures")).toContainText("received 3 pcs · remaining 2 pcs");
+  await l.getByTestId("delivery-lines").getByRole("button", { name: "Close remainder…" }).click();
+  await l.getByTestId("delivery-lines").getByLabel("Reason").fill("Supplier cancelled the rest");
+  await l.getByTestId("delivery-lines").getByRole("button", { name: "Close line" }).click();
+  await expect(l.getByTestId("delivery-lines").locator(".line-status")).toHaveText("Closed");
+  const boltNow = await call<{ results: { on_hand: string; incoming: string }[] }>(l, "GET", `/api/projects/${projectId}/materials/?q=${codes[0][0]}`);
+  expect(boltNow.results[0]).toMatchObject({ on_hand: "15", incoming: "0" }); // 12 opening + 3 received; nothing incoming
+
   // The same file again is refused; the history lists the applied import.
   await l.goto(`/#/projects/${projectId}/logistics/import`);
   await l.getByTestId("import-file").setInputFiles(good);

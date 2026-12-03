@@ -776,12 +776,15 @@ function newDeliveryForm(ctx: Ctx): HTMLElement {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     void busy(ok, err, async () => {
-      const body = [...lines.querySelectorAll<HTMLElement>(".line")].map((r) => {
+      const body = [];
+      for (const r of lines.querySelectorAll<HTMLElement>(".line")) {
         const [code, q, date, price] = [...r.querySelectorAll("input")].map((i) => i.value.trim());
-        const m = materials.find((x) => x.code === code.toUpperCase());
+        // The list offers the first page of the catalog; any code is looked up on the server.
+        const wanted = code.toUpperCase();
+        const m = materials.find((x) => x.code === wanted) ?? (await logistics.materials(ctx.project.id, { q: wanted })).results.find((x) => x.code === wanted);
         if (!m) throw new Error(`${code}: not in the catalog. Create the material first.`);
-        return { material_id: m.id, ordered_quantity: q, expected_date: date, unit_price: price || null };
-      });
+        body.push({ material_id: m.id, ordered_quantity: q, expected_date: date, unit_price: price || null });
+      }
       if (!body.length) throw new Error("Add at least one line.");
       let supplierId = supplier.value;
       if (!supplierId) {
