@@ -200,7 +200,7 @@ async function renderManagement(
       actions.append(focusButton(ctx, t));
       statusCell.className = "nowrap";
       actions.className = "nowrap";
-      tr.append(titleCell, elementCell, el("td", t.element.storey ?? "—"), el("td", t.assignee?.username ?? "Unassigned"), statusCell, el("td", PRIORITY_LABEL[t.priority], "nowrap"), deadline, actions);
+      tr.append(titleCell, elementCell, el("td", t.element.storey ?? "—"), el("td", t.assignee?.username ?? "Unassigned", "nowrap"), statusCell, el("td", PRIORITY_LABEL[t.priority], "nowrap"), deadline, actions);
       tbody.append(tr);
     }
     table.replaceChildren(thead, tbody);

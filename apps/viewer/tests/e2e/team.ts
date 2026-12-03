@@ -30,7 +30,8 @@ export async function person(browser: Browser, prefix: string): Promise<Person> 
 export async function call<T = unknown>(page: Page, method: string, path: string, body?: unknown, raw?: { data: Buffer; name: string }): Promise<T> {
   if (!(await page.context().cookies()).some((c) => c.name === "csrftoken")) await page.request.get("/api/auth/csrf");
   const token = (await page.context().cookies()).find((c) => c.name === "csrftoken")?.value ?? "";
-  const headers: Record<string, string> = { "X-CSRFToken": token };
+  // Browsers send Origin with every POST; over HTTPS, Django's CSRF check requires it (or a Referer).
+  const headers: Record<string, string> = { "X-CSRFToken": token, Origin: new URL(page.url()).origin };
   const r = await page.request.fetch(path, {
     method,
     headers: raw ? { ...headers, "Content-Type": "application/octet-stream", "X-File-Name": raw.name } : headers,
@@ -80,4 +81,16 @@ export const taskColors = (page: Page) => page.evaluate(() => window.__bim1.task
 export async function viewCentre(page: Page) {
   const box = (await page.locator("#viewport").boundingBox())!;
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+
+/** An existing account signed in, in its own browser context. */
+export async function signIn(browser: Browser, username: string, password: string): Promise<Person> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await openApp(page);
+  const me = await call<{ id: number }>(page, "POST", "/api/auth/login", { username, password });
+  await page.reload();
+  await page.waitForFunction(() => window.__bim1?.ready);
+  await expect(page.locator("#btn-account")).toHaveText("Projects");
+  return { context, page, username, id: me.id };
 }

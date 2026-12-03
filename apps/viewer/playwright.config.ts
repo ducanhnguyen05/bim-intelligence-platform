@@ -2,6 +2,9 @@ import { defineConfig } from "@playwright/test";
 
 // End-to-end tests run against the production build (vite preview), like a user would get it.
 const PORT = 4173;
+// E2E_BASE_URL: test a running deployment instead (the Compose stack in CI: https://localhost:8443, with its
+// self-signed certificate). Nothing is started then, and the backend must allow sign-up.
+const external = process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -12,12 +15,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: external ?? `http://127.0.0.1:${PORT}`,
+    ignoreHTTPSErrors: Boolean(external),
     viewport: { width: 1280, height: 800 },
     launchOptions: { args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
     trace: "retain-on-failure",
   },
-  webServer: [
+  webServer: external ? [] : [
     {
       command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
       url: `http://127.0.0.1:${PORT}`,

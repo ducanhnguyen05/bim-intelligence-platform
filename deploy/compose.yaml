@@ -1,0 +1,204 @@
+# BIM Intelligence Platform: single-host deployment.
+#
+#   ./init.sh                      # once: random secrets + a self-signed certificate for https://localhost:8443
+#   docker compose up -d --wait    # build if needed, start, wait until every service is healthy
+#   ./demo.sh                      # optional: the above plus synthetic demo data (see README.md)
+#
+# Services: db (PostgreSQL 17) → migrate (one-shot) → api (gunicorn) + worker (IFC ingestion) → web (nginx, HTTPS).
+# Only `web` publishes a port, on 127.0.0.1 by default. Settings: deploy/.env (see .env.example) or the shell.
+
+name: bim-platform
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend-env: &backend-env
+  BIM_ENV: prod
+  DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+  POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: bim_platform
+  POSTGRES_USER: bim_platform
+  DJANGO_ALLOWED_HOSTS: ${SITE_HOSTS:-localhost,127.0.0.1}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${SITE_ORIGIN:-https://localhost:8443}
+  TRUSTED_PROXY_COUNT: "1"
+  # HSTS is off for "localhost" (it would force HTTPS on every localhost port for a year); set it for a domain.
+  SECURE_HSTS_SECONDS: ${HSTS_SECONDS:-0}
+  STORAGE_ROOT: /data/storage
+  STATIC_ROOT: /srv/static
+  MAX_UPLOAD_MB: "250"
+  ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+  THROTTLE_AUTH: ${THROTTLE_AUTH:-20/min}
+  THROTTLE_UPLOAD: ${THROTTLE_UPLOAD:-60/hour}
+
+x-backend: &backend
+  image: bim-platform-backend:${IMAGE_TAG:-0.3.0}
+  build:
+    context: ..
+    dockerfile: deploy/backend.Dockerfile
+  logging: *logging
+  environment: *backend-env
+  secrets: [django_secret_key, postgres_password]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp"]
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: bim_platform
+      POSTGRES_USER: bim_platform
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 256m
+    mem_limit: ${DB_MEM_LIMIT:-1g}
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bim_platform -d bim_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py migrate --noinput
+        && python manage.py createcachetable
+        && python manage.py collectstatic --noinput -v 0
+        && python manage.py check --deploy
+    volumes:
+      - static:/srv/static
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    volumes:
+      - ifc_storage:/data/storage
+    mem_limit: ${API_MEM_LIMIT:-2g}
+    pids_limit: 256
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # Directly to gunicorn, as nginx would ask (HTTPS behind the proxy); 200 only if PostgreSQL answers.
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request as u;
+          u.urlopen(u.Request('http://127.0.0.1:8000/api/health',
+          headers={'Host': 'localhost', 'X-Forwarded-Proto': 'https'}), timeout=5)
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 15s
+
+  worker:
+    <<: *backend
+    restart: unless-stopped
+    command: ["python", "manage.py", "ingest_worker", "--heartbeat-file", "/tmp/worker-heartbeat"]
+    environment:
+      <<: *backend-env
+      INGEST_MEMORY_LIMIT_MB: ${INGEST_MEMORY_LIMIT_MB:-3072}
+      INGEST_MAX_CONCURRENT: "1"
+    volumes:
+      - ifc_storage:/data/storage
+    # One job at a time; the job's own memory limit (INGEST_MEMORY_LIMIT_MB) sits below the container's.
+    mem_limit: ${WORKER_MEM_LIMIT:-4g}
+    memswap_limit: ${WORKER_MEM_LIMIT:-4g}
+    cpus: ${WORKER_CPUS:-2}
+    pids_limit: 256
+    stop_grace_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The heartbeat is touched between jobs; one job may run up to 30 minutes (the worker's timeout).
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-heartbeat') > 1900)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  web:
+    image: bim-platform-web:${IMAGE_TAG:-0.3.0}
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8443}:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - static:/srv/static:ro
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # Through nginx to the API: TLS, proxying and the database in one check.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1/api/health"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 5s
+
+  # Optional demonstration data: `docker compose --profile demo run --rm seed` (or ./demo.sh).
+  # Never started by `docker compose up`; the command refuses to run without ALLOW_DEMO_DATA=true.
+  seed:
+    <<: *backend
+    profiles: [demo]
+    restart: "no"
+    command: ["python", "manage.py", "seed_demo"]
+    environment:
+      <<: *backend-env
+      ALLOW_DEMO_DATA: "true"
+    volumes:
+      - ifc_storage:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+secrets:
+  django_secret_key:
+    file: ./secrets/django_secret_key
+  postgres_password:
+    file: ./secrets/postgres_password
+
+volumes:
+  pgdata:
+  ifc_storage:
+  static:

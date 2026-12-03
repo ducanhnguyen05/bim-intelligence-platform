@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { byName } from "./helpers";
-import { addMember, call, open3D, person, project, taskColors } from "./team";
+import { addMember, call, open3D, person, project, signIn, taskColors } from "./team";
 
 // Documentation screenshots (docs/screenshots). Run on demand: SCREENSHOTS=1 npx playwright test screenshots
 test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to refresh the documentation screenshots");
@@ -65,4 +66,61 @@ test("workspace screenshots", async ({ browser }) => {
   await o.screenshot({ path: `${OUT}owner-members.png` });
 
   for (const p of [owner, maria, wendy, walt]) await p.context.close();
+});
+
+/** Runs `manage.py seed_demo` against the e2e backend's database and returns username → password. */
+function seedDemo(): Record<string, string> {
+  const backend = fileURLToPath(new URL("../../../../backend/", import.meta.url));
+  const env = {
+    ...process.env,
+    BIM_ENV: "test",
+    ALLOW_DEMO_DATA: "true",
+    POSTGRES_DB: process.env.E2E_POSTGRES_DB ?? "bim_platform_e2e",
+    STORAGE_ROOT: process.env.E2E_STORAGE_ROOT ?? `${process.env.TMPDIR ?? "/tmp"}/bim-platform-e2e-storage`,
+  };
+  const python = process.env.PYTHON ?? `${backend}.venv/bin/python`;
+  const run = (...args: string[]) => execFileSync(python, ["manage.py", "seed_demo", ...args], { cwd: backend, env, encoding: "utf8" });
+  let out = run();
+  if (!out.includes("  ROLE")) out = run("--reset-passwords"); // already seeded by an earlier run
+  return Object.fromEntries([...out.matchAll(/^ {2}(?:owner|manager|worker)\s+(\S+)\s+(\S+)/gm)].map((m) => [m[1], m[2]]));
+}
+
+test("demo data screenshots", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const pw = seedDemo();
+  const manager = await signIn(browser, "demo.manager", pw["demo.manager"]);
+  const m = manager.page;
+  await m.setViewportSize({ width: 1440, height: 900 });
+  await m.goto("/#/projects");
+  await m.getByRole("link", { name: "Riverside Clinic (demo)" }).first().click();
+  const projectId = m.url().match(/projects\/([0-9a-f-]+)/)![1];
+  await open3D(m, projectId);
+  await expect.poll(async () => Object.keys(await taskColors(m)).length).toBe(14);
+  // The distribution board has two tasks (one completed, one in progress): the panel lists both.
+  const versionId = (await m.evaluate(() => window.__bim1.source().versionId))!;
+  const elements = await call<{ results: { global_id: string; name: string }[] }>(m, "GET", `/api/versions/${versionId}/elements/?page_size=1000`);
+  const gidOf = (name: string) => elements.results.find((e) => e.name === name)!.global_id;
+  // Roof off, as a manager would look inside: the first floor's installations show their task colours.
+  await m.evaluate((g) => window.__bim1.engine!.hide([g]), gidOf("Roof slab"));
+  await m.evaluate((g) => window.__bim1.selectElement(g), gidOf("Main distribution board"));
+  await expect(m.getByTestId("element-tasks").locator(".task-item")).toHaveCount(2);
+  await m.waitForTimeout(500);
+  await m.screenshot({ path: `${OUT}demo-manager-3d.png` });
+
+  await m.goto(`/#/projects/${projectId}/tasks`);
+  await m.locator("tr[data-task-id]", { hasText: "socket outlet 1-01" }).getByRole("button").first().click();
+  await expect(m.getByTestId("task-history")).toContainText("drywall");
+  await m.screenshot({ path: `${OUT}demo-manager-tasks.png` });
+
+  const worker = await signIn(browser, "demo.electrician", pw["demo.electrician"]);
+  const w = worker.page;
+  await w.setViewportSize({ width: 1440, height: 900 });
+  await open3D(w, projectId);
+  await expect.poll(async () => Object.keys(await taskColors(w)).length).toBeGreaterThan(3);
+  await w.getByRole("button", { name: "Isolate my tasks" }).click();
+  await w.evaluate(() => window.__bim1.engine!.fit(Object.keys(window.__bim1.taskColors())));
+  await w.waitForTimeout(800);
+  await w.screenshot({ path: `${OUT}demo-worker-3d-isolated.png` });
+
+  for (const p of [manager, worker]) await p.context.close();
 });
