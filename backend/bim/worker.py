@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import multiprocessing as mp
 import os
+import signal
 import time
 import uuid
 from datetime import timedelta
@@ -32,13 +33,26 @@ log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 HEARTBEAT_SECONDS = 10
+WATCH_SECONDS = 0.25  # how often the worker checks its job's memory and timeout
+CLAIM_LOCK = (0x1FD, 0)  # pg_advisory_xact_lock key: serializes claims so the concurrency cap holds
 STALE_AFTER = timedelta(seconds=120)
 DEFAULT_TIMEOUT_SECONDS = 1800
 
 
 def claim():
-    """Atomically take the oldest queued version, or return None. Safe with several workers."""
+    """Atomically take the oldest queued version, or return None. Safe with several workers.
+
+    At most INGEST_MAX_CONCURRENT versions are processing at once, across all workers: claims are serialized by
+    an advisory lock, so the count and the claim are consistent even when workers claim at the same moment.
+    """
+    from django.conf import settings
+
     with transaction.atomic():
+        with connection.cursor() as c:
+            c.execute("SELECT pg_advisory_xact_lock(%s, %s)", CLAIM_LOCK)
+        cap = settings.INGEST_MAX_CONCURRENT
+        if cap and ModelVersion.objects.filter(status=ModelVersion.Status.PROCESSING).count() >= cap:
+            return None
         v = (
             ModelVersion.objects.select_for_update(skip_locked=True)
             .filter(status=ModelVersion.Status.QUEUED)
@@ -99,7 +113,12 @@ def run_job(v: ModelVersion, timeout: float = DEFAULT_TIMEOUT_SECONDS, target: s
     """Run one claimed version in a child process, keeping its heartbeat fresh."""
     from django.conf import settings
 
-    overrides = {"db_name": connection.settings_dict["NAME"], "storage_root": str(settings.STORAGE_ROOT)}
+    memory_limit_mb = settings.INGEST_MEMORY_LIMIT_MB
+    overrides = {
+        "db_name": connection.settings_dict["NAME"],
+        "storage_root": str(settings.STORAGE_ROOT),
+        "address_space_limit_mb": settings.INGEST_ADDRESS_SPACE_LIMIT_MB,
+    }
     proc = mp.get_context("spawn").Process(
         target=worker_child.main,
         args=(str(v.pk), str(v.claim_token), overrides, target, os.getpid()),
@@ -107,10 +126,18 @@ def run_job(v: ModelVersion, timeout: float = DEFAULT_TIMEOUT_SECONDS, target: s
     )
     started = last_beat = time.monotonic()
     proc.start()
+    peak_mb = 0
     while True:
-        proc.join(1.0)
+        proc.join(WATCH_SECONDS)
         if not proc.is_alive():
             break
+        rss = resident_mb(proc.pid)
+        peak_mb = max(peak_mb, rss or 0)
+        if memory_limit_mb and rss is not None and rss > memory_limit_mb:
+            proc.kill()
+            proc.join()
+            fail_now(v, "memory_limit", memory_message(memory_limit_mb))
+            return
         now = time.monotonic()
         if now - started > timeout:
             proc.kill()
@@ -122,8 +149,43 @@ def run_job(v: ModelVersion, timeout: float = DEFAULT_TIMEOUT_SECONDS, target: s
             owned(v).update(heartbeat_at=timezone.now())
     # No refresh_from_db() here: `v` must keep this attempt's claim token. give_up() only acts while this
     # attempt still owns the job (a child that recorded its own failure has already left `processing`).
-    if proc.exitcode != 0:
+    if proc.exitcode == worker_child.MEMORY_EXIT_CODE:
+        fail_now(v, "memory_limit", memory_message(memory_limit_mb))
+    elif proc.exitcode == -signal.SIGKILL:  # not killed by us: the kernel or an operator (e.g. out of memory)
+        fail_now(v, "killed", "The processing step was killed by the system (possibly out of memory).")
+    elif proc.exitcode != 0:
         give_up(v, "crashed", f"The processing step crashed (exit code {proc.exitcode}).")
+
+
+def memory_message(limit_mb: int) -> str:
+    return (
+        f"Processing this file needed more than the {limit_mb} MB memory limit for one job. "
+        "An administrator can raise INGEST_MEMORY_LIMIT_MB and retry it."
+    )
+
+
+def fail_now(v: ModelVersion, code: str, message: str) -> None:
+    """Fail without automatic retry: repeating the same file would exhaust the same resources again."""
+    n = owned(v).update(
+        status=ModelVersion.Status.FAILED,
+        error={"stage": "worker", "code": code, "message": message},
+        claim_token=None,
+        finished_at=timezone.now(),
+    )
+    if n:
+        log.error("version %s: %s (attempt %s), not retried automatically", v.pk, code, v.attempts)
+
+
+def resident_mb(pid: int) -> int | None:
+    """Resident (physical) memory of a process in MB, from /proc (Linux); None where unavailable."""
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError):
+        return None
+    return None
 
 
 def work(once: bool = False, poll_seconds: float = 2.0, timeout: float = DEFAULT_TIMEOUT_SECONDS, stop=None) -> int:

@@ -6,6 +6,7 @@ history shows each one failing before its fix; the fix commit removes the marker
 
 import contextlib
 import io
+import json
 from datetime import timedelta
 
 import ifcopenshell
@@ -594,18 +595,44 @@ def test_b1_a_body_longer_than_its_content_length_is_not_read_past_it(people, if
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.xfail(reason="v0.2.0: no memory limit on extraction", **XFAIL)
 def test_b2_a_job_over_the_memory_limit_fails_without_retry(ifc_model, alice, settings):
+    """Resident memory above INGEST_MEMORY_LIMIT_MB: the worker's watchdog stops the job."""
     settings.INGEST_MEMORY_LIMIT_MB = 300
     upload(ifc_model, alice, demo_bytes())
     v = worker.claim()
     worker.run_job(v, timeout=30, target="tests.worker_targets.allocate")  # v0.2.0 would wait for the timeout
     v.refresh_from_db()
     assert (v.status, (v.error or {}).get("code"), v.attempts) == ("failed", "memory_limit", 1)
+    assert "300 MB" in v.error["message"]
+    assert worker.claim() is None  # not requeued
+
+
+@pytest.mark.django_db(transaction=True)
+def test_b2_the_address_space_backstop_turns_runaway_allocation_into_a_memory_failure(ifc_model, alice, settings):
+    """RLIMIT_AS: an allocation too fast for the watchdog raises MemoryError in the child (exit 75)."""
+    settings.INGEST_MEMORY_LIMIT_MB = 0  # watchdog off: only the hard address-space limit applies
+    settings.INGEST_ADDRESS_SPACE_LIMIT_MB = 600
+    upload(ifc_model, alice, demo_bytes())
+    v = worker.claim()
+    worker.run_job(v, timeout=30, target="tests.worker_targets.allocate")
+    v.refresh_from_db()
+    assert (v.status, v.error["code"], v.attempts) == ("failed", "memory_limit", 1)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_b2_a_job_killed_by_the_system_is_not_retried_and_the_worker_goes_on(ifc_model, alice, tmp_path):
+    first = upload(ifc_model, alice, demo_bytes())
+    second = upload(ifc_model, alice, revised_demo(tmp_path))
+    v = worker.claim()
+    worker.run_job(v, target="tests.worker_targets.killed")
+    first.refresh_from_db()
+    assert (first.status, first.error["code"], first.attempts) == ("failed", "killed", 1)
+    assert worker.work(once=True) == 1  # the next job runs normally
+    second.refresh_from_db()
+    assert second.status == "ready"
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: no global cap on concurrent jobs", **XFAIL)
 def test_b2_claim_respects_the_global_concurrency_cap(ifc_model, alice, settings, tmp_path):
     settings.INGEST_MAX_CONCURRENT = 1
     upload(ifc_model, alice, demo_bytes())
@@ -614,19 +641,72 @@ def test_b2_claim_respects_the_global_concurrency_cap(ifc_model, alice, settings
     assert worker.claim() is None
 
 
+@pytest.mark.django_db(transaction=True)
+def test_b2_the_concurrency_cap_holds_when_workers_claim_at_the_same_moment(ifc_model, alice, settings):
+    import threading
+
+    settings.INGEST_MAX_CONCURRENT = 2
+    for i in range(5):
+        upload(ifc_model, alice, demo_bytes() + b"\n" * (i + 1))
+    start = threading.Barrier(8)
+
+    def claim_together():
+        start.wait(10)
+        v = worker.claim()
+        return v and v.pk
+
+    runs = [in_thread(claim_together) for _ in range(8)]
+    for t, _ in runs:
+        t.join(30)
+    claimed = [r.get("value") for _, r in runs if r.get("value")]
+    assert all("error" not in r for _, r in runs), [r.get("error") for _, r in runs]
+    assert len(claimed) == 2 and len(set(claimed)) == 2
+    assert ModelVersion.objects.filter(status="processing").count() == 2
+
+
 @pytest.mark.django_db
-@pytest.mark.xfail(reason="v0.2.0: no cap on pending uploads per user", **XFAIL)
-def test_b2_pending_uploads_per_user_are_capped(ifc_model, alice, settings):
+def test_b2_pending_uploads_per_user_are_capped_before_the_body_is_read(people, ifc_model, settings):
     settings.MAX_PENDING_UPLOADS_PER_USER = 1
-    upload(ifc_model, alice, demo_bytes())
-    c = Client()
-    c.force_login(alice)
-    body = demo_bytes() + b"\n"
-    r = c.post(
-        f"/api/models/{ifc_model.pk}/versions/",
-        {"file": SimpleUploadedFile("second.ifc", body)},
-    )
-    assert r.status_code == 429
+    upload(ifc_model, people["owner"], demo_bytes())  # one queued upload
+    cookies = session_for(people["owner"])
+    body = big_ifc()
+    headers = {"X-CSRFToken": cookies["csrftoken"], "X-File-Name": "second.ifc"}
+    response, consumed = raw_request(UPLOAD.format(m=ifc_model.pk), body, RAW, cookies, headers)
+    assert (response.status_code, consumed) == (429, 0)
+    assert json.loads(response.content)["code"] == "too_many_pending"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_b2_the_pending_cap_holds_for_concurrent_uploads(ifc_model, alice, settings):
+    import threading
+
+    from projects.storage import UploadRejected
+
+    settings.MAX_PENDING_UPLOADS_PER_USER = 2
+    start = threading.Barrier(6)
+
+    def upload_together(i):
+        start.wait(10)
+        try:
+            return add_version(ifc_model, alice, [demo_bytes() + b"\n" * (i + 1)], f"{i}.ifc")[1]
+        except UploadRejected as e:
+            return e.status
+
+    runs = [in_thread(lambda i=i: upload_together(i)) for i in range(6)]
+    for t, _ in runs:
+        t.join(60)
+    outcomes = sorted(str(r.get("value", r.get("error"))) for _, r in runs)
+    assert outcomes == ["429", "429", "429", "429", "True", "True"], outcomes
+    assert ModelVersion.objects.count() == 2 and StoredFile.objects.count() == 2  # rejected files not installed
+    assert list((storage.storage_root() / "tmp").iterdir()) == []
+
+
+@pytest.mark.django_db
+def test_b2_an_identical_re_upload_is_not_counted_against_the_cap(ifc_model, alice, settings):
+    settings.MAX_PENDING_UPLOADS_PER_USER = 1
+    first = upload(ifc_model, alice, demo_bytes())
+    again, created = add_version(ifc_model, alice, [demo_bytes()], "same.ifc")
+    assert (again.pk, created) == (first.pk, False)
 
 
 # --- B3: shared rate-limit counters and proxy-aware client identity in production ------------------------------

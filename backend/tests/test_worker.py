@@ -34,7 +34,8 @@ def test_the_worker_processes_the_queue_in_a_child_process(queued):
     assert ElementSnapshot.objects.filter(version=queued).count() == 11
 
 
-def test_claim_takes_the_oldest_queued_version(queued, ifc_model, alice):
+def test_claim_takes_the_oldest_queued_version(queued, ifc_model, alice, settings):
+    settings.INGEST_MAX_CONCURRENT = 2  # this test holds two claims at once
     newer, _ = add_version(ifc_model, alice, [MINIMAL_IFC4], "later.ifc")
     first = worker.claim()
     assert first.pk == queued.pk

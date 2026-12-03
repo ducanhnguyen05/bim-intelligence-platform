@@ -2,13 +2,31 @@
 
 from __future__ import annotations
 
-from django.db import transaction
+from django.conf import settings
+from django.db import connection, transaction
 from django.db.models import Max
 
 from .models import IfcModel, ModelVersion, Project, ProjectMembership
-from .storage import install, stage_upload
+from .storage import UploadRejected, install, stage_upload
 
 MAX_FILENAME = 255
+USER_UPLOAD_LOCK_NAMESPACE = 0x1FE  # pg_advisory_xact_lock(namespace, user id): serializes the quota check
+PENDING = (ModelVersion.Status.QUEUED, ModelVersion.Status.PROCESSING)
+
+
+def pending_uploads(user) -> int:
+    return ModelVersion.objects.filter(uploaded_by=user, status__in=PENDING).count()
+
+
+def too_many_pending(user) -> UploadRejected | None:
+    cap = settings.MAX_PENDING_UPLOADS_PER_USER
+    if cap and pending_uploads(user) >= cap:
+        return UploadRejected(
+            429,
+            "too_many_pending",
+            f"You already have {cap} uploads waiting to be processed. Try again when some have finished.",
+        )
+    return None
 
 
 @transaction.atomic
@@ -30,10 +48,16 @@ def add_version(model: IfcModel, user, chunks, original_filename: str) -> tuple[
         # version referencing it is committed, so garbage collection cannot delete it in between.
         with transaction.atomic():
             IfcModel.objects.select_for_update().get(pk=model.pk)  # serialize version numbering per model
-            stored = install(staged)
-            existing = ModelVersion.objects.filter(model=model, file=stored).first()
+            existing = ModelVersion.objects.filter(model=model, file_id=staged.sha256).first()
             if existing is not None:
+                install(staged)  # restores the bytes if they were lost; creates nothing new
                 return existing, False
+            # The pending-upload quota, checked under a per-user lock so concurrent uploads cannot overshoot it.
+            with connection.cursor() as c:
+                c.execute("SELECT pg_advisory_xact_lock(%s, %s)", [USER_UPLOAD_LOCK_NAMESPACE, user.pk])
+            if rejected := too_many_pending(user):
+                raise rejected
+            stored = install(staged)
             number = (ModelVersion.objects.filter(model=model).aggregate(n=Max("number"))["n"] or 0) + 1
             version = ModelVersion.objects.create(
                 model=model,

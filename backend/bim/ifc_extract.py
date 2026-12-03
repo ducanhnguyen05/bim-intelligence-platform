@@ -257,6 +257,8 @@ def open_ifc(path: Path):
         )
     try:
         f = ifcopenshell.open(str(path))
+    except MemoryError:  # out of the job's memory budget: let the worker record it
+        raise
     except Exception as exc:  # IfcOpenShell raises several exception types for unreadable input
         raise ExtractionError(
             "open", "unreadable", f"The file could not be read as IFC ({type(exc).__name__})."
@@ -293,6 +295,8 @@ def extract(path: Path) -> ExtractResult:
     f = open_ifc(path)
     try:
         scale = float(U.calculate_unit_scale(f))
+    except MemoryError:  # out of the job's memory budget: let the worker record it
+        raise
     except Exception:  # noqa: BLE001 - a missing unit assignment should not fail the import
         scale = 1.0
     result = ExtractResult(
@@ -314,6 +318,8 @@ def extract(path: Path) -> ExtractResult:
         seen[gid] = el.id()
         try:
             result.records.append(snapshot_record(el))
+        except MemoryError:  # out of the job's memory budget: let the worker record it
+            raise
         except Exception as exc:
             raise ExtractionError(
                 "extract", "element_failed", f"Element #{el.id()} ({el.is_a()}, {gid}) could not be read: {exc}"

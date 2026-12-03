@@ -83,6 +83,8 @@ def ingest(version_id, claim_token=None) -> ModelVersion:
             store(version, result, token, started=t0)
     except StaleAttempt:
         log.warning("version %s: this attempt no longer owns the job; its results were discarded", version_id)
+    except MemoryError:  # out of the job's memory budget: let the worker record it
+        raise
     except Exception:
         log.exception("storing extraction results failed for version %s", version_id)
         return fail(version, token, "store", "store_failed", "The extracted data could not be saved.")

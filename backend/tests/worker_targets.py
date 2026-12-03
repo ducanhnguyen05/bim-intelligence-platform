@@ -31,3 +31,10 @@ def wait_then_ingest(version_id: str, claim_token: str) -> None:
     from bim.ingest import ingest
 
     ingest(version_id, claim_token)
+
+
+def killed(version_id: str, claim_token: str) -> None:
+    """Killed from outside with SIGKILL, as the kernel's out-of-memory killer would."""
+    import signal
+
+    os.kill(os.getpid(), signal.SIGKILL)

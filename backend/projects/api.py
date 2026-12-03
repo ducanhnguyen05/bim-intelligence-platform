@@ -255,6 +255,8 @@ class VersionListView(APIView):
             return Response(
                 {"code": "too_large", "detail": f"The file is larger than the {limit} MB upload limit."}, status=413
             )
+        if rejected := services.too_many_pending(request.user):  # cheap early answer; re-checked under a lock
+            return Response({"code": rejected.code, "detail": rejected.message}, status=rejected.status)
         raw = request._request  # Django's request: read() is bounded by Content-Length
         chunks = iter(lambda: raw.read(UPLOAD_CHUNK), b"")
         try:

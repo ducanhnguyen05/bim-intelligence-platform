@@ -97,7 +97,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # --- Application settings -------------------------------------------------------------------
 # Uploaded IFC files, content-addressed by SHA-256. Never served directly; only via the authorized API.
 STORAGE_ROOT = Path(env_str("STORAGE_ROOT", str(BASE_DIR.parent / ".local-storage")))
-MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_MB", 500) * 1024 * 1024
+# 250 MB keeps accepted files processable within the default INGEST_MEMORY_LIMIT_MB (see backend/README.md).
+MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_MB", 250) * 1024 * 1024
+# Uploads that are queued or processing, per user; more get 429 until some finish.
+MAX_PENDING_UPLOADS_PER_USER = env_int("MAX_PENDING_UPLOADS_PER_USER", 10)
+
+# --- Ingestion resources (reasoning and measurements: backend/README.md, "Sizing") -----------------------
+# Resident (physical) memory one ingestion job may use, in MB; the job is stopped and marked failed
+# (memory_limit, not retried automatically) when it goes above. 0 disables the limit.
+INGEST_MEMORY_LIMIT_MB = env_int("INGEST_MEMORY_LIMIT_MB", 3072)
+# Hard cap on the job's virtual address space (RLIMIT_AS), a backstop for allocations faster than the memory
+# watchdog can see. Virtual size is not physical memory; default: twice INGEST_MEMORY_LIMIT_MB. 0 disables it.
+INGEST_ADDRESS_SPACE_LIMIT_MB = env_int("INGEST_ADDRESS_SPACE_LIMIT_MB", 2 * INGEST_MEMORY_LIMIT_MB)
+# Jobs processing at the same time across ALL workers (enforced in the database when claiming).
+INGEST_MAX_CONCURRENT = env_int("INGEST_MAX_CONCURRENT", 1)
 ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
 
 # --- REST API -------------------------------------------------------------------------------
