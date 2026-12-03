@@ -11,6 +11,7 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from bim.ingest import ingest
 from projects.models import ProjectMembership
 from projects.services import add_version
+from tasks.services import create_task
 
 from .ifc_edits import MINIMAL_IFC4, WALL_SOUTH, demo_bytes
 
@@ -76,7 +77,67 @@ MATRIX = {
     "element-detail": [
         ("get", "/api/versions/{v}/elements/{g}/", None, read()),
     ],
+    # --- v0.3.0: members, tasks, identity review ---
+    "member-list": [
+        ("get", "/api/projects/{p}/members/", None, write(200, OWNER, MANAGER)),
+        ("post", "/api/projects/{p}/members/", {"username": "newbie", "role": "worker"}, write(201, OWNER)),
+    ],
+    "member-detail": [  # the target is the viewer member: owners manage anyone, every member may leave
+        ("patch", "/api/projects/{p}/members/{c}/", {"role": "worker"}, write(200, OWNER)),
+        ("delete", "/api/projects/{p}/members/{c}/", None, write(200, OWNER, VIEWER)),
+    ],
+    "task-list": [
+        ("get", "/api/projects/{p}/tasks/", None, write(200, OWNER, MANAGER, WORKER)),
+        (
+            "post",
+            "/api/projects/{p}/tasks/",
+            {"version_id": "{v}", "global_id": "{g}", "title": "Paint", "assignee_id": "{w}"},
+            write(201, OWNER, MANAGER),
+        ),
+    ],
+    "task-summary": [
+        ("get", "/api/projects/{p}/tasks/summary/", None, write(200, OWNER, MANAGER)),
+    ],
+    "task-mine-summary": [
+        ("get", "/api/projects/{p}/tasks/mine/summary/", None, write(200, WORKER)),
+    ],
+    "task-detail": [  # the task is assigned to the worker
+        ("get", "/api/tasks/{t}/", None, write(200, OWNER, MANAGER, WORKER)),
+        ("patch", "/api/tasks/{t}/", {"row_version": 1, "title": "Plaster"}, write(200, OWNER, MANAGER)),
+    ],
+    "task-status": [
+        (
+            "post",
+            "/api/tasks/{t}/status/",
+            {"row_version": 1, "status": "in_progress"},
+            write(200, OWNER, MANAGER, WORKER),
+        ),
+    ],
+    "task-overlay": [
+        ("get", "/api/versions/{v}/task-overlay/?scope=project", None, write(200, OWNER, MANAGER)),
+        ("get", "/api/versions/{v}/task-overlay/?scope=mine", None, write(200, WORKER)),
+    ],
+    "object-confirm-identity": [  # the element is not flagged, so those allowed get 409
+        (
+            "post",
+            "/api/models/{m}/objects/{g}/confirm-identity/",
+            {"version_id": "{v}", "note": "Checked on site against the drawings."},
+            write(409, OWNER, MANAGER),
+        ),
+    ],
 }
+
+
+def fill(body, world):
+    """Replace "{key}" values in a request body with the world's values (ids keep their type)."""
+    if isinstance(body, dict):
+        return {k: fill(v, world) for k, v in body.items()}
+    if isinstance(body, str) and body.startswith("{") and body.endswith("}"):
+        value = world[body[1:-1]]
+        return value if isinstance(value, int) else str(value)
+    return body
+
+
 # Routes meant to be used without signing in; their behaviour is tested in test_api.py.
 PUBLIC = {"health", "auth-csrf", "auth-me", "auth-login", "auth-logout", "auth-register"}
 
@@ -109,13 +170,20 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     for role, name in ((MANAGER, "maria"), (WORKER, "wendy"), (VIEWER, "carol")):
         users[role] = make_user(name)
         ProjectMembership.objects.create(project=project, user=users[role], role=role)
+    make_user("newbie")
     version, _ = add_version(ifc_model, alice, [demo_bytes()], "house.ifc")
     ingest(version.pk)
+    task = create_task(
+        alice, project, version_id=version.pk, global_id=WALL_SOUTH, title="Tile", assignee_id=users[WORKER].pk
+    )
     return {
         "p": project.pk,
         "m": ifc_model.pk,
         "v": version.pk,
         "g": WALL_SOUTH,
+        "t": task.pk,
+        "w": users[WORKER].pk,
+        "c": users[VIEWER].pk,
         "users": users,
     }
 
@@ -131,7 +199,7 @@ def test_permission_matrix(world, name, method, path, body, who, expected):
     elif method == "get":
         r = client.get(url)
     else:
-        r = getattr(client, method)(url, body, content_type="application/json")
+        r = getattr(client, method)(url, fill(body, world), content_type="application/json")
     assert r.status_code == expected, (r.status_code, getattr(r, "data", None))
     if expected == 401:
         assert r.headers.get("WWW-Authenticate")
@@ -154,13 +222,19 @@ MUTATING = [
 def state_of(world):
     from django.contrib.auth import get_user_model
 
+    from bim.models import BimObject
     from projects.models import IfcModel, ModelVersion, Project
+    from tasks.models import Task, TaskEvent
 
     return {
         "projects": sorted(Project.objects.values_list("name", "description")),
         "models": sorted(IfcModel.objects.values_list("name", flat=True)),
         "versions": sorted(ModelVersion.objects.values_list("number", "status")),
         "users": get_user_model().objects.count(),
+        "memberships": sorted(ProjectMembership.objects.values_list("user__username", "role")),
+        "tasks": sorted(Task.objects.values_list("title", "status", "row_version", "assignee_id")),
+        "events": TaskEvent.objects.count(),
+        "review": sorted(BimObject.objects.values_list("global_id", "needs_review", "review_reasons")),
     }
 
 
@@ -180,7 +254,7 @@ def test_state_changing_requests_without_a_csrf_token_are_refused(world, setting
         client.force_login(world["users"][OWNER])
     client.get("/api/auth/csrf")  # the cookie is present; only the header is missing
     before = state_of(world)
-    r = send(client, method, path.format(**world), body)
+    r = send(client, method, path.format(**world), fill(body, world))
     assert r.status_code == 403, (r.status_code, getattr(r, "data", None))
     assert state_of(world) == before
     if path == "/api/auth/logout":

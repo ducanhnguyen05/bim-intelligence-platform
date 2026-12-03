@@ -11,7 +11,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from projects import access
+from projects.api import checked_text, json_object
 
+from . import review
 from .models import BimObject, ElementSnapshot
 
 
@@ -118,3 +120,26 @@ class BimObjectView(APIView):
         data = BimObjectSerializer(obj).data
         data["versions"] = [{"number": n, "id": str(v)} for n, v in appearances]
         return Response(data)
+
+
+class ConfirmIdentityView(APIView):
+    """POST {version_id, note}: an owner or manager confirms a flagged element's identity (see bim/review.py)."""
+
+    def post(self, request, pk, global_id):
+        model = access.get_model(request.user, pk)
+        access.require(request.user, model.project, "identity.confirm")
+        data = json_object(request)
+        note = checked_text("note", data.get("note", ""), review.MAX_NOTE).strip()
+        if len(note) < review.MIN_NOTE:
+            raise ParseError({"note": f"Describe what you checked (at least {review.MIN_NOTE} characters)."})
+        version_id = data.get("version_id")
+        if not isinstance(version_id, str):
+            raise ParseError({"version_id": "Send the id of the version you reviewed."})
+        if "\x00" in global_id:
+            raise Http404
+        try:
+            obj = review.confirm_identity(request.user, model, global_id, version_id, note)
+        except review.ReviewError as e:
+            return Response({"code": e.code, "detail": e.detail}, status=e.status)
+        obj = BimObject.objects.select_related("first_version", "last_seen_version").get(pk=obj.pk)
+        return Response(BimObjectSerializer(obj).data)

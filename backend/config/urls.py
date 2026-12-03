@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from bim import api as bim_api
 from projects import api
+from tasks import api as tasks_api
 
 
 @api_view(["GET"])
@@ -28,12 +29,26 @@ urlpatterns = [
     path("api/projects/", api.ProjectListView.as_view(), name="project-list"),
     path("api/projects/<uuid:pk>/", api.ProjectDetailView.as_view(), name="project-detail"),
     path("api/projects/<uuid:pk>/models/", api.ModelListView.as_view(), name="model-list"),
+    path("api/projects/<uuid:pk>/members/", api.MemberListView.as_view(), name="member-list"),
+    path("api/projects/<uuid:pk>/members/<int:user_id>/", api.MemberDetailView.as_view(), name="member-detail"),
+    path("api/projects/<uuid:pk>/tasks/", tasks_api.TaskListView.as_view(), name="task-list"),
+    path("api/projects/<uuid:pk>/tasks/summary/", tasks_api.TaskSummaryView.as_view(), name="task-summary"),
+    path("api/projects/<uuid:pk>/tasks/mine/summary/", tasks_api.MyTaskSummaryView.as_view(), name="task-mine-summary"),
     path("api/models/<uuid:pk>/", api.ModelDetailView.as_view(), name="model-detail"),
     path("api/models/<uuid:pk>/versions/", api.VersionListView.as_view(), name="version-list"),
     path("api/models/<uuid:pk>/objects/<str:global_id>/", bim_api.BimObjectView.as_view(), name="object-detail"),
+    path(
+        "api/models/<uuid:pk>/objects/<str:global_id>/confirm-identity/",
+        bim_api.ConfirmIdentityView.as_view(),
+        name="object-confirm-identity",
+    ),
+    # tasks
+    path("api/tasks/<uuid:pk>/", tasks_api.TaskDetailView.as_view(), name="task-detail"),
+    path("api/tasks/<uuid:pk>/status/", tasks_api.TaskStatusView.as_view(), name="task-status"),
     # versions
     path("api/versions/<uuid:pk>/", api.VersionDetailView.as_view(), name="version-detail"),
     path("api/versions/<uuid:pk>/retry/", api.VersionRetryView.as_view(), name="version-retry"),
+    path("api/versions/<uuid:pk>/task-overlay/", tasks_api.TaskOverlayView.as_view(), name="task-overlay"),
     path("api/versions/<uuid:pk>/file", api.VersionFileView.as_view(), name="version-file"),
     path("api/versions/<uuid:pk>/elements/", bim_api.ElementListView.as_view(), name="element-list"),
     path(

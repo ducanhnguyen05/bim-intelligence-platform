@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, password_validation
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -21,8 +22,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from . import access, services
-from .models import IfcModel
+from tasks.services import OPEN as OPEN_TASK
+
+from . import access, members, services
+from .models import IfcModel, ProjectMembership
 from .serializers import ModelSerializer, ProjectSerializer, VersionSerializer
 from .storage import UploadRejected, absolute_path
 
@@ -332,3 +335,76 @@ class VersionFileView(APIView):
         response["ETag"] = etag
         response["Cache-Control"] = "private, no-transform"
         return response
+
+
+# --- members -------------------------------------------------------------------------------------
+
+
+ROLES = [r.value for r in ProjectMembership.Role]
+
+
+def member_json(m: ProjectMembership, open_tasks: int) -> dict:
+    return {"user_id": m.user_id, "username": m.user.username, "role": m.role, "open_task_count": open_tasks}
+
+
+def role_from(data) -> str:
+    role = data.get("role")
+    if role not in ROLES:
+        raise ParseError({"role": f"Must be one of: {', '.join(ROLES)}."})
+    return role
+
+
+def member_error(e: members.MemberError) -> Response:
+    return Response({"code": e.code, "detail": e.detail}, status=e.status)
+
+
+def open_task_counts(project) -> dict[int, int]:
+    rows = project.tasks.filter(status__in=OPEN_TASK, assignee__isnull=False).values_list("assignee_id")
+    return dict(rows.annotate(n=Count("id")).order_by())
+
+
+class MemberListView(APIView):
+    def get_throttles(self):
+        if self.request.method == "POST":
+            self.throttle_scope = "members"
+            return [ScopedRateThrottle()]
+        return []
+
+    def get(self, request, pk):
+        project = access.get_project(request.user, pk)
+        access.require(request.user, project, "members.list")
+        counts = open_task_counts(project)
+        ms = project.memberships.select_related("user").order_by("user__username")
+        return Response([member_json(m, counts.get(m.user_id, 0)) for m in ms])
+
+    def post(self, request, pk):
+        project = access.get_project(request.user, pk)
+        access.require(request.user, project, "members.manage")
+        data = json_object(request)
+        username = required_text(data, "username", 150)
+        try:
+            m = members.add_member(request.user, project, username, role_from(data))
+        except members.MemberError as e:
+            return member_error(e)
+        return Response(member_json(m, 0), status=201)
+
+
+class MemberDetailView(APIView):
+    def patch(self, request, pk, user_id):
+        project = access.get_project(request.user, pk)
+        access.require(request.user, project, "members.manage")
+        role = role_from(json_object(request))
+        try:
+            m, unassigned = members.change_role(request.user, project, user_id, role)
+        except members.MemberError as e:
+            return member_error(e)
+        return Response({"member": member_json(m, open_task_counts(project).get(m.user_id, 0)),
+                         "unassigned_tasks": unassigned})  # fmt: skip
+
+    def delete(self, request, pk, user_id):
+        project = access.get_project(request.user, pk)
+        try:
+            unassigned = members.remove_member(request.user, project, user_id)
+        except members.MemberError as e:
+            return member_error(e)
+        return Response({"unassigned_tasks": unassigned})

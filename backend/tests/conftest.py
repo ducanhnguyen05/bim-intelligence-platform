@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -57,3 +58,21 @@ def make_version(db):
         return ModelVersion.objects.create(model=model, number=number, file=f, original_filename="x.ifc", **kw)
 
     return make
+
+
+@pytest.fixture
+def site(tmp_path, settings, project, ifc_model, alice, make_user):
+    """A project with an owner (alice), a manager (maria), two workers (wendy, walt), a viewer (carol) and the
+    demo house ingested as version 1."""
+    from bim.ingest import ingest
+
+    from .test_review_findings import upload
+
+    settings.STORAGE_ROOT = tmp_path / "storage"
+    people = {"owner": alice}
+    roles = (("maria", "manager"), ("wendy", "worker"), ("walt", "worker"), ("carol", "viewer"))
+    for name, role in roles:
+        people[name] = make_user(name)
+        ProjectMembership.objects.create(project=project, user=people[name], role=role)
+    v1 = ingest(upload(ifc_model, alice, DEMO_IFC.read_bytes()).pk)
+    return SimpleNamespace(project=project, model=ifc_model, v1=v1, tmp=tmp_path, **people)

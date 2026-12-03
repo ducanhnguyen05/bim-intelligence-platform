@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "projects",
     "bim",
+    "tasks",
 ]
 
 MIDDLEWARE = [
@@ -137,6 +138,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": env_str("THROTTLE_AUTH", "20/min"),
         "upload": env_str("THROTTLE_UPLOAD", "60/hour"),
+        "members": env_str("THROTTLE_MEMBERS", "30/min"),  # adding members reveals whether a username exists
     },
 }
 
