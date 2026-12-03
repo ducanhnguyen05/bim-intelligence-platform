@@ -1,6 +1,7 @@
 # ADR-002: Data model and element identity for stored IFC models
 
 - Status: **Accepted** (2026-12-03, v0.2.0 plan approved by the project owner)
+- Implemented for tasks in v0.3.0: see [ADR-003](003-roles-tasks-and-history.md)
 - Code: `backend/projects/models.py`, `backend/bim/models.py`, `backend/bim/ingest.py`
 - Tests: `backend/tests/test_models.py`, `test_ingest.py`, `test_permissions.py`, `test_corpus.py`
 

@@ -160,7 +160,7 @@ def test_every_transition(site, start, target):
     elif (start, target) in ALLOWED:
         assert r.status_code == 200, r.json()
         assert r.json()["status"] == target and r.json()["row_version"] == task["row_version"] + 1
-    else:  # pragma: no cover - every distinct pair is allowed today; kept so a stricter table is tested too
+    else:  # completed -> blocked: reopen first
         assert (r.status_code, r.json()["code"]) == (400, "invalid_transition")
 
 
