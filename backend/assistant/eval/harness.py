@@ -96,7 +96,7 @@ def run_case(case: dict, project: Project, oracle: bool = False) -> dict:
             error = None
             conv = resp["conversation"]
         except AssistantError as e:
-            resp, error = None, {"code": e.code, "status": e.status}
+            resp, error = None, {"code": e.code, "status": e.status, "trace": e.extra.get("trace")}
         finally:
             if oracle:
                 providers.install_for_tests(None)

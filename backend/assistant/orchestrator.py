@@ -3,8 +3,9 @@
 ask(): membership → policy (no fallback) → conversation (re-authorized) → limits → loop → validated answer.
 
 Loop rules (CP0 configuration):
-- tool_choice "required" on every model call; the named final_answer on the last allowed call, after the tool-call
-  limit, or when the model repeats an invalid call (stall);
+- tool_choice "required" on every model call; the named final_answer from the second-to-last allowed call on (so
+  one repair of an invalid final answer still fits), after the tool-call limit, or when the model repeats an
+  identical call twice (stall);
 - every limit includes repair attempts, repeated calls and the forced final round:
   MAX_MODEL_CALLS model calls, MAX_TOOL_CALLS tool calls, MAX_REPAIRS repairs, the run deadline;
 - plain text, malformed calls, invalid final answers and truncated output (finish_reason "length") are never shown
@@ -161,6 +162,8 @@ def ask(req: Ask) -> dict:
             _finish(
                 run, stats, started, AiRun.Status.CANCELLED if e.code == "ai_cancelled" else AiRun.Status.ERROR, e.code
             )
+            if settings.AI_EVAL_TRACE:  # evaluation only: what the model did before the run failed
+                e.extra["trace"] = stats.trace
             raise
         except ProviderError as e:
             code = {"timeout": "ai_timeout", "context_too_long": "ai_context_too_large"}.get(e.code, "ai_unavailable")
@@ -217,7 +220,7 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
     history = context.history_messages(conv.turns)
     current: list[dict] = [{"role": "user", "content": question}]
     seen: dict[str, dict] = {}
-    invalid_repeats = 0
+    repeats = 0  # identical calls made again: a stall
     results_bytes = 0
     deadline = started + settings.AI_RUN_DEADLINE_SECONDS
 
@@ -230,7 +233,7 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         if remaining <= 1:
             raise AssistantError(504, "ai_timeout", "The assistant took too long. Try a narrower question.")
         policy.recheck(ctx.user, ctx.project.pk, ctx.role)
-        force = stats.model_calls == MAX_MODEL_CALLS - 1 or stats.tool_calls >= MAX_TOOL_CALLS or invalid_repeats >= 2
+        force = stats.model_calls >= MAX_MODEL_CALLS - 2 or stats.tool_calls >= MAX_TOOL_CALLS or repeats >= 2
         stats.forced_final |= force
 
         # Input budget, measured with the model's tokenizer and chat template. Over budget: the oldest retained
@@ -278,8 +281,8 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         current.append(context.assistant_calls(turn.tool_calls))
         finals = [c for c in turn.tool_calls if c.name == "final_answer"]
         for call in [c for c in turn.tool_calls if c.name != "final_answer"]:
-            payload, outcome, records, ms, repeated_failure = _tool_call(ctx, call, seen, stats, run_id, results_bytes)
-            invalid_repeats += repeated_failure
+            payload, outcome, records, ms = _tool_call(ctx, call, seen, stats, run_id, results_bytes)
+            repeats += outcome == "duplicate"
             if outcome != "duplicate":
                 results_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
             stats.tools.append({"name": call.name[:60], "outcome": outcome, "ms": round(ms), "records": records})
@@ -318,29 +321,23 @@ def _compact_largest(current: list[dict]) -> bool:
     return True
 
 
-def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[dict, str, int, float, bool]:
-    """(payload for the model, outcome, records, ms, whether this repeats an invalid or refused call)."""
+def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[dict, str, int, float]:
+    """(payload for the model, outcome, records, ms)."""
     stats.tool_calls += 1
     if stats.tool_calls > MAX_TOOL_CALLS:
         stats.trace.append({"name": call.name[:60], "outcome": "limit"})
-        return (
-            {"result": "refused", "detail": "Tool call limit reached. Call final_answer now."},
-            "limit",
-            0,
-            0.0,
-            False,
-        )
+        return {"result": "refused", "detail": "Tool call limit reached. Call final_answer now."}, "limit", 0, 0.0
     try:
         args = json.loads(call.arguments or "{}")
         if not isinstance(args, dict):
             raise ValueError
     except ValueError:
         stats.trace.append({"name": call.name[:60], "outcome": "invalid_json"})
-        return {"result": "invalid", "errors": ["arguments must be a JSON object"]}, "invalid", 0, 0.0, False
+        return {"result": "invalid", "errors": ["arguments must be a JSON object"]}, "invalid", 0, 0.0
     key = call.name + json.dumps(args, sort_keys=True, ensure_ascii=False)
     if key in seen:
         stats.trace.append({"name": call.name[:60], "args": args, "outcome": "duplicate"})
-        return dict(DUPLICATE), "duplicate", 0, 0.0, seen[key]["result"] in ("invalid", "refused")
+        return dict(DUPLICATE), "duplicate", 0, 0.0
     if limits.cancelled(ctx.user.pk, run_id):
         raise AssistantError(409, "ai_cancelled", "The question was cancelled.")
     policy.recheck(ctx.user, ctx.project.pk, ctx.role)  # before every tool execution
@@ -353,4 +350,4 @@ def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[di
                              "or answer with what you have and say that it is incomplete."}  # fmt: skip
     seen[key] = payload
     stats.trace.append({"name": call.name[:60], "args": args, "outcome": payload["result"]})
-    return payload, payload["result"], result.records, ms, False
+    return payload, payload["result"], result.records, ms

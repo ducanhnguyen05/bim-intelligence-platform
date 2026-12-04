@@ -137,6 +137,7 @@ def test_forged_arguments_are_rejected_with_field_paths(riverside, ai_on):  # no
 
 def test_a_forged_handle_in_the_answer_is_rejected_then_the_run_fails_controlled(riverside, ai_on):  # noqa: F811
     # T5 was never produced by a tool result: the answer is refused every time, and the user gets an error.
+    ai_on.AI_EVAL_TRACE = False  # what a user sees (the evaluation trace would name the rejected handle)
     forged = final("Task [T5] is the problem.", ["T5"])
     script(*overdue_then(forged, forged, forged, forged, forged))
     r, d = ask(riverside, "demo.manager")
@@ -180,11 +181,20 @@ def test_a_looping_model_is_forced_to_answer_within_the_call_limit(riverside, ai
         assert tool_choice == {"type": "function", "function": {"name": "final_answer"}}
         return turn(final("[T1] and [T2] are overdue.", ["T1", "T2"]))
 
-    p = script(loop, loop, loop, loop, loop, last)
+    p = script(loop, loop, loop, last)
     r, d = ask(riverside, "demo.manager")
     assert r.status_code == 200 and d["usage"]["forced_final"] is True
-    assert d["usage"]["model_calls"] == orchestrator.MAX_MODEL_CALLS == len(p.requests)
-    assert [t["outcome"] for t in d["usage"]["tools"]][1:] == ["duplicate"] * 4  # executed once
+    assert d["usage"]["model_calls"] == 4 == len(p.requests)  # two repeats are a stall
+    assert [t["outcome"] for t in d["usage"]["tools"]] == ["ok", "duplicate", "duplicate"]  # executed once
+
+
+def test_the_final_answer_is_forced_early_enough_for_one_repair(riverside, ai_on):  # noqa: F811
+    searches = [turn(call("search_elements", {"query": q})) for q in ("Door", "Window", "Column", "Slab")]
+    p = script(*searches, turn(final("[E99]", ["E99"])), turn(final("Doors, windows, columns and slabs.")))
+    r, d = ask(riverside, "demo.manager", "Tell me about the structure")
+    assert r.status_code == 200 and d["usage"]["repairs"] == 1
+    assert [isinstance(q["tool_choice"], dict) for q in p.requests] == [False] * 4 + [True, True]
+    assert len(p.requests) == orchestrator.MAX_MODEL_CALLS
 
 
 def test_repeated_invalid_calls_stall_into_a_forced_final(riverside, ai_on):  # noqa: F811
@@ -210,6 +220,16 @@ def test_the_model_call_limit_holds_even_when_every_answer_is_invalid(riverside,
     p = script(*[turn(final("x", status="nope"))] * 10)
     r, d = ask(riverside, "demo.manager")
     assert r.status_code == 502 and len(p.requests) <= orchestrator.MAX_MODEL_CALLS
+
+
+def test_in_evaluation_mode_a_failed_run_keeps_its_trace(riverside, ai_on):  # noqa: F811
+    script(*[turn(final("x", status="nope"))] * 10)
+    r, d = ask(riverside, "demo.manager")
+    assert d["code"] == "ai_incomplete" and d["trace"][0]["outcome"] == "invalid"
+    ai_on.AI_EVAL_TRACE = False
+    script(*[turn(final("x", status="nope"))] * 10)
+    r, d = ask(riverside, "demo.manager", run_id=str(uuid.uuid4()))
+    assert "trace" not in d
 
 
 # --- access changes while a run is in progress -----------------------------------------------------------------
