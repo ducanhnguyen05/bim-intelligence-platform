@@ -1,13 +1,15 @@
-# ADR-005: Local-first read-only AI assistant
+# ADR-005: Local-first AI assistant: read tools and confirmed proposals
 
-- Status: **Draft** (v0.5.0 CP2; CP1 approved with its deviations; CP2 pending review by the project owner)
+- Status: **Draft** (v0.5.0 CP3; CP1 and CP2 approved; CP3 pending review by the project owner)
 - Code: `backend/assistant/` (`orchestrator.py`, `tools.py`, `answer.py`, `context.py`, `conversation.py`,
-  `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v3.md` (v1 and v2 kept), `eval/`,
+  `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v4.md` (v1-v3 kept), `eval/`,
+  CP3: `proposals.py`, `intent.py`, `terms.py`, `semantics.py`, `migrations/0002-0003`, `backend/projects/audit.py`,
   `management/commands/ai_policy.py`, `ai_ask.py`, `ai_eval.py`, `ai_purge_runs.py`), `backend/projects/provenance.py`,
   `projects/migrations/0006_ai_policy.py`, `deploy/ai/serve-qwen.sh`
 - Tests: `backend/tests/test_assistant_core.py`, `test_assistant_policy.py`, `test_assistant_tools.py`,
   `test_assistant_orchestrator.py`, `test_assistant_local_provider.py`, `test_assistant_eval.py`,
-  `test_permissions.py`
+  `test_permissions.py`; CP3: `test_assistant_proposals.py`, `test_assistant_proposal_concurrency.py`,
+  `test_assistant_cp3_reads.py`
 - Frontend (CP2): `apps/viewer/src/assistant/` (panel, API client, 3D actions, suggestions), `src/i18n/`,
   the AI layer in `src/engine/thatopen.ts` and `ifclite.ts`; tests `tests/unit/aiView.test.ts`, `i18n.test.ts`,
   `tests/e2e/assistant.spec.ts`; real-model demo `tests/ai-demo/real-model.demo.ts`
@@ -220,6 +222,53 @@ and adds checks:
 v1 remains selectable. The frozen cases and their hash are unchanged. Corrections to frozen expectations that the
 CP2 tools made wrong are only proposed (`docs/ai/cp2-frozen-corrections-proposal.md`).
 
+### 9. Proposals: the model prepares, the user confirms (CP3)
+
+Three operations, each executed only by the platform's existing service, and only after the requesting user clicks
+Confirm on its card:
+
+| Kind | Tool | Roles | Service |
+|---|---|---|---|
+| create_task | `propose_create_task` | owner, manager | `tasks.services.create_task` |
+| update_task | `propose_update_task` | owner, manager (fields and status); worker (status of own tasks, comment where required) | `update_task`, then `change_status` |
+| reserve_material | `propose_reservation` | owner, logistics | `logistics.services.post_transaction(kind="reserve")` |
+
+- **Prepare.** A `propose_*` tool validates the arguments against the role's schema and the business rules,
+  resolves handles to database ids on the server (ids from the model are never accepted), computes the preview
+  (current and new values, stock before and after with exact decimals, readiness now and after) and stores a pending
+  `ai_proposal`. No business row changes. Missing or ambiguous information (no title, no quantity, several
+  requirements, an element that already has open tasks, a blocked or reopened status without the user's comment)
+  returns `needs_clarification` and stores nothing, so a draft can never be confirmed. A duplicate task is a
+  question and a warning, never a block.
+- **Offer.** The proposal tools are offered only when the user's own question asks for a change (`intent.py`,
+  English and Finnish change verbs), or when it answers the assistant's clarification question in an operation
+  started in the previous turn. Read-only questions never carry proposal tools, so text retrieved while answering
+  them cannot lead to a proposal. The gate is not an authorization control; its tested false positives only offer
+  the tools, and its false negatives make the assistant say it cannot, so the user rephrases.
+- **Confirm.** `POST /api/assistant/proposals/<id>/confirm/` (session, CSRF, requester only; anyone else gets 404).
+  It calls no model. In one transaction: membership lock (shared), the proposal row FOR UPDATE (lock order step
+  1a), then the service's own locks. It re-checks the current role (a changed role fails as `access_changed`, a
+  removed member gets 404), the project's AI policy (disabled: 409, the proposal stays pending and can be
+  rejected), expiry, the expected task or requirement row version (`stale`), the model version and element identity
+  (`not_current_version`, `element_needs_review`, `element_changed`) and stock; the service re-checks its rules
+  again under its locks. A refusal rolls the whole operation back (savepoint) and records the proposal as failed
+  with the code. An update that changes fields and status runs both services in that one transaction.
+- **Exactly once.** The row lock serializes decisions; a repeated confirm returns the committed result
+  (`executed: false`); a database trigger keeps the proposal's content immutable and its decision final; a
+  reservation also uses the proposal id as the ledger `request_id`.
+- **Audit.** Task events and ledger rows written by a confirmed proposal carry `ai_proposal` (its id, set through
+  `projects.audit`); their actor is the confirming user, never the model. Histories show "via assistant".
+- **Limits.** At most 3 proposals per question (each its own card, confirmed one by one; there is no batch
+  confirmation and no dependent plans); at most 20 pending per user and project, checked under an advisory lock;
+  an identical pending proposal is returned instead of a second. Proposals expire after 15 minutes
+  (`AI_PROPOSAL_MINUTES`). A run that fails after making proposals marks them failed (`run_incomplete`): they were
+  never shown, so they can never be confirmed. Pending proposals are listed again after a page reload
+  (`GET /api/projects/<id>/assistant/proposals/`), hidden when the role changed.
+- **Retention** (`ai_purge_runs`): confirmed proposals are kept (the audit counterpart of task history and the
+  ledger); rejected and expired ones are deleted after 7 days; failed ones after 90 days, with `ai_run`.
+- **Not supported:** deleting tasks, role changes, receipts, issues, corrections and imports through the assistant;
+  autonomous execution. An unknown or unsupported tool call is refused like any invented tool.
+
 ## Consequences
 
 - The assistant is only as capable as its read tools. Anything they do not return, such as prices, other
@@ -233,4 +282,9 @@ CP2 tools made wrong are only proposed (`docs/ai/cp2-frozen-corrections-proposal
   (CP1 smoke run 6). CP2 limits the effect: 3D actions run only on the user's click, on server-resolved targets.
   It also measures the effect on the dev set (`docs/ai/cp2-report.md`). That a model resisted the injected text
   in a measured run does not mean that injection is prevented.
+- Residual risk with proposals (CP3): when the user asks for a change, the gate is open, and injected text in a
+  retrieved record can still make the model prepare an extra or altered proposal within the user's own
+  permissions. It appears as its own card with its exact server-computed target and values, and nothing happens
+  unless the user confirms that card. The user is the control here; the tests use malicious scripted models to
+  show that no path executes without that click.
 - A hosted provider would need a new adapter, a new policy mode and a separate privacy decision. None exists in v0.5.0.

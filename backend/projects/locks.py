@@ -5,6 +5,8 @@ ones it does not:
 
  1. project membership advisory lock: exclusive for membership changes, shared for every task and logistics
     mutation (so a role change or removal serializes with them, and they re-check the role under the lock)
+1a. ai_proposal row, FOR UPDATE: confirming or rejecting an assistant proposal (v0.5.0 CP3, ADR-005 §9). One
+    decision per proposal; the confirmation then takes the locks of the service it runs (3-11), in this order
  2. ModelVersion row (ingestion only)
  3. IfcModel row: FOR UPDATE for ingestion, upload numbering and identity confirmation; FOR SHARE for task
     creation and reassignment, and for adding requirements, reserving and issuing (element checks)

@@ -89,6 +89,10 @@ Each event keeps the actor's username, so it stays readable after the account is
 trigger allows is the database setting `actor_id` to `NULL` when that happens. Every mutation writes its event
 in the same transaction.
 
+v0.5.0 CP3: an event written while a confirmed assistant proposal runs also stores that proposal's id
+(`ai_proposal`, no foreign key, so the history outlives the proposal record). The actor is still the user who
+confirmed it; the history shows the event as made via the assistant (ADR-005 §9).
+
 **History privacy.**
 - Owners and managers see the full history.
 - A worker sees the events from their most recent assignment on. In the assignment event that gave them the

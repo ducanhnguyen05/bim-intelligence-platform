@@ -230,6 +230,10 @@ date}`. It is recomputed on every read and is never a commitment: only a reserva
 Counter rows are locked FOR NO KEY UPDATE, so foreign-key checks of concurrent inserts do not wait on them. Every
 rule above is re-checked after the locks are taken.
 
+v0.5.0 CP3 adds step 1a, the `ai_proposal` row (FOR UPDATE), when an assistant proposal is confirmed. A reservation
+from a proposal is an ordinary `reserve` row through `post_transaction`; its `request_id` is the proposal id and its
+`ai_proposal` column names the proposal (ADR-005 §9). It never changes on-hand stock.
+
 ### Excel import
 
 The import adds a catalog, opening stock and planned deliveries from one workbook. Receipts are never imported:
