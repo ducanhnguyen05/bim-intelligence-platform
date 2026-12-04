@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Backend for the CP2 real-model browser demo: Django on 127.0.0.1:8000 against the synthetic evaluation database
+# (bim_platform_ai), with the local Qwen3.5-9B server (deploy/ai/serve-qwen.sh) as the assistant's provider.
+# Normal application limits (throttles, daily allowance) apply. AI_EVAL_TRACE adds each run's tool calls to the
+# API response so the demo traces can be saved; synthetic data only, never for a real deployment.
+set -euo pipefail
+cd /home/user/persistent/bim-ai-v2/backend
+set -a; . ./.env; set +a
+unset STORAGE_ROOT HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy
+export POSTGRES_DB=bim_platform_ai STORAGE_ROOT=/home/user/persistent/llm/cp1/storage
+export AI_ENABLED=true AI_PROVIDER=local AI_LOCAL_API_KEY_FILE=$HOME/.config/bim-platform/local_llm_api_key
+export AI_LOCAL_TEMPERATURE=${AI_LOCAL_TEMPERATURE:-0.7} AI_EVAL_TRACE=true
+export DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:4173,http://localhost:4173
+export DJANGO_SERVER_LOG_LEVEL=WARNING
+exec .venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload

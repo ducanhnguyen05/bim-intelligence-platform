@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["./**/*.ts", "../e2e/*.ts", "../../src/main.ts", "../../playwright.ai-demo.config.ts"]
+}
