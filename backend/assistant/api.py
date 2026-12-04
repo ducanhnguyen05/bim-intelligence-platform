@@ -1,0 +1,71 @@
+"""Assistant endpoints (ADR-005).
+
+GET  /api/projects/<id>/assistant/       whether the assistant can be used here, by whom, with which provider
+POST /api/projects/<id>/assistant/ask/   one question -> one validated answer (synchronous, bounded)
+POST /api/assistant/runs/<run_id>/cancel/  stop the caller's own run at its next check
+
+No endpoint starts a model server: when the configured local server is not running the answer is 503
+ai_unavailable. Non-members get 404 as everywhere else; errors carry a stable `code`.
+"""
+
+from __future__ import annotations
+
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from projects import access
+
+from . import limits, orchestrator, policy, tools
+from .policy import AssistantError
+
+
+def _error(e: AssistantError) -> Response:
+    return Response({"code": e.code, "detail": e.detail, **e.extra}, status=e.status)
+
+
+class AssistantStatusView(APIView):
+    def get(self, request, pk):
+        project = access.get_project(request.user, pk)
+        role = access.role_in(request.user, project)
+        decision = policy.decide(project)
+        provider = decision.provider
+        body = {
+            "enabled": decision.enabled,
+            "code": decision.code,
+            "tools": tools.registry(role) if decision.enabled else [],
+            "provider": None,
+            "available": False,
+        }
+        if provider is not None and decision.enabled:
+            info = provider.info
+            body["provider"] = {"name": info.name, "model": info.model, "label": info.label, "is_ai": info.is_ai}
+            body["available"] = provider.available()  # a short GET /models: never starts a model server
+        return Response(body)
+
+
+class AssistantAskView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "assistant"
+
+    def post(self, request, pk):
+        data = request.data if isinstance(request.data, dict) else {}
+        req = orchestrator.Ask(
+            user=request.user,
+            project_id=pk,
+            question=data.get("question"),
+            language=data.get("language", "en"),
+            conversation=data.get("conversation"),
+            run_id=data.get("run_id"),
+            session_key=request.session.session_key,
+        )
+        try:
+            return Response(orchestrator.ask(req))
+        except AssistantError as e:
+            return _error(e)
+
+
+class AssistantCancelView(APIView):
+    def post(self, request, run_id):
+        limits.request_cancel(request.user.pk, run_id)
+        return Response({"status": "cancel_requested"}, status=202)

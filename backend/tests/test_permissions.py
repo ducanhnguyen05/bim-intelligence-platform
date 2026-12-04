@@ -196,6 +196,17 @@ MATRIX = {
     "logistics-summary": [
         ("get", "/api/projects/{p}/logistics/summary/", None, write(200, OWNER, LOGISTICS)),
     ],
+    # The assistant is off by default (AI_ENABLED=False, project ai_mode disabled): members get 409 ai_disabled.
+    "assistant-status": [
+        ("get", "/api/projects/{p}/assistant/", None, read()),
+    ],
+    "assistant-ask": [
+        ("post", "/api/projects/{p}/assistant/ask/", {"question": "Overdue tasks?"}, read(409)),
+    ],
+    "assistant-cancel": [  # a cancel flag is namespaced by the caller; it never touches another user's run
+        ("post", "/api/assistant/runs/" + RECEIPT_ID + "/cancel/", {}, {ANON: 401, **dict.fromkeys(ROLES, 202),
+                                                                         STRANGER: 202}),
+    ],
 }  # fmt: skip
 
 

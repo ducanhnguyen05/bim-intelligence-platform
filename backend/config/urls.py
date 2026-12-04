@@ -5,6 +5,7 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from assistant import api as assistant_api
 from bim import api as bim_api
 from logistics import api as logistics_api
 from projects import api
@@ -93,5 +94,11 @@ urlpatterns = [
         "api/projects/<uuid:pk>/logistics/summary/",
         logistics_api.LogisticsSummaryView.as_view(),
         name="logistics-summary",
+    ),
+    # assistant (v0.5.0, ADR-005)
+    path("api/projects/<uuid:pk>/assistant/", assistant_api.AssistantStatusView.as_view(), name="assistant-status"),
+    path("api/projects/<uuid:pk>/assistant/ask/", assistant_api.AssistantAskView.as_view(), name="assistant-ask"),
+    path(
+        "api/assistant/runs/<uuid:run_id>/cancel/", assistant_api.AssistantCancelView.as_view(), name="assistant-cancel"
     ),
 ]

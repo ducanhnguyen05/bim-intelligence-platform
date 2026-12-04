@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "bim",
     "tasks",
     "logistics",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -125,6 +126,38 @@ LOGISTICS_CURRENCY = env_str("LOGISTICS_CURRENCY", "EUR")
 LOGISTICS_RISK_DAYS = env_int("LOGISTICS_RISK_DAYS", 7)
 IMPORT_MAX_ROWS = env_int("IMPORT_MAX_ROWS", 2000)  # data rows per sheet of an Excel import
 
+# --- AI assistant (v0.5.0, ADR-005) ----------------------------------------------------------------
+# Off unless switched on. Providers: "local" (the operator's model server, docs/ai), "fake" (a scripted test
+# provider, labelled as not AI; for tests, end-to-end runs and the Compose smoke test) or "disabled". No hosted
+# provider exists in v0.5.0, and nothing ever falls back from one provider to another.
+AI_ENABLED = env_bool("AI_ENABLED", False)
+AI_PROVIDER = env_str("AI_PROVIDER", "disabled")
+if AI_PROVIDER not in {"local", "fake", "disabled"}:
+    raise RuntimeError(f"AI_PROVIDER must be local, fake or disabled (hosted ones are deferred), got {AI_PROVIDER!r}")
+# The local model server: OpenAI-compatible Chat Completions (vLLM). Its address must resolve to a loopback
+# address, or to one listed in AI_LOCAL_ALLOWED_ADDRESSES (a private model host); requests never follow redirects
+# and never use HTTP proxies. The key file (mode 600) is read when needed, so a missing key or a stopped server
+# makes the assistant unavailable without affecting the rest of the platform.
+AI_LOCAL_BASE_URL = env_str("AI_LOCAL_BASE_URL", "http://127.0.0.1:8100/v1")
+AI_LOCAL_MODEL = env_str("AI_LOCAL_MODEL", "qwen3.5-9b")
+AI_LOCAL_MODEL_LABEL = env_str("AI_LOCAL_MODEL_LABEL", "Qwen3.5-9B")
+AI_LOCAL_API_KEY_FILE = env_str("AI_LOCAL_API_KEY_FILE", "")
+AI_LOCAL_ALLOWED_ADDRESSES = env_list("AI_LOCAL_ALLOWED_ADDRESSES", "")
+# Context budget (CP0, docs/ai/cp0-local-inference.md): the model context is 16 384 tokens; the input is kept at
+# about 8 K (accuracy drops with long raw inputs) and at least 1.5 K tokens are reserved for each answer.
+AI_CONTEXT_TOKENS = env_int("AI_CONTEXT_TOKENS", 16384)
+AI_INPUT_TOKEN_BUDGET = env_int("AI_INPUT_TOKEN_BUDGET", 8000)
+AI_OUTPUT_TOKENS = env_int("AI_OUTPUT_TOKENS", 1500)
+if AI_INPUT_TOKEN_BUDGET + AI_OUTPUT_TOKENS > AI_CONTEXT_TOKENS:
+    raise RuntimeError("AI_INPUT_TOKEN_BUDGET + AI_OUTPUT_TOKENS must fit in AI_CONTEXT_TOKENS")
+AI_RUN_DEADLINE_SECONDS = env_int("AI_RUN_DEADLINE_SECONDS", 60)  # inside the 120 s proxy and gunicorn timeouts
+AI_PROVIDER_TIMEOUT_SECONDS = env_int("AI_PROVIDER_TIMEOUT_SECONDS", 25)
+AI_MAX_CONCURRENT_RUNS = env_int("AI_MAX_CONCURRENT_RUNS", 2)  # across every server process (advisory locks)
+AI_USER_DAILY_TOKENS = env_int("AI_USER_DAILY_TOKENS", 500_000)  # input + output tokens per user per 24 h
+AI_RUN_RETENTION_DAYS = env_int("AI_RUN_RETENTION_DAYS", 90)  # ai_run metadata; purged by manage.py ai_purge_runs
+# Include each run's validated tool calls in the API response. For tests and evaluation only.
+AI_EVAL_TRACE = env_bool("AI_EVAL_TRACE", False)
+
 # --- Clients behind a reverse proxy ------------------------------------------------------------
 # Number of reverse proxies in front of Django that append the client address to X-Forwarded-For (and set
 # X-Forwarded-Proto). 0: use the socket address and ignore forwarded headers, which clients can forge.
@@ -151,6 +184,7 @@ REST_FRAMEWORK = {
         "upload": env_str("THROTTLE_UPLOAD", "60/hour"),
         "members": env_str("THROTTLE_MEMBERS", "30/min"),  # adding members reveals whether a username exists
         "import": env_str("THROTTLE_IMPORT", "30/hour"),  # Excel import uploads (parsing costs CPU)
+        "assistant": env_str("THROTTLE_ASSISTANT", "30/hour"),  # assistant questions (each can take GPU seconds)
     },
 }
 
