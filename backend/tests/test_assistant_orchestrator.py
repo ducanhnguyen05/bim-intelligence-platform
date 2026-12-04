@@ -339,13 +339,35 @@ def test_old_turns_are_dropped_first_and_current_evidence_never(riverside, ai_on
         script(*overdue_then(final(f"Turn {i}: [T1] and [T2]. " + "x" * 1200, ["T1", "T2"])))
         _, d = ask(riverside, "demo.manager", f"Question {i}", conversation=convo)
         convo = d["conversation"]
-    ai_on.AI_INPUT_TOKEN_BUDGET = 5200  # fits the prompt, tools and this run's results, not every retained turn
+    ai_on.AI_INPUT_TOKEN_BUDGET = 4300  # fits the prompt, tools and this run's results, not every retained turn
     p = script(*overdue_then(final("[T1] and [T2].", ["T1", "T2"])))
     r, d = ask(riverside, "demo.manager", "Question 3", conversation=convo)
     assert r.status_code == 200 and d["usage"]["history_turns_dropped"] >= 1
     last = p.requests[-1]["messages"]
     assert last[-1]["role"] == "tool" and "Hang door G-01" in last[-1]["content"]  # this run's evidence is kept
     assert "Question 0" not in json.dumps(last)
+
+
+def test_results_that_do_not_fit_are_replaced_by_a_notice_and_the_answer_must_say_so(riverside, ai_on):  # noqa: F811
+    ai_on.AI_INPUT_TOKEN_BUDGET = 4300  # the prompt and tools fit; a 50-element result does not
+    p = script(turn(call("search_elements", {"limit": 50})), turn(final("Some elements.")),
+               turn(final("Not all elements could be read.", uncertainty="partial")))  # fmt: skip
+    r, d = ask(riverside, "demo.manager", "List all elements")
+    assert r.status_code == 200, d
+    assert d["usage"]["results_compacted"] == 1 and d["uncertainty"] == "partial" and d["usage"]["repairs"] == 1
+    seen = json.loads(p.requests[1]["messages"][-1]["content"])
+    assert seen["result"] == "too_large" and "left out" in seen["detail"]  # the model is told, never silently
+    feedback = json.loads(p.requests[2]["messages"][-1]["content"])
+    assert "$.uncertainty" in feedback["errors"][0]
+
+
+def test_a_duplicate_call_gets_a_pointer_not_the_result_again(riverside, ai_on):  # noqa: F811
+    p = script(turn(call("search_tasks", {"overdue": True})), turn(call("search_tasks", {"overdue": True})),
+               turn(final("[T1] and [T2].", ["T1", "T2"])))  # fmt: skip
+    r, d = ask(riverside, "demo.manager")
+    assert r.status_code == 200
+    second = json.loads(p.requests[2]["messages"][-1]["content"])
+    assert second["result"] == "duplicate" and "items" not in second
 
 
 def test_too_much_current_evidence_is_a_controlled_error(riverside, ai_on):  # noqa: F811

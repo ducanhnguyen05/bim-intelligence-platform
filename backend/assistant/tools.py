@@ -38,7 +38,7 @@ from tasks.models import Task
 
 from .handles import PATTERN as HANDLE_PATTERN
 from .handles import HandleLimit, Handles
-from .schema import validate
+from .schema import relax, validate
 
 log = logging.getLogger(__name__)
 Role = ProjectMembership.Role
@@ -510,18 +510,20 @@ def registry(role: str) -> list[str]:
 
 
 def specs(ctx: RunContext, final_answer_schema: dict) -> list[dict]:
-    """Strict function definitions for this role (CP0: strict schemas keep arguments valid)."""
+    """Strict function definitions for this role (CP0: strict schemas keep arguments valid). The model gets the
+    relaxed schemas (schema.relax); execute() and answer.check() enforce the full ones."""
     out = []
     for name in registry(ctx.role):
         tool = TOOLS[name]
         desc = tool.description
         if name == "search_tasks" and ctx.role == Role.WORKER:
             desc += " For you, only your own assigned tasks."
-        out.append({"type": "function", "function": {"name": name, "description": desc, "parameters": tool.schema(ctx),
+        params = relax(tool.schema(ctx))
+        out.append({"type": "function", "function": {"name": name, "description": desc, "parameters": params,
                                                       "strict": True}})  # fmt: skip
     out.append({"type": "function", "function": {
         "name": "final_answer", "description": "Your answer to the user. Call it exactly once, at the end.",
-        "parameters": final_answer_schema, "strict": True}})  # fmt: skip
+        "parameters": relax(final_answer_schema), "strict": True}})  # fmt: skip
     return out
 
 

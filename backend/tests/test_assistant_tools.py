@@ -173,3 +173,14 @@ def test_tools_take_no_identity_arguments(riverside):  # noqa: F811
     ctx = ctx_for(riverside, "demo.electrician")
     for forged in ({"user": "demo.manager"}, {"role": "owner"}, {"project": "x"}, {"sql": "select 1"}):
         assert run(ctx, "search_tasks", forged).status == "invalid"
+
+
+def test_the_model_gets_relaxed_schemas_and_the_server_enforces_the_full_ones(riverside):  # noqa: F811
+    ctx = ctx_for(riverside, "demo.manager")
+    text = json.dumps(tools.specs(ctx, answer.SCHEMA))
+    for slow in ('"maxLength"', '"pattern"', '"maxItems"', '"uniqueItems"', '"format"'):
+        assert slow not in text
+    assert '"enum"' in text and '"required"' in text and '"additionalProperties": false' in text
+    assert run(ctx, "get_task", {"task": "T" + "1" * 10}).status == "invalid"  # the pattern still applies
+    assert run(ctx, "search_tasks", {"status": ["blocked", "blocked"]}).status == "invalid"  # uniqueItems
+    assert run(ctx, "search_tasks", {"deadline_before": "tomorrow"}).status == "invalid"  # format date

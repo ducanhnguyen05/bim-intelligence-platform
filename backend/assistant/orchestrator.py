@@ -45,6 +45,10 @@ LANGUAGES = ("en", "fi")
 FINAL = {"type": "function", "function": {"name": "final_answer"}}
 NOTE_PLAIN = "[server] Plain text is not shown to the user. Call a tool, or call final_answer with your answer."
 NOTE_LENGTH = "[server] Your previous reply was cut off because it was too long. Reply again, shorter."
+DUPLICATE = {"result": "duplicate", "detail": "You already made this exact call; its result is above. Do not repeat "
+             "it: use a different filter or call final_answer."}  # fmt: skip
+COMPACTED = {"result": "too_large", "detail": "This result did not fit in what can be read at once and was left out. "
+             "Use narrower filters, or answer with what you have and set uncertainty to partial."}  # fmt: skip
 
 
 @dataclass
@@ -69,6 +73,7 @@ class Stats:
     max_prompt_tokens: int = 0
     token_count: str = ""
     history_turns_dropped: int = 0
+    results_compacted: int = 0
     tools: list[dict] = field(default_factory=list)
     trace: list[dict] = field(default_factory=list)
 
@@ -183,6 +188,7 @@ def _usage(stats: Stats, run: AiRun) -> dict:
         "max_prompt_tokens": stats.max_prompt_tokens,
         "token_count": stats.token_count,
         "history_turns_dropped": stats.history_turns_dropped,
+        "results_compacted": stats.results_compacted,
         "duration_ms": run.duration_ms,
         "tools": stats.tools,
     }
@@ -193,7 +199,7 @@ def _finish(run: AiRun, stats: Stats, started: float, status: str, code: str) ->
     run.finished_at = timezone.now()
     run.duration_ms = int((time.monotonic() - started) * 1000)
     for f in ("model_calls", "repairs", "forced_final", "tool_calls", "tools", "input_tokens", "output_tokens",
-              "max_prompt_tokens", "token_count", "history_turns_dropped"):  # fmt: skip
+              "max_prompt_tokens", "token_count", "history_turns_dropped", "results_compacted"):  # fmt: skip
         setattr(run, f, getattr(stats, f))
     run.save()
     log.info(
@@ -227,14 +233,21 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         force = stats.model_calls == MAX_MODEL_CALLS - 1 or stats.tool_calls >= MAX_TOOL_CALLS or invalid_repeats >= 2
         stats.forced_final |= force
 
-        # Input budget: measured with the model's tokenizer; the oldest retained turns go first.
+        # Input budget, measured with the model's tokenizer and chat template. Over budget: the oldest retained
+        # turns go first; then this run's largest tool results are replaced by an explicit too_large notice (the
+        # model is told, and its answer must then declare uncertainty); the question itself is never dropped.
         while True:
             messages = [system, *[m for turn in history for m in turn], *current]
             tokens, method = provider.count_tokens(messages, specs)
-            if tokens <= settings.AI_INPUT_TOKEN_BUDGET or not history:
+            if tokens <= settings.AI_INPUT_TOKEN_BUDGET:
                 break
-            history.pop(0)
-            stats.history_turns_dropped += 1
+            if history:
+                history.pop(0)
+                stats.history_turns_dropped += 1
+            elif not _compact_largest(current):
+                break
+            else:
+                stats.results_compacted += 1
         stats.token_count = method
         stats.max_prompt_tokens = max(stats.max_prompt_tokens, tokens)
         if tokens > settings.AI_INPUT_TOKEN_BUDGET:
@@ -265,10 +278,9 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         current.append(context.assistant_calls(turn.tool_calls))
         finals = [c for c in turn.tool_calls if c.name == "final_answer"]
         for call in [c for c in turn.tool_calls if c.name != "final_answer"]:
-            payload, outcome, records, ms = _tool_call(ctx, call, seen, stats, run_id, results_bytes)
-            if outcome == "duplicate" and payload.get("result") in ("invalid", "refused"):
-                invalid_repeats += 1
-            if outcome not in ("duplicate",):
+            payload, outcome, records, ms, repeated_failure = _tool_call(ctx, call, seen, stats, run_id, results_bytes)
+            invalid_repeats += repeated_failure
+            if outcome != "duplicate":
                 results_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
             stats.tools.append({"name": call.name[:60], "outcome": outcome, "ms": round(ms), "records": records})
             current.append(context.tool_message(call.id, payload))
@@ -280,6 +292,8 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
                 args, errors = None, ["arguments are not valid JSON"]
             else:
                 errors = answer.check(args, language, ctx, set(ctx.handles.table))
+                if not errors and stats.results_compacted and args["uncertainty"] == "none":
+                    errors = ["$.uncertainty: some results were left out (too_large): use partial or high"]
             stats.trace.append({"name": "final_answer", "outcome": "ok" if not errors else "invalid",
                                 "errors": errors[:5]})  # fmt: skip
             if not errors and final is None:
@@ -294,22 +308,39 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
             raise _incomplete()
 
 
-def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[dict, str, int, float]:
+def _compact_largest(current: list[dict]) -> bool:
+    """Replace this run's largest not yet compacted tool result with the too_large notice. False if none is left."""
+    candidates = [m for m in current if m["role"] == "tool" and len(m["content"]) > 400]
+    if not candidates:
+        return False
+    largest = max(candidates, key=lambda m: len(m["content"]))
+    largest["content"] = json.dumps(COMPACTED)
+    return True
+
+
+def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[dict, str, int, float, bool]:
+    """(payload for the model, outcome, records, ms, whether this repeats an invalid or refused call)."""
     stats.tool_calls += 1
     if stats.tool_calls > MAX_TOOL_CALLS:
         stats.trace.append({"name": call.name[:60], "outcome": "limit"})
-        return {"result": "refused", "detail": "Tool call limit reached. Call final_answer now."}, "limit", 0, 0.0
+        return (
+            {"result": "refused", "detail": "Tool call limit reached. Call final_answer now."},
+            "limit",
+            0,
+            0.0,
+            False,
+        )
     try:
         args = json.loads(call.arguments or "{}")
         if not isinstance(args, dict):
             raise ValueError
     except ValueError:
         stats.trace.append({"name": call.name[:60], "outcome": "invalid_json"})
-        return {"result": "invalid", "errors": ["arguments must be a JSON object"]}, "invalid", 0, 0.0
+        return {"result": "invalid", "errors": ["arguments must be a JSON object"]}, "invalid", 0, 0.0, False
     key = call.name + json.dumps(args, sort_keys=True, ensure_ascii=False)
     if key in seen:
         stats.trace.append({"name": call.name[:60], "args": args, "outcome": "duplicate"})
-        return {**seen[key], "duplicate_call": True}, "duplicate", 0, 0.0
+        return dict(DUPLICATE), "duplicate", 0, 0.0, seen[key]["result"] in ("invalid", "refused")
     if limits.cancelled(ctx.user.pk, run_id):
         raise AssistantError(409, "ai_cancelled", "The question was cancelled.")
     policy.recheck(ctx.user, ctx.project.pk, ctx.role)  # before every tool execution
@@ -322,4 +353,4 @@ def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[di
                              "or answer with what you have and say that it is incomplete."}  # fmt: skip
     seen[key] = payload
     stats.trace.append({"name": call.name[:60], "args": args, "outcome": payload["result"]})
-    return payload, payload["result"], result.records, ms
+    return payload, payload["result"], result.records, ms, False

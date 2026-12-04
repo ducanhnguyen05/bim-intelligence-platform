@@ -1,9 +1,12 @@
 """A small JSON Schema validator for the subset the assistant's tools use.
 
-The same schema is sent to the model (as a strict function definition) and enforced here, so arguments the model
-produces are checked by the server whatever the model server did. Supported: type (a name or a list including
-"null"), enum, const, pattern, minLength, maxLength, format "date", minimum, maximum, minItems, maxItems,
-uniqueItems, items, properties, required, additionalProperties: false.
+The schema is enforced here, so arguments the model produces are checked by the server whatever the model server
+did. The model is sent a relaxed copy (relax()): the same structure, types, enums and required fields, without the
+bounded constraints (lengths, patterns, item counts, uniqueness). In CP1 those made constrained decoding about three
+times slower on the local server (final answers at 14-18 instead of ~47 tokens/s); the server still enforces them.
+
+Supported: type (a name or a list including "null"), enum, const, pattern, minLength, maxLength, format "date",
+minimum, maximum, minItems, maxItems, uniqueItems, items, properties, required, additionalProperties: false.
 
 Errors name the field path and the rule, never echo long values back.
 """
@@ -22,6 +25,18 @@ _TYPES = {
     "boolean": lambda v: isinstance(v, bool),
     "null": lambda v: v is None,
 }
+
+
+_EXPENSIVE = ("maxLength", "minLength", "pattern", "maxItems", "minItems", "uniqueItems", "format")
+
+
+def relax(schema):
+    """The model-facing copy of a schema: everything except the constraints that are slow to decode."""
+    if isinstance(schema, dict):
+        return {k: relax(v) for k, v in schema.items() if k not in _EXPENSIVE}
+    if isinstance(schema, list):
+        return [relax(v) for v in schema]
+    return schema
 
 
 def _short(value) -> str:

@@ -77,6 +77,7 @@ def test_generate_sends_the_cp0_configuration_and_parses_tool_calls(server):
     body = req["body"]
     assert body["model"] == "qwen3.5-9b" and body["tool_choice"] == choice and body["max_tokens"] == 1500
     assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert body["parallel_tool_calls"] is False  # one call per turn
     assert (body["temperature"], body["top_p"], body["top_k"]) == (0.7, 0.8, 20)
     assert "stream" not in body
 

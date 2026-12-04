@@ -9,7 +9,8 @@ Network rules, enforced on every request:
 - the key is read from AI_LOCAL_API_KEY_FILE when needed and sent only in the Authorization header.
 
 Model settings (CP0): tool_choice "required" or a named tool, strict tool schemas, thinking off, the CP0 sampling
-reference. Reasoning text, if a server returns any, is discarded.
+reference; one tool call per turn (CP1: without it the model sometimes emitted many calls in one turn).
+Reasoning text, if a server returns any, is discarded.
 """
 
 from __future__ import annotations
@@ -120,6 +121,7 @@ class LocalProvider(Provider):
             "messages": messages,
             "tools": tools,
             "tool_choice": tool_choice,
+            "parallel_tool_calls": False,  # one call per turn, enforced in the grammar (vLLM: maxItems 1)
             "max_tokens": max_tokens,
             "chat_template_kwargs": NO_THINKING,
             **SAMPLING,

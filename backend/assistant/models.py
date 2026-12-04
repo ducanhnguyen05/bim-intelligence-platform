@@ -44,6 +44,7 @@ class AiRun(models.Model):
     max_prompt_tokens = models.PositiveIntegerField(default=0)
     token_count = models.CharField(max_length=16, blank=True, default="")  # "tokenizer" or "estimate"
     history_turns_dropped = models.PositiveSmallIntegerField(default=0)
+    results_compacted = models.PositiveSmallIntegerField(default=0)  # tool results replaced to fit the budget
 
     class Meta:
         db_table = "ai_run"
