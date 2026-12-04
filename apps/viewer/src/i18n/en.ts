@@ -249,6 +249,7 @@ export const en = {
   "prop.err.element_changed": "The element changed; nothing was changed. Ask again.",
   "prop.err.element_removed": "The element is no longer in the model; nothing was changed.",
   "prop.err.target_not_found": "The task or element is no longer available; nothing was changed.",
+  "prop.err.answer_refused": "The assistant refused this request, so this proposal cannot be confirmed.",
   "prop.err.run_incomplete": "The answer that prepared this proposal did not finish, so it cannot be confirmed.",
   "prop.err.task_completed": "The task is completed; nothing was changed.",
   "prop.err.other": "Not carried out (code {code}); nothing was changed.",

@@ -783,6 +783,26 @@ def test_a_failed_run_leaves_no_confirmable_proposal(riverside, ai_on):  # noqa:
     assert c.post(f"/api/assistant/proposals/{p.pk}/confirm/", content_type="application/json").status_code == 409
 
 
+def test_a_refusal_comes_without_cards(riverside, ai_on):  # noqa: F811
+    """CP3 dev run 1, cp3-13: asked for a priority change a worker may not make, the model refused in its answer
+    but had prepared a status change nobody asked for. A refusing answer never shows a card: it is withdrawn."""
+    script(
+        turn(call("search_tasks", {"text": "Hang door G-01"})),
+        turn(call("propose_update_task", {"task": "T1", "status": "in_progress"})),
+        turn(final("You cannot change the priority of this task.", ["T1"], status="not_permitted")),
+    )
+    before = snapshot_business()
+    r, d = ask(riverside, "demo.installer", "Change the priority of my task Hang door G-01 to high.")
+    assert r.status_code == 200, d
+    assert d["status"] == "not_permitted" and d["proposals"] == []
+    p = AiProposal.objects.get()
+    assert (p.state, p.failure_code) == ("failed", "answer_refused")
+    c = client(riverside.users["demo.installer"])
+    assert c.get(f"/api/projects/{riverside.project.pk}/assistant/proposals/").json() == {"proposals": []}
+    assert c.post(f"/api/assistant/proposals/{p.pk}/confirm/", content_type="application/json").status_code == 409
+    assert snapshot_business() == before
+
+
 def test_a_clarification_follow_up_keeps_the_proposal_tools(riverside, ai_on):  # noqa: F811
     p1 = script(turn(final("Which door do you mean, G-01 or G-02?", status="needs_clarification")))
     r, d = ask(riverside, "demo.manager", "Create a task for painting the door")

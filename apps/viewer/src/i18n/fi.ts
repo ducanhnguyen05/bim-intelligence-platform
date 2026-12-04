@@ -251,6 +251,7 @@ export const fi: Record<keyof typeof en, string> = {
   "prop.err.element_changed": "Elementti muuttui; mitään ei muutettu. Kysy uudelleen.",
   "prop.err.element_removed": "Elementti ei ole enää mallissa; mitään ei muutettu.",
   "prop.err.target_not_found": "Tehtävä tai elementti ei ole enää saatavilla; mitään ei muutettu.",
+  "prop.err.answer_refused": "Avustaja kieltäytyi tästä pyynnöstä, joten ehdotusta ei voi vahvistaa.",
   "prop.err.run_incomplete": "Ehdotuksen valmistellut vastaus ei valmistunut, joten sitä ei voi vahvistaa.",
   "prop.err.task_completed": "Tehtävä on valmis; mitään ei muutettu.",
   "prop.err.other": "Ei toteutettu (koodi {code}); mitään ei muutettu.",

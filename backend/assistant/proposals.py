@@ -413,12 +413,13 @@ def _record(ctx: RunContext, kind: str, stored: dict, preview: dict, expected: d
     return Result("proposed", {"proposal": p.sequence, "summary": _summary(kind, preview), "note": NOT_DONE})
 
 
-def abandon_run(run_id) -> None:
-    """A run that failed after making proposals: its proposals were never shown, so they can never be confirmed."""
+def abandon_run(run_id, code: str = "run_incomplete") -> None:
+    """Proposals that are never shown, so they can never be confirmed: the run failed after making them
+    (`run_incomplete`), or its answer refused the request (`answer_refused`; a card must not contradict the answer)."""
     now = timezone.now()
     for p in AiProposal.objects.filter(run_ref=run_id, state=State.PENDING):
         AiProposal.objects.filter(pk=p.pk, state=State.PENDING).update(state=State.FAILED, decided_at=now,
-                                                                       failure_code="run_incomplete")  # fmt: skip
+                                                                       failure_code=code)  # fmt: skip
 
 
 # --- cards ------------------------------------------------------------------------------------------------------

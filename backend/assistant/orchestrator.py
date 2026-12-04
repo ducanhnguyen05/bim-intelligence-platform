@@ -46,6 +46,7 @@ MAX_REPAIRS = 2
 MAX_RESULTS_BYTES = 16_000  # all tool results of one run, serialized
 MAX_QUESTION_CHARS = 2000
 LANGUAGES = ("en", "fi")
+REFUSALS = ("refused", "not_permitted")  # final statuses that come without proposal cards
 FINAL = {"type": "function", "function": {"name": "final_answer"}}
 NOTE_PLAIN = "[server] Plain text is not shown to the user. Call a tool, or call final_answer with your answer."
 NOTE_LENGTH = "[server] Your previous reply was cut off because it was too long. Reply again, shorter."
@@ -150,9 +151,14 @@ def ask(req: Ask) -> dict:
             refs = answer.referenced(final)
             cards = answer.cards(ctx, refs)
             suggestion = answer.viewer_targets(ctx, final["viewer_action"], cards)
+            status = semantics.status(final["status"], stats.signals)
+            if status in REFUSALS:
+                # A refusal comes without cards: a proposal the model prepared anyway (seen in CP3 dev runs: a status
+                # change offered while refusing a priority change the role may not make) is withdrawn, unseen.
+                proposals.abandon_run(run_id, "answer_refused")
             response = {
                 "run_id": str(run_id),
-                "status": semantics.status(final["status"], stats.signals),
+                "status": status,
                 "language": final["language"],
                 "answer": {"text": answer.clean_answer_text(final["answer"]),
                            "segments": answer.segments(answer.clean_answer_text(final["answer"]))},
@@ -161,7 +167,8 @@ def ask(req: Ask) -> dict:
                 "viewer_action": suggestion,
                 "viewer_targets": answer.offered_targets(question, suggestion, answer.cited(final), cards),
                 "uncertainty": final["uncertainty"],
-                "proposals": proposals.cards_for_run(req.user, run_id),  # from the database, never the model's text
+                # From the database, never the model's text; none with a refusal (withdrawn above, never shown).
+                "proposals": [] if status in REFUSALS else proposals.cards_for_run(req.user, run_id),
                 "unavailable": semantics.merge(
                     final["unavailable"], semantics.server_entries(question, role, stats.signals, req.language), role
                 ),
