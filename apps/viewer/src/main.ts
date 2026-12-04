@@ -391,6 +391,8 @@ declare global {
       /** Runs the 30-second refresh now (tests). */
       pollNow: () => Promise<void>;
       workspace: () => { projectId: string | null; role: string | null };
+      /** The AI layer: GlobalIds the engine draws in the AI colour, and whether a view can be restored. */
+      ai: () => { highlighted: string[]; canRestore: boolean; layer: string[] };
     };
   }
 }
@@ -410,6 +412,7 @@ window.__bim1 = {
   },
   pollNow: () => ws.check(),
   workspace: () => ({ projectId: ws.project?.id ?? null, role: ws.role }),
+  ai: () => ({ ...aiView.state, layer: engine?.getAiHighlight() ?? [] }),
 };
 
 fileInput.addEventListener("change", () => {
@@ -516,6 +519,7 @@ async function openSavedVersion(versionId: string): Promise<boolean> {
     if (source.kind !== "saved" || source.version.id !== v.id) return false;
     openProjectId = model.project;
     openModelName = model.name;
+    panel.render(); // the panel's 3D context line names the model and version just opened
     await taskLayer.attach(v, model.project);
     renderWorkspaceNav();
     return source.kind === "saved" && source.version.id === v.id;

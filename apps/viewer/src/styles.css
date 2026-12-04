@@ -23,7 +23,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
 .privacy { font-size: 12px; color: #166534; background: #dcfce7; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 
 /* Layout: viewer + side panel; stacks on narrow screens */
-.layout { display: grid; grid-template-columns: 1fr minmax(320px, 400px); height: calc(100% - 52px); }
+.layout { display: grid; grid-template-columns: 1fr minmax(320px, 400px); height: calc(100% - var(--topbar-h, 52px)); }
 .viewport { position: relative; overflow: hidden; min-height: 300px; }
 .viewport canvas { display: block; }
 .side { border-left: 1px solid var(--line); background: #fff; overflow: auto; }
