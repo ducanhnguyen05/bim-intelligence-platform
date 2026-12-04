@@ -10,6 +10,7 @@ Accounts get random passwords, printed once. Re-running changes nothing unless -
 
 from __future__ import annotations
 
+import os
 import secrets
 from datetime import timedelta
 from pathlib import Path
@@ -141,8 +142,16 @@ class Command(BaseCommand):
         parser.add_argument(
             "--reset-passwords", action="store_true", help="Give the existing demo accounts new random passwords."
         )
+        parser.add_argument(
+            "--credentials-file",
+            help="Write the account table (with the passwords) to this new file, mode 600, instead of printing it. "
+            "Nothing secret is printed then: use this whenever the output is logged or filtered.",
+        )
 
-    def handle(self, *args, reset_passwords, **options):
+    def handle(self, *args, reset_passwords, credentials_file=None, **options):
+        self.credentials_file = credentials_file
+        if credentials_file and os.path.lexists(credentials_file):
+            raise CommandError(f"Refusing to overwrite {credentials_file}: give a path that does not exist yet.")
         if not env_bool("ALLOW_DEMO_DATA", False):
             raise CommandError(
                 "Refusing to create demo accounts: set ALLOW_DEMO_DATA=true for this command only "
@@ -223,9 +232,19 @@ class Command(BaseCommand):
         return passwords
 
     def report(self, passwords: dict[str, str], headline: str) -> None:
-        self.stdout.write(headline)
-        self.stdout.write("Demo accounts (synthetic; the passwords are shown only now):")
-        self.stdout.write(f"  {'ROLE':<9} {'USERNAME':<18} {'PASSWORD':<18} WHO")
+        lines = ["Demo accounts (synthetic; the passwords are shown only now):",
+                 f"  {'ROLE':<9} {'USERNAME':<18} {'PASSWORD':<18} WHO"]  # fmt: skip
         for role, username, who in ACCOUNTS:
             if username in passwords:
-                self.stdout.write(f"  {role:<9} {username:<18} {passwords[username]:<18} {who}")
+                lines.append(f"  {role:<9} {username:<18} {passwords[username]:<18} {who}")
+        self.stdout.write(headline)
+        if not self.credentials_file:
+            self.stdout.write("\n".join(lines))
+            return
+        # The file is created here (O_EXCL), readable by its owner only, before any secret is written to it.
+        fd = os.open(self.credentials_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        users = ", ".join(u for _, u, _ in ACCOUNTS if u in passwords)
+        self.stdout.write(f"Demo accounts: {users}. Their passwords were written to {self.credentials_file} "
+                          "(mode 600) and are not shown here.")  # fmt: skip

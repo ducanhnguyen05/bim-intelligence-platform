@@ -154,6 +154,14 @@ AI_RUN_DEADLINE_SECONDS = env_int("AI_RUN_DEADLINE_SECONDS", 60)  # inside the 1
 AI_PROVIDER_TIMEOUT_SECONDS = env_int("AI_PROVIDER_TIMEOUT_SECONDS", 25)
 AI_MAX_CONCURRENT_RUNS = env_int("AI_MAX_CONCURRENT_RUNS", 2)  # across every server process (advisory locks)
 AI_USER_DAILY_TOKENS = env_int("AI_USER_DAILY_TOKENS", 500_000)  # input + output tokens per user per 24 h
+# Switching the allowance off (0) is for explicitly configured smoke/evaluation environments only: repeated
+# evaluation runs as the same demo users would exhaust it. Normal deployments keep a positive limit.
+AI_EVALUATION_ENVIRONMENT = env_bool("AI_EVALUATION_ENVIRONMENT", False)
+if AI_USER_DAILY_TOKENS < 0 or (AI_USER_DAILY_TOKENS == 0 and not (AI_EVALUATION_ENVIRONMENT and BIM_ENV != "prod")):
+    raise RuntimeError(
+        "AI_USER_DAILY_TOKENS must be positive; 0 (no allowance) needs AI_EVALUATION_ENVIRONMENT=true and is "
+        "refused with BIM_ENV=prod"
+    )
 AI_RUN_RETENTION_DAYS = env_int("AI_RUN_RETENTION_DAYS", 90)  # ai_run metadata; purged by manage.py ai_purge_runs
 # Include each run's validated tool calls in the API response. For tests and evaluation only.
 AI_EVAL_TRACE = env_bool("AI_EVAL_TRACE", False)

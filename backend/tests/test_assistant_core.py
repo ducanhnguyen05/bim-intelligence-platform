@@ -222,6 +222,22 @@ def test_hosted_providers_are_refused_at_startup(provider):
     assert "AI_PROVIDER must be local, fake or disabled" in r.stderr
 
 
+def _start(**env_vars):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AI_")}
+    env.update({"DJANGO_SETTINGS_MODULE": "config.settings_test", **env_vars})
+    return subprocess.run([sys.executable, "-c", "import django; django.setup()"], cwd=BACKEND, env=env,
+                          capture_output=True, text=True, timeout=60)  # fmt: skip
+
+
+def test_the_daily_allowance_is_switched_off_only_in_an_evaluation_environment():
+    """CP1 deviation 5, as approved: AI_USER_DAILY_TOKENS=0 only where explicitly configured for evaluation."""
+    refused = _start(AI_USER_DAILY_TOKENS="0")
+    assert refused.returncode != 0 and "AI_USER_DAILY_TOKENS must be positive" in refused.stderr
+    assert _start(AI_USER_DAILY_TOKENS="-5").returncode != 0
+    assert _start(AI_USER_DAILY_TOKENS="0", AI_EVALUATION_ENVIRONMENT="true").returncode == 0
+    assert _start().returncode == 0  # the default allowance
+
+
 def test_the_final_answer_schema_is_strict_compatible():
     """Strict tool schemas: every object closes additionalProperties and requires all of its properties."""
 

@@ -80,6 +80,32 @@ def test_creates_the_team_model_and_tasks(monkeypatch, storage):
     assert authenticate(username="demo.manager", password=creds["demo.manager"]) is None
 
 
+def test_credentials_file_keeps_passwords_out_of_the_output(monkeypatch, storage, tmp_path):
+    """Regression (v0.5.0 CP1): a script filtered seed_demo's printed table with a pattern that missed its column
+    layout, and three demo passwords reached a console log. With --credentials-file nothing secret is printed at
+    all, so no filter is needed: the table goes to a new file readable by its owner only."""
+    monkeypatch.setenv("ALLOW_DEMO_DATA", "true")
+    created = tmp_path / "created.txt"
+    output = run("--credentials-file", str(created))
+    creds = passwords(created.read_text())
+    assert set(creds) == {a[1] for a in ACCOUNTS}
+    assert (created.stat().st_mode & 0o777) == 0o600
+    assert not any(p in output for p in creds.values()) and "PASSWORD" not in output
+    assert str(created) in output and "demo.manager" in output
+
+    reset = tmp_path / "reset.txt"
+    output = run("--reset-passwords", "--credentials-file", str(reset))
+    fresh = passwords(reset.read_text())
+    assert (reset.stat().st_mode & 0o777) == 0o600
+    assert not any(p in output for p in [*creds.values(), *fresh.values()])
+    assert authenticate(username="demo.manager", password=fresh["demo.manager"]) is not None
+
+    # An existing file is never overwritten or widened, and nothing changes then.
+    with pytest.raises(CommandError, match="Refusing to overwrite"):
+        run("--reset-passwords", "--credentials-file", str(reset))
+    assert authenticate(username="demo.manager", password=fresh["demo.manager"]) is not None
+
+
 def test_logistics_demo_state(monkeypatch, storage):
     """The materials part of the demo: imported through the import service, every readiness state the walkthrough
     shows, and an inventory that reconciles with its ledger."""

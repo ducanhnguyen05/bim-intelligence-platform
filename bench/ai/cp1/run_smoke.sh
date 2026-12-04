@@ -9,7 +9,7 @@ set -a; . ./.env; set +a
 unset STORAGE_ROOT HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy
 export POSTGRES_DB=bim_platform_ai STORAGE_ROOT=/home/user/persistent/llm/cp1/storage
 export AI_ENABLED=true AI_PROVIDER=local AI_LOCAL_API_KEY_FILE=$HOME/.config/bim-platform/local_llm_api_key
-export AI_USER_DAILY_TOKENS=0  # evaluation DB only: repeated runs would exhaust the per-user daily allowance (seen in run7)
+export AI_EVALUATION_ENVIRONMENT=true AI_USER_DAILY_TOKENS=0  # evaluation DB only: repeated runs would exhaust the per-user daily allowance (seen in run7)
 nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader -l 1 > "$OUT/gpu_$RUN.csv" &
 GPU=$!
 trap 'kill $GPU 2>/dev/null || true' EXIT
