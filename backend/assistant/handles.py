@@ -1,6 +1,7 @@
 """Conversation handles: the only references the model sees (ADR-005).
 
-T = task, E = element (a BimObject), B = model. The server maps each handle to a database id; the model never sees
+T = task, E = element (a BimObject), B = model, M = material (catalog entry), D = delivery line.
+The server maps each handle to a database id; the model never sees
 a database id and cannot name an object it was not shown. A handle the map does not contain is rejected. Handles
 are stable within a conversation (the map travels in the signed conversation token).
 """
@@ -9,11 +10,17 @@ from __future__ import annotations
 
 import re
 
-KINDS = {"T": "task", "E": "element", "B": "model"}
-PATTERN = r"^[TEB][1-9][0-9]{0,3}$"
+KINDS = {"T": "task", "E": "element", "B": "model", "M": "material", "D": "delivery_line"}
+PATTERN = r"^[TEBMD][1-9][0-9]{0,3}$"
+KIND_CLASS = "[TEBMD]"  # replaced by one letter to build a pattern for one kind
 _RE = re.compile(PATTERN)
-TEXT_REF = re.compile(r"\[([TEB][1-9][0-9]{0,3})\]")
+TEXT_REF = re.compile(r"\[([TEBMD][1-9][0-9]{0,3})\]")
 MAX_HANDLES = 400
+
+
+def pattern_for(kinds: str) -> str:
+    """The handle pattern for some kinds only, e.g. pattern_for("TE")."""
+    return PATTERN.replace(KIND_CLASS, f"[{kinds}]")
 
 
 class HandleLimit(Exception):

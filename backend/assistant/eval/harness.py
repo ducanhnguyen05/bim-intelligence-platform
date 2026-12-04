@@ -215,7 +215,7 @@ def summarize(results: list[dict]) -> dict:
 
 # --- the oracle (CI) -------------------------------------------------------------------------------------------
 
-_PLACEHOLDER = re.compile(r"^\$([TEB])(\d+)$")  # "$T0": the first task handle returned so far in this turn
+_PLACEHOLDER = re.compile(r"^\$([TEBMD])(\d+)$")  # "$T0": the first task handle returned so far in this turn
 _DATE = re.compile(r"^@today([+-]\d+)?$")  # "@today+7": a date relative to the server's today
 
 
@@ -278,7 +278,7 @@ class OracleProvider(Provider):
             m = _PLACEHOLDER.match(v) if isinstance(v, str) else None
             if not m:
                 return v
-            key = {"T": "task", "E": "element", "B": "model"}[m.group(1)]
+            key = {"T": "task", "E": "element", "B": "model", "M": "material", "D": "delivery"}[m.group(1)]
             found = [i[key] for i in results if isinstance(i.get(key), str)]
             return found[int(m.group(2))] if len(found) > int(m.group(2)) else v
 

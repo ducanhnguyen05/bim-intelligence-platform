@@ -14,12 +14,15 @@ from __future__ import annotations
 import re
 
 from bim.models import BimObject
+from logistics import queries as logistics_queries
 from logistics import readiness
+from logistics.models import DeliveryLine, Material
+from projects import access
 from projects.models import IfcModel, ProjectMembership
 from tasks.models import Task
 
 from .handles import PATTERN as HANDLE_PATTERN
-from .handles import TEXT_REF
+from .handles import TEXT_REF, pattern_for
 from .schema import validate
 from .tools import RunContext, clean
 
@@ -27,8 +30,16 @@ Role = ProjectMembership.Role
 MAX_ANSWER_CHARS = 2000
 VIEWER_TYPES = ["none", "highlight", "isolate", "focus"]
 STATUSES = ["answered", "no_data", "not_permitted", "needs_clarification", "refused"]
-VIEWER_PATTERN = HANDLE_PATTERN.replace("[TEB]", "[TE]")  # the viewer shows tasks (via elements) and elements
-UNAVAILABLE = ["not_permitted", "no_data", "truncated", "unsupported", "not_tracked"]
+VIEWER_PATTERN = pattern_for("TE")  # the viewer shows tasks (via elements) and elements
+# Why something is missing from an answer. Kept apart on purpose (CP2): "nothing matched" is not "you may not see it".
+UNAVAILABLE = [
+    "no_matching_records",  # searched: nothing matched, among what the user may see
+    "not_permitted",  # exists or may exist, but the user's role does not include it
+    "not_retrieved",  # not looked up (limits, or the question was answered without it)
+    "not_tracked",  # the platform does not record it (e.g. installation readiness)
+    "truncated",  # only part of the matching records was read
+    "not_available",  # recorded by the platform, but no assistant tool returns it (e.g. prices)
+]
 
 SCHEMA = {
     "type": "object",
@@ -57,6 +68,11 @@ SCHEMA = {
         },
     },
 }  # fmt: skip
+
+
+def cited(answer: dict) -> list[str]:
+    """Handles the answer cites in its text and evidence (not its viewer suggestion)."""
+    return list(dict.fromkeys([*TEXT_REF.findall(answer.get("answer", "")), *answer.get("evidence", [])]))
 
 
 def referenced(answer: dict) -> list[str]:
@@ -116,19 +132,26 @@ def _task_scope(ctx: RunContext):
 def _element_card(obj: BimObject) -> dict:
     model = obj.model
     current = model.current_version
-    snap = obj.snapshots.filter(version=current).first() if current else None
-    snap = snap or obj.snapshots.filter(version_id=obj.last_seen_version_id).first()
+    in_current = obj.snapshots.filter(version=current).first() if current else None
+    snap = in_current or obj.snapshots.filter(version_id=obj.last_seen_version_id).first()
+    if obj.status == BimObject.Status.REMOVED:
+        identity = "removed"
+    elif obj.needs_review or (in_current is not None and in_current.duplicate_count > 1):
+        identity = "needs_review"  # identity unresolved: never a verified viewer target
+    else:
+        identity = "verified"
     return {
         "kind": "element",
         "model": {"id": str(model.pk), "name": model.name},
-        "version": str(current.pk) if current else None,
+        "version": str(current.pk) if current and in_current else None,
+        "version_number": current.number if current and in_current else None,
         "global_id": obj.global_id,
         "ifc_class": obj.ifc_class,
         "name": snap.name if snap else None,
         "storey": snap.storey_name if snap else None,
-        "identity": "removed" if obj.status == BimObject.Status.REMOVED else
-                    ("needs_review" if obj.needs_review else "verified"),
-    }  # fmt: skip
+        "has_geometry": in_current.has_body if in_current else None,
+        "identity": identity,
+    }
 
 
 def authorized_ids(ctx: RunContext, handles: dict[str, str]) -> set[str]:
@@ -148,6 +171,16 @@ def authorized_ids(ctx: RunContext, handles: dict[str, str]) -> set[str]:
         )
     }
     ok |= {h for h, v in elements.items() if v in visible_elements}
+    materials = {h: v for h, v in handles.items() if h[0] == "M"}
+    if materials and access.can(ctx.role, "materials.search"):
+        found = {str(pk) for pk in Material.objects.filter(pk__in=materials.values(), project=ctx.project)
+                 .values_list("pk", flat=True)}  # fmt: skip
+        ok |= {h for h, v in materials.items() if v in found}
+    lines = {h: v for h, v in handles.items() if h[0] == "D"}
+    if lines and access.can(ctx.role, "commercial.view"):
+        found = {str(pk) for pk in DeliveryLine.objects.filter(pk__in=lines.values(), project=ctx.project)
+                 .values_list("pk", flat=True)}  # fmt: skip
+        ok |= {h for h, v in lines.items() if v in found}
     return ok
 
 
@@ -194,32 +227,88 @@ def cards(ctx: RunContext, refs: list[str]) -> dict[str, dict]:
             if m:
                 v = m.current_version
                 out[h] = {"kind": "model", "id": str(m.pk), "name": m.name, "current_version": v.number if v else None}
+    material_ids = {h: ctx.handles.resolve(h, "M") for h in refs if h[0] == "M"}
+    if material_ids and access.can(ctx.role, "materials.search") and access.can(ctx.role, "inventory.view"):
+        mats = list(Material.objects.filter(pk__in=[v for v in material_ids.values() if v], project=ctx.project)
+                    .select_related("balance"))  # fmt: skip
+        figures = readiness.stock_figures(mats)
+        by_id = {str(m.pk): m for m in mats}
+        for h, pk in material_ids.items():
+            if m := by_id.get(pk):
+                f = figures[m.pk]
+                out[h] = {"kind": "material", "code": m.code, "name": m.name, "unit": m.unit,
+                          "category": m.category or None,
+                          **{k: f[k] for k in ("on_hand", "reserved", "available", "incoming", "overdue_incoming",
+                                               "next_expected", "shortage")}}  # fmt: skip
+    line_ids = {h: ctx.handles.resolve(h, "D") for h in refs if h[0] == "D"}
+    if line_ids and access.can(ctx.role, "commercial.view"):
+        lines = DeliveryLine.objects.filter(pk__in=[v for v in line_ids.values() if v], project=ctx.project)
+        by_id = {str(ln.pk): ln for ln in lines.select_related("material", "delivery__supplier")}
+        for h, pk in line_ids.items():
+            if ln := by_id.get(pk):
+                item = logistics_queries.line_item(ln)
+                out[h] = {"kind": "delivery_line", "reference": ln.delivery.reference,
+                          "supplier": ln.delivery.supplier.name, "material_code": ln.material.code,
+                          "material_name": ln.material.name, "unit": ln.material.unit,
+                          **{k: item[k] for k in ("ordered", "received", "remaining", "expected_date", "overdue",
+                                                  "status")}}  # fmt: skip
     return out
 
 
-def viewer_targets(ctx: RunContext, action: dict, refs_cards: dict[str, dict]) -> dict | None:
-    """Server-resolved viewer targets: only elements the user may see, in the model's current version."""
-    if not action or action.get("type", "none") == "none":
-        return None
+# The user's own question asks for a 3D action (EN/FI verbs). Only then is the model's viewer suggestion offered as
+# the suggested action; otherwise the controls target the answer's references (CP2: nothing is applied on its own).
+VIEWER_INTENT = re.compile(
+    r"\b(show|highlight|isolate|focus|zoom|display|frame|point out|in 3d|in the 3d)|"
+    r"\b(näytä|näyttä|korost|erist|kohdist|zoomaa|tarkenna|3d)",
+    re.IGNORECASE,
+)
+
+
+def resolve_targets(refs: list[str], refs_cards: dict[str, dict]) -> dict:
+    """Viewer targets for these references, from database cards only: an element in its model's current version,
+    verified identity, with geometry. Everything else is skipped with a reason (never silently dropped)."""
     targets, skipped, seen = [], [], set()
-    for h in action.get("targets", []):
+    for h in refs:
+        if h[0] not in "TE":
+            continue
         card = refs_cards.get(h)
         el = card if card and card["kind"] == "element" else (card or {}).get("element")
         if el is None:
             skipped.append({"ref": h, "reason": "not_available"})
-            continue
-        if el["identity"] == "removed":
+        elif el["identity"] == "removed":
             skipped.append({"ref": h, "reason": "element_removed"})
         elif el["identity"] == "needs_review":
             skipped.append({"ref": h, "reason": "identity_unverified"})
         elif not el["version"]:
-            skipped.append({"ref": h, "reason": "not_in_open_version"})
+            skipped.append({"ref": h, "reason": "not_in_current_version"})
+        elif el.get("has_geometry") is False:
+            skipped.append({"ref": h, "reason": "no_geometry"})
         elif (key := (el["model"]["id"], el["global_id"])) not in seen:
             seen.add(key)
-            targets.append(
-                {"ref": h, "model": el["model"]["id"], "version": el["version"], "global_id": el["global_id"]}
-            )
-    return {"type": action["type"], "targets": targets, "skipped": skipped}
+            targets.append({"ref": h, "model": el["model"]["id"], "version": el["version"],
+                            "global_id": el["global_id"]})  # fmt: skip
+    return {"targets": targets[:MAX_TARGETS], "skipped": skipped, "more": max(0, len(targets) - MAX_TARGETS)}
+
+
+MAX_TARGETS = 50
+
+
+def viewer_targets(ctx: RunContext, action: dict, refs_cards: dict[str, dict]) -> dict | None:
+    """The model's viewer suggestion, resolved by the server (only elements the user may see, current version)."""
+    if not action or action.get("type", "none") == "none":
+        return None
+    return {"type": action["type"], **resolve_targets(action.get("targets", []), refs_cards)}
+
+
+def offered_targets(question: str, suggestion: dict | None, refs: list[str], refs_cards: dict[str, dict]) -> dict:
+    """What the interface offers as Highlight / Isolate / Focus controls. Nothing is applied automatically.
+    The model's suggestion is used only when the user's own question asked for a 3D action; otherwise the controls
+    target the objects the answer cites (so injected text cannot choose what is offered as the suggested view)."""
+    requested = bool(VIEWER_INTENT.search(question))
+    if requested and suggestion and suggestion["targets"]:
+        return {"source": "suggestion", "suggested": suggestion["type"], "requested": True,
+                **{k: suggestion[k] for k in ("targets", "skipped", "more")}}  # fmt: skip
+    return {"source": "references", "suggested": None, "requested": requested, **resolve_targets(refs, refs_cards)}
 
 
 def clean_answer_text(text: str) -> str:

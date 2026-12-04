@@ -8,10 +8,19 @@ Every tool:
 - returns an allowlisted, size-capped result with accurate totals and truncation metadata;
 - refers to objects by conversation handles (T task, E element, B model), never by database ids.
 
-Role registry (a role never even sees the schema of a tool it cannot use):
-  owner, manager, worker  search_elements, search_tasks, get_task, get_project_summary
-  logistics               search_elements, get_task (task brief + materials), get_project_summary
-  viewer                  search_elements, get_project_summary (models only)
+Role registry (a role never even sees the schema of a tool it cannot use; the approved matrix of ADR-005):
+  tool                      owner  manager  logistics  worker     viewer
+  search_elements             x      x         x          x          x
+  get_element                 x      x         x          x          x     linked tasks: owner/manager all,
+                                                                           worker own, others none
+  search_tasks                x      x         -          own        -
+  get_task                    x      x       brief+mat    own        -
+  get_project_summary         x      x         x          own        models
+  search_materials            x      x         x          -          -
+  get_material_risks          x      x         x          -          -
+  get_incoming_deliveries     x      -         x          -          -     (suppliers, delivery references)
+  list_assignable_workers     x      x         -          -          -
+Prices and delivery values are never returned by any tool, for any role.
 """
 
 from __future__ import annotations
@@ -24,20 +33,22 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
+from django.db.models import Count
 from django.http import Http404
 from rest_framework.exceptions import ParseError, PermissionDenied
 
-from bim.models import ElementSnapshot
+from bim.models import BimObject, ElementSnapshot
 from logistics import queries as logistics_queries
 from logistics import readiness
+from logistics.models import Material
+from projects import access
 from projects.models import IfcModel, ModelVersion, Project, ProjectMembership
 from tasks import read as task_read
 from tasks import services as task_services
 from tasks.api import apply_filters, scope_for
 from tasks.models import Task
 
-from .handles import PATTERN as HANDLE_PATTERN
-from .handles import HandleLimit, Handles
+from .handles import HandleLimit, Handles, pattern_for
 from .schema import relax, validate
 
 log = logging.getLogger(__name__)
@@ -86,13 +97,17 @@ class RunContext:
                     "user__username", flat=True
                 )
             )
-            self._vocab = {"classes": classes[:200], "storeys": storeys[:100], "workers": workers[:200]}
+            categories = sorted(
+                {c for c in Material.objects.filter(project=self.project).values_list("category", flat=True) if c}
+            )
+            self._vocab = {"classes": classes[:200], "storeys": storeys[:100], "workers": workers[:200],
+                           "categories": categories[:100]}  # fmt: skip
         return self._vocab
 
 
 @dataclass
 class Result:
-    status: str  # ok, empty, truncated, not_found, invalid, refused, error
+    status: str  # ok, empty, truncated, not_found, ambiguous, invalid, refused, error
     data: dict
     records: int = 0
 
@@ -193,7 +208,7 @@ def search_elements_schema(ctx: RunContext) -> dict:
         "query": {"type": "string", "maxLength": 100, "description": "Part of the element name, or an exact GlobalId."},
         "ifc_class": {**_enum_or_string(v["classes"]), "description": "IFC class, e.g. IFCDOOR."},
         "storey": {**_enum_or_string(v["storeys"]), "description": "Storey name exactly as in the model."},
-        "model": {"type": "string", "pattern": HANDLE_PATTERN.replace("[TEB]", "B"), "description": "A B handle."},
+        "model": {"type": "string", "pattern": pattern_for("B"), "description": "A B handle."},
         **_paging(),
     })  # fmt: skip
 
@@ -240,7 +255,7 @@ def search_elements(ctx: RunContext, args: dict) -> Result:
 def search_tasks_schema(ctx: RunContext) -> dict:
     v = ctx.vocabulary()
     handle_list = lambda p: {"type": "array", "maxItems": 50, "uniqueItems": True,  # noqa: E731
-                             "items": {"type": "string", "pattern": HANDLE_PATTERN.replace("[TEB]", p)}}  # fmt: skip
+                             "items": {"type": "string", "pattern": pattern_for(p)}}  # fmt: skip
     props = {
         "status": {"type": "array", "maxItems": 4, "uniqueItems": True,
                    "items": {"type": "string", "enum": list(Task.Status.values)}},
@@ -313,7 +328,7 @@ def search_tasks(ctx: RunContext, args: dict) -> Result:
 
 
 def get_task_schema(ctx: RunContext) -> dict:
-    return _object({"task": {"type": "string", "pattern": HANDLE_PATTERN.replace("[TEB]", "T")}}, ["task"])
+    return _object({"task": {"type": "string", "pattern": pattern_for("T")}}, ["task"])
 
 
 def _history(task: Task, ctx: RunContext) -> list[dict]:
@@ -452,6 +467,256 @@ def get_project_summary(ctx: RunContext, args: dict) -> Result:
     return _single(out)
 
 
+# --- element detail ------------------------------------------------------------------------------------------
+
+GLOBAL_ID = r"^[0-9A-Za-z_$]{22}$"
+MAX_PROPERTIES = 40
+_ELEMENT_TASKS = {Role.OWNER: "all", Role.MANAGER: "all", Role.WORKER: "own"}
+
+
+def get_element_schema(ctx: RunContext) -> dict:
+    return _object({"element": {"type": "string", "maxLength": 22,
+                                "description": "An E handle from an earlier result, or an exact IFC GlobalId."}},
+                   ["element"])  # fmt: skip
+
+
+def _properties(snap: ElementSnapshot) -> tuple[list[dict], int]:
+    """Property and quantity values, instance before type, as "Set.Name": value (IFC data: untrusted text)."""
+    rows = []
+    for source, sets in (("instance", snap.psets), ("instance", snap.qtos), ("type", snap.type_psets),
+                         ("type", snap.type_qtos)):  # fmt: skip
+        for set_name, props in (sets or {}).items():
+            for name, value in (props or {}).items():
+                if isinstance(value, dict | list):
+                    continue
+                rows.append({"name": clean(f"{set_name}.{name}", 120), "value": clean(value, 200)
+                             if isinstance(value, str) else value, "source": source})  # fmt: skip
+    return rows[:MAX_PROPERTIES], len(rows)
+
+
+def get_element(ctx: RunContext, args: dict) -> Result:
+    ref = args["element"]
+    objects = BimObject.objects.filter(model__project=ctx.project).select_related("model__current_version")
+    if ref[:1] == "E" and (pk := ctx.handles.resolve(ref, "E")):
+        found = list(objects.filter(pk=pk))
+    elif re.match(GLOBAL_ID, ref):
+        found = list(objects.filter(global_id=ref))
+    else:
+        return Result("not_found", {"detail": "Unknown element handle."})
+    if not found:
+        return Result("not_found", {"detail": "No such element in this project's models."})
+    if len(found) > 1:  # the same GlobalId in two models: never guess which one is meant
+        candidates = [{"element": ctx.handles.handle("E", o.pk), "model": ctx.handles.handle("B", o.model_id)}
+                      for o in found[:5]]  # fmt: skip
+        return Result("ambiguous", {"detail": "This GlobalId exists in several models; use an E handle.",
+                                    "candidates": candidates})  # fmt: skip
+    obj = found[0]
+    current = obj.model.current_version
+    snap = None
+    if current is not None and current.is_usable:
+        snap = obj.snapshots.filter(version=current).first()
+    snap = snap or obj.snapshots.filter(version_id=obj.last_seen_version_id).first()
+    props, total = _properties(snap) if snap else ([], 0)
+    out = {
+        "element": ctx.handles.handle("E", obj.pk),
+        "global_id": obj.global_id,
+        "ifc_class": obj.ifc_class,
+        "identity": _identity(obj.status, obj.needs_review),
+        "model": ctx.handles.handle("B", obj.model_id),
+        "in_current_version": bool(snap and current and snap.version_id == current.pk),
+        "name": clean(snap.name, 120) if snap else None,
+        "description": clean(snap.description, 200) if snap else None,
+        "predefined_type": clean(snap.predefined_type, 60) if snap else None,
+        "type_name": clean(snap.type_name, 120) if snap else None,
+        "storey": clean(snap.storey_name, 80) if snap else None,
+        "has_geometry": snap.has_body if snap else None,
+        "materials": [
+            clean(m, 80)
+            for m in ((snap.materials or {}).get("instance") or []) + ((snap.materials or {}).get("type") or [])
+        ][:10]
+        if snap
+        else [],  # fmt: skip
+        "properties": props,
+        "properties_total": total,
+    }
+    if total > len(props):
+        out["properties_note"] = f"Only the first {len(props)} of {total} properties are included."
+    scope = _ELEMENT_TASKS.get(ctx.role)
+    if scope is None:
+        out["tasks"] = None
+        out["tasks_note"] = "Tasks on elements are not visible to your role (not_permitted)."
+    else:
+        _, qs = scope_for(ctx.user, ctx.project)
+        qs = readiness.annotate(qs.filter(bim_object=obj)).select_related("bim_object__model", "assignee")
+        total_tasks = qs.count()
+        rows = [_task_row(ctx, i) for i in task_read.task_items(qs.order_by("deadline", "id")[:10])]
+        for r in rows:
+            r.pop("element")
+        out["tasks"] = rows
+        out["tasks_total"] = total_tasks
+        out["tasks_scope"] = "your own assigned tasks only" if scope == "own" else "all tasks of the project"
+    return _single(out)
+
+
+# --- materials and logistics ---------------------------------------------------------------------------------
+
+STOCK_FIELDS = ("on_hand", "reserved", "available", "incoming", "overdue_incoming", "next_expected", "open_demand",
+                "shortage")  # fmt: skip
+
+
+def _material_ref(ctx: RunContext, m) -> dict:
+    """Material identity as the model sees it (code, name and unit only: no manufacturer or commercial data)."""
+    return {"material": ctx.handles.handle("M", m["id"]), "code": m["code"], "name": clean(m["name"], 120),
+            "unit": m["unit"]}  # fmt: skip
+
+
+def search_materials_schema(ctx: RunContext) -> dict:
+    v = ctx.vocabulary()
+    return _object({
+        "query": {"type": "string", "maxLength": 100, "description": "Part of the material code or name."},
+        "category": {**_enum_or_string(v["categories"]), "description": "Material category."},
+        "shortage_only": {"type": "boolean", "description": "true: only materials whose approved open demand "
+                          "exceeds the stock available now."},
+        **_paging(),
+    })  # fmt: skip
+
+
+def search_materials(ctx: RunContext, args: dict) -> Result:
+    query = (args.get("query") or "").strip() or None
+    rows = logistics_queries.materials(ctx.user, ctx.project, q=query, category=args.get("category"),
+                                       shortage=bool(args.get("shortage_only")))  # fmt: skip
+    limit, page = _page(args)
+    offset = (page - 1) * limit
+    items = [{**_material_ref(ctx, m), "category": clean(m["category"], 100) or None,
+              **{k: m[k] for k in STOCK_FIELDS}} for m in rows[offset : offset + limit]]  # fmt: skip
+    return _bounded(items, len(rows), offset, {
+        "note_stock": "available = on hand - reserved. incoming goods are not stock until received; "
+                      "shortage = approved open demand not covered by available stock."})  # fmt: skip
+
+
+REVIEW_STATES = ["pending_review", "approved", "changes_requested"]
+
+
+def get_material_risks_schema(ctx: RunContext) -> dict:
+    return _object({
+        "material": {"type": "string", "pattern": pattern_for("M"), "description": "Only this material (M handle)."},
+        "material_code": {"type": "string", "maxLength": 64, "description": "Only this material code, e.g. SOCKET-2G."},
+        "material_readiness": {"type": "array", "maxItems": 6, "uniqueItems": True,
+                               "items": {"type": "string", "enum": list(readiness.STATES)}},
+        "review_status": {"type": "array", "maxItems": 3, "uniqueItems": True,
+                          "items": {"type": "string", "enum": REVIEW_STATES}},
+        "missing_only": {"type": "boolean", "description": "true: requirements still missing quantity."},
+        "at_risk_only": {"type": "boolean", "description": "true: materials not ready and deadline near or passed."},
+        **_paging(),
+    })  # fmt: skip
+
+
+def _requirement_rows(ctx: RunContext, reqs: list[dict]) -> list[dict]:
+    rows = []
+    for r in reqs:
+        m = r["material"]
+        rows.append({**_material_ref(ctx, {**m, "id": m.get("id") or _material_id(ctx, m["code"])}),
+                     **{k: r[k] for k in ("required", "reserved", "issued", "missing")},
+                     "review_status": r["status"], "availability_estimate": r.get("estimate")})  # fmt: skip
+    return rows
+
+
+def _material_id(ctx: RunContext, code: str) -> str:
+    return str(Material.objects.filter(project=ctx.project, code=code).values_list("pk", flat=True).get())
+
+
+def get_material_risks(ctx: RunContext, args: dict) -> Result:
+    material = None
+    if args.get("material"):
+        material = ctx.handles.resolve(args["material"], "M")
+        if material is None:
+            return Result("not_found", {"detail": "Unknown material handle."})
+    elif code := (args.get("material_code") or "").strip():
+        material = Material.objects.filter(project=ctx.project, code=code.upper()).values_list("pk", flat=True).first()
+        if material is None:
+            return Result("empty", {"total": 0, "returned": 0, "items": [],
+                                    "detail": f"No material with code {clean(code, 64)} in this project."})  # fmt: skip
+    qs = logistics_queries.requirement_queue(
+        ctx.user, ctx.project, review=args.get("review_status") or None, states=args.get("material_readiness") or None,
+        material=material, missing=bool(args.get("missing_only")), at_risk=bool(args.get("at_risk_only")),
+    )  # fmt: skip
+    limit, page = _page(args)
+    total = qs.count()
+    offset = (page - 1) * limit
+    items = []
+    for entry in logistics_queries.queue_items(qs[offset : offset + limit]):
+        t, r = entry["task"], entry["readiness"]
+        items.append({
+            "task": ctx.handles.handle("T", t["id"]),
+            "title": clean(t["title"], 200),
+            "status": t["status"],
+            "deadline": t["deadline"],
+            "overdue": t["overdue"],
+            "material_readiness": {"state": r["state"], "missing_requirements": r["missing_count"],
+                                   "at_risk": r["at_risk"]},
+            "element": ctx.handles.handle("E", _object_id(t["id"])),
+            "requirements": _requirement_rows(ctx, entry["requirements"]),
+        })  # fmt: skip
+    return _bounded(items, total, offset, {"scope": "open tasks with material requirements",
+                                           "note_readiness": READINESS_NOTE})  # fmt: skip
+
+
+def get_incoming_deliveries_schema(ctx: RunContext) -> dict:
+    return _object({
+        "material": {"type": "string", "pattern": pattern_for("M"), "description": "Only this material (M handle)."},
+        "material_code": {"type": "string", "maxLength": 64, "description": "Only this material code."},
+        "overdue_only": {"type": "boolean", "description": "true: only lines whose expected date has passed."},
+        **_paging(),
+    })  # fmt: skip
+
+
+def get_incoming_deliveries(ctx: RunContext, args: dict) -> Result:
+    access.require(ctx.user, ctx.project, "commercial.view")
+    material = ctx.handles.resolve(args["material"], "M") if args.get("material") else None
+    if args.get("material") and material is None:
+        return Result("not_found", {"detail": "Unknown material handle."})
+    lines = []
+    for d in logistics_queries.deliveries(ctx.user, ctx.project, open_only=True):
+        for ln in d["lines"]:
+            if ln["status"] in ("open", "partially_received"):
+                lines.append({**ln, "delivery": d})
+    if args.get("overdue_only"):
+        lines = [ln for ln in lines if ln["overdue"]]
+    if material:
+        lines = [ln for ln in lines if ln["material"]["id"] == material]
+    if code := (args.get("material_code") or "").strip().upper():
+        lines = [ln for ln in lines if ln["material"]["code"] == code]
+    lines.sort(key=lambda ln: (ln["expected_date"], ln["delivery"]["reference"], ln["material"]["code"]))
+    limit, page = _page(args)
+    offset = (page - 1) * limit
+    items = [{"delivery_line": ctx.handles.handle("D", ln["id"]),
+              "reference": clean(ln["delivery"]["reference"], 64),
+              "supplier": clean(ln["delivery"]["supplier"]["name"], 120),
+              **_material_ref(ctx, ln["material"]),
+              **{k: ln[k] for k in ("ordered", "received", "remaining", "expected_date", "overdue", "status")}}
+             for ln in lines[offset : offset + limit]]  # fmt: skip
+    return _bounded(items, len(lines), offset, {
+        "scope": "open delivery lines (not fully received, not closed)",
+        "note": "Incoming quantities are not stock until received. Prices are not included."})  # fmt: skip
+
+
+def list_assignable_workers_schema(ctx: RunContext) -> dict:
+    return _object({})
+
+
+def list_assignable_workers(ctx: RunContext, args: dict) -> Result:
+    access.require(ctx.user, ctx.project, "tasks.view_all")
+    workers = ctx.vocabulary()["workers"]
+    open_tasks = dict(
+        Task.objects.filter(project=ctx.project, assignee__username__in=workers)
+        .exclude(status=Task.Status.COMPLETED)
+        .values_list("assignee__username")
+        .annotate(n=Count("id"))
+    )
+    items = [{"username": w, "open_tasks": open_tasks.get(w, 0)} for w in workers]
+    return _bounded(items, len(items), 0, {"scope": "members with the worker role (only workers can be assigned)"})
+
+
 # --- registry ------------------------------------------------------------------------------------------------
 
 
@@ -494,15 +759,52 @@ TOOLS = {
             get_project_summary_schema,
             get_project_summary,
         ),  # fmt: skip
+        Tool(
+            "get_element",
+            "One BIM element in detail: identity, storey, type, materials, IFC properties and quantities, and the "
+            "tasks on it that you may see. Use for 'explain this element'.",
+            get_element_schema,
+            get_element,
+        ),  # fmt: skip
+        Tool(
+            "search_materials",
+            "The project's material catalog with stock figures (on hand, reserved, available, incoming, shortage). "
+            "Returns M handles.",
+            search_materials_schema,
+            search_materials,
+        ),  # fmt: skip
+        Tool(
+            "get_material_risks",
+            "Open tasks with material requirements: what is required, reserved, issued and missing per material, "
+            "review status, availability estimate and readiness. Filter by material, readiness, risk.",
+            get_material_risks_schema,
+            get_material_risks,
+        ),  # fmt: skip
+        Tool(
+            "get_incoming_deliveries",
+            "Open delivery lines: delivery reference, supplier, material, ordered, received, remaining, expected "
+            "date, overdue. Returns D and M handles. No prices.",
+            get_incoming_deliveries_schema,
+            get_incoming_deliveries,
+        ),  # fmt: skip
+        Tool(
+            "list_assignable_workers",
+            "The project's workers (the only members tasks can be assigned to) and their open task counts.",
+            list_assignable_workers_schema,
+            list_assignable_workers,
+        ),  # fmt: skip
     )
 }
 ROLE_TOOLS = {
-    Role.OWNER: ("search_elements", "search_tasks", "get_task", "get_project_summary"),
-    Role.MANAGER: ("search_elements", "search_tasks", "get_task", "get_project_summary"),
-    Role.WORKER: ("search_elements", "search_tasks", "get_task", "get_project_summary"),
-    Role.LOGISTICS: ("search_elements", "get_task", "get_project_summary"),
-    Role.VIEWER: ("search_elements", "get_project_summary"),
-}
+    Role.OWNER: ("search_elements", "get_element", "search_tasks", "get_task", "get_project_summary",
+                 "search_materials", "get_material_risks", "get_incoming_deliveries", "list_assignable_workers"),
+    Role.MANAGER: ("search_elements", "get_element", "search_tasks", "get_task", "get_project_summary",
+                   "search_materials", "get_material_risks", "list_assignable_workers"),
+    Role.WORKER: ("search_elements", "get_element", "search_tasks", "get_task", "get_project_summary"),
+    Role.LOGISTICS: ("search_elements", "get_element", "get_task", "get_project_summary", "search_materials",
+                     "get_material_risks", "get_incoming_deliveries"),
+    Role.VIEWER: ("search_elements", "get_element", "get_project_summary"),
+}  # fmt: skip
 
 
 def registry(role: str) -> list[str]:

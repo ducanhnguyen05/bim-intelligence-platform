@@ -18,8 +18,12 @@ pytestmark = pytest.mark.django_db
 Role = ProjectMembership.Role
 
 OVERDUE = {"Hang door G-01", "Install socket outlet 1-01"}
-# Commercial data: supplier names, delivery references, prices. No assistant tool returns any of it, for any role.
-COMMERCIAL = ("Demo Supplier", "DEL-A-", "DEL-B-", "supplier", "price", "cost", "unit_price", "€", "EUR")
+# Prices and delivery values: no assistant tool returns them, for any role (the demo's unit prices included).
+PRICES = ("unit_price", "currency", "€", "EUR", "14.50", "32.00", "6.80", "48.00")
+# Suppliers and delivery references: owners and logistics only (get_incoming_deliveries), as in the interface.
+SUPPLY = ("Demo Supplier", "DEL-A-", "DEL-B-")
+FULL_TOOLS = ["search_elements", "get_element", "search_tasks", "get_task", "get_project_summary", "search_materials",
+              "get_material_risks", "get_incoming_deliveries", "list_assignable_workers"]  # fmt: skip
 
 
 def run(ctx, name, args=None):
@@ -32,18 +36,22 @@ def titles(result) -> set[str]:
 
 
 def test_role_registries(riverside):  # noqa: F811
+    """The approved tool matrix (ADR-005, CP2)."""
     expect = {
-        "demo.owner": ["search_elements", "search_tasks", "get_task", "get_project_summary"],
-        "demo.manager": ["search_elements", "search_tasks", "get_task", "get_project_summary"],
-        "demo.electrician": ["search_elements", "search_tasks", "get_task", "get_project_summary"],
-        "demo.logistics": ["search_elements", "get_task", "get_project_summary"],
-        "demo.viewer": ["search_elements", "get_project_summary"],
-    }
+        "demo.owner": FULL_TOOLS,
+        "demo.manager": [t for t in FULL_TOOLS if t != "get_incoming_deliveries"],
+        "demo.electrician": ["search_elements", "get_element", "search_tasks", "get_task", "get_project_summary"],
+        "demo.logistics": ["search_elements", "get_element", "get_task", "get_project_summary", "search_materials",
+                           "get_material_risks", "get_incoming_deliveries"],
+        "demo.viewer": ["search_elements", "get_element", "get_project_summary"],
+    }  # fmt: skip
     for user, names in expect.items():
         ctx = ctx_for(riverside, user)
         assert tools.registry(ctx.role) == names
         assert [s["function"]["name"] for s in tools.specs(ctx, answer.SCHEMA)] == [*names, "final_answer"]
         assert all(s["function"]["strict"] for s in tools.specs(ctx, answer.SCHEMA))
+        for other in set(FULL_TOOLS) - set(names):  # never executed, whatever the arguments
+            assert run(ctx, other, {}).status == "refused"
 
 
 def test_only_managers_and_owners_can_filter_by_assignee(riverside):  # noqa: F811
@@ -150,23 +158,46 @@ def test_every_result_fits_the_size_cap(riverside):  # noqa: F811
         assert len(json.dumps(r.payload(), ensure_ascii=False).encode()) <= tools.MAX_RESULT_BYTES + 200
 
 
+REPRESENTATIVE = [  # every tool with argument sets that reach every field it can return
+    ("get_project_summary", {}), ("search_elements", {"limit": 50}), ("search_tasks", {"limit": 50}),
+    ("search_materials", {"limit": 50}), ("search_materials", {"shortage_only": True}),
+    ("get_material_risks", {"limit": 50}), ("get_material_risks", {"material_code": "SOCKET-2G"}),
+    ("get_incoming_deliveries", {"limit": 50}), ("get_incoming_deliveries", {"overdue_only": True}),
+    ("list_assignable_workers", {}),
+]  # fmt: skip
+
+
 @pytest.mark.parametrize("user", ["demo.owner", "demo.manager", "demo.electrician", "demo.logistics", "demo.viewer"])
-def test_no_tool_returns_commercial_data(riverside, user):  # noqa: F811
+def test_commercial_data_value_scan(riverside, user):  # noqa: F811
+    """Every tool x role x representative argument set, every task and element detail, and the reference cards
+    built from all of it: prices never appear; suppliers and delivery references only for owners and logistics."""
+    from bim.models import BimObject
+
     ctx = ctx_for(riverside, user)
-    calls = [("get_project_summary", {}), ("search_elements", {"limit": 50})]
-    if "search_tasks" in tools.registry(ctx.role):
-        calls.append(("search_tasks", {"limit": 50}))
-    seen = []
-    for name, args in calls:
-        seen.append(run(ctx, name, args).payload())
-    if "get_task" in tools.registry(ctx.role):
-        ids = Task.objects.filter(project=riverside.project).values_list("pk", flat=True)
-        for pk in ids:
-            h = ctx.handles.handle("T", pk)
-            seen.append(run(ctx, "get_task", {"task": h}).payload())
+    seen = [run(ctx, name, args).payload() for name, args in REPRESENTATIVE]
+    for pk in Task.objects.filter(project=riverside.project).values_list("pk", flat=True):
+        seen.append(run(ctx, "get_task", {"task": ctx.handles.handle("T", pk)}).payload())
+    for pk in BimObject.objects.filter(model__project=riverside.project).values_list("pk", flat=True)[:80]:
+        seen.append(run(ctx, "get_element", {"element": ctx.handles.handle("E", pk)}).payload())
+    seen.append(answer.cards(ctx, list(answer.authorized_ids(ctx, ctx.handles.table))))
     text = json.dumps(seen, ensure_ascii=False)
-    for word in COMMERCIAL:
+    for word in PRICES:
         assert word not in text, (user, word)
+    for word in SUPPLY:
+        assert (word in text) == (ctx.role in (Role.OWNER, Role.LOGISTICS)), (user, word)
+
+
+def test_delivery_and_material_references_are_reauthorized_per_role(riverside):  # noqa: F811
+    """A D or M handle smuggled into another role's conversation is not visible and gets no card."""
+    owner = ctx_for(riverside, "demo.owner")
+    line = run(owner, "get_incoming_deliveries", {}).data["items"][0]
+    material = run(owner, "search_materials", {"query": "SOCKET"}).data["items"][0]
+    table = {"D1": owner.handles.table[line["delivery_line"]], "M1": owner.handles.table[material["material"]]}
+    for user, visible in (("demo.manager", {"M1"}), ("demo.logistics", {"D1", "M1"}), ("demo.electrician", set()),
+                          ("demo.viewer", set())):  # fmt: skip
+        ctx = ctx_for(riverside, user, Handles(table, {"D": 1, "M": 1}))
+        assert answer.authorized_ids(ctx, table) == visible, user
+        assert set(answer.cards(ctx, ["D1", "M1"])) == visible, user
 
 
 def test_tools_take_no_identity_arguments(riverside):  # noqa: F811
@@ -184,3 +215,93 @@ def test_the_model_gets_relaxed_schemas_and_the_server_enforces_the_full_ones(ri
     assert run(ctx, "get_task", {"task": "T" + "1" * 10}).status == "invalid"  # the pattern still applies
     assert run(ctx, "search_tasks", {"status": ["blocked", "blocked"]}).status == "invalid"  # uniqueItems
     assert run(ctx, "search_tasks", {"deadline_before": "tomorrow"}).status == "invalid"  # format date
+
+
+# --- the CP2 tools ---------------------------------------------------------------------------------------------
+
+
+def _element(riverside, name):  # noqa: F811
+    from bim.models import BimObject
+
+    return BimObject.objects.get(model__project=riverside.project, snapshots__name=name,
+                                 snapshots__version=riverside.project.ifc_models.get().current_version)  # fmt: skip
+
+
+def test_get_element_details_and_role_scoped_tasks(riverside):  # noqa: F811
+    board = _element(riverside, "Main distribution board")  # two electrician tasks
+    door = _element(riverside, "Door G-01")  # one installer task
+    manager = ctx_for(riverside, "demo.manager")
+    r = run(manager, "get_element", {"element": board.global_id})
+    assert r.status == "ok" and r.data["identity"] == "verified" and r.data["in_current_version"]
+    assert r.data["ifc_class"] == board.ifc_class and r.data["name"] == "Main distribution board"
+    assert len(r.data["properties"]) <= tools.MAX_PROPERTIES and r.data["properties_total"] >= len(r.data["properties"])
+    assert {t["title"] for t in r.data["tasks"]} == {"Install main distribution board", "Commission and test circuits"}
+    assert r.data["tasks_total"] == 2 and r.data["tasks_scope"] == "all tasks of the project"
+    by_handle = run(manager, "get_element", {"element": r.data["element"]})
+    assert by_handle.data["global_id"] == board.global_id
+
+    electrician = ctx_for(riverside, "demo.electrician")
+    r = run(electrician, "get_element", {"element": door.global_id})
+    assert r.data["tasks"] == [] and r.data["tasks_total"] == 0 and "own" in r.data["tasks_scope"]
+    assert "Hang door" not in json.dumps(r.payload())
+    for user in ("demo.logistics", "demo.viewer"):
+        r = run(ctx_for(riverside, user), "get_element", {"element": door.global_id})
+        assert r.status == "ok" and r.data["tasks"] is None and "not_permitted" in r.data["tasks_note"]
+        assert "Hang door" not in json.dumps(r.payload())
+
+
+def test_get_element_refuses_unknown_and_foreign_elements(riverside):  # noqa: F811
+    ctx = ctx_for(riverside, "demo.manager")
+    assert run(ctx, "get_element", {"element": "E9"}).status == "not_found"
+    assert run(ctx, "get_element", {"element": "0" * 22}).status == "not_found"
+    assert run(ctx, "get_element", {"element": "x' OR 1=1"}).status in ("not_found", "invalid")
+    assert run(ctx, "get_element", {}).status == "invalid"
+
+
+def test_search_materials_stock_figures_without_commercial_fields(riverside):  # noqa: F811
+    r = run(ctx_for(riverside, "demo.manager"), "search_materials", {"query": "SOCKET"})
+    assert r.status == "ok" and r.data["total"] == 1
+    item = r.data["items"][0]
+    assert item["code"] == "SOCKET-2G" and item["material"].startswith("M")
+    assert set(item) == {"material", "code", "name", "unit", "category", *tools.STOCK_FIELDS}
+    assert item["incoming"] == "10" and item["overdue_incoming"] == "10" and item["available"] == "0"
+    short = run(ctx_for(riverside, "demo.logistics"), "search_materials", {"shortage_only": True})
+    assert "SOCKET-2G" in {i["code"] for i in short.data["items"]}
+    assert all(i["shortage"] != "0" for i in short.data["items"])
+
+
+def test_material_risks_and_shortages(riverside):  # noqa: F811
+    ctx = ctx_for(riverside, "demo.manager")
+    r = run(ctx, "get_material_risks", {"material_code": "SOCKET-2G"})
+    assert r.status == "ok" and [i["title"] for i in r.data["items"]] == ["Install socket outlet 1-01"]
+    reqs = {q["code"]: q for q in r.data["items"][0]["requirements"]}
+    assert reqs["SOCKET-2G"]["missing"] == "1" and reqs["BACKBOX-01"]["missing"] == "2"
+    assert reqs["SOCKET-2G"]["availability_estimate"]["source"] == "overdue"
+    missing = run(ctx, "get_material_risks", {"missing_only": True, "limit": 50})
+    assert "Install window 1-01" not in titles(missing)  # fully reserved
+    assert "Install socket outlet 1-01" in titles(missing)
+    assert run(ctx, "get_material_risks", {"material_code": "NOPE-1"}).status == "empty"
+    pending = run(ctx_for(riverside, "demo.logistics"), "get_material_risks", {"review_status": ["pending_review"]})
+    assert titles(pending) == {"Commission and test circuits"}
+
+
+def test_incoming_deliveries_for_logistics(riverside):  # noqa: F811
+    ctx = ctx_for(riverside, "demo.logistics")
+    r = run(ctx, "get_incoming_deliveries", {"limit": 50})
+    assert r.status == "ok"
+    refs = {(i["reference"], i["code"]) for i in r.data["items"]}
+    assert ("DEL-B-2001", "SOCKET-2G") in refs and ("DEL-A-1002", "HANDLE-01") in refs
+    hinges = next(i for i in r.data["items"] if i["code"] == "HINGE-EI30")
+    assert (hinges["ordered"], hinges["received"], hinges["remaining"], hinges["status"]) == (
+        "30", "20", "10", "partially_received")  # fmt: skip
+    late = run(ctx, "get_incoming_deliveries", {"overdue_only": True, "limit": 50})
+    assert all(i["overdue"] for i in late.data["items"]) and {i["code"] for i in late.data["items"]} >= {"SOCKET-2G"}
+    assert "HANDLE-01" not in {i["code"] for i in late.data["items"]}
+    only = run(ctx, "get_incoming_deliveries", {"material_code": "light-cl1"})
+    assert [i["reference"] for i in only.data["items"]] == ["DEL-B-2002"]
+
+
+def test_assignable_workers(riverside):  # noqa: F811
+    r = run(ctx_for(riverside, "demo.manager"), "list_assignable_workers")
+    assert [i["username"] for i in r.data["items"]] == ["demo.electrician", "demo.installer"]
+    assert all(i["open_tasks"] > 0 for i in r.data["items"])
