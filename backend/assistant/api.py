@@ -31,13 +31,14 @@ class AssistantStatusView(APIView):
         decision = policy.decide(project)
         provider = decision.provider
         body = {
+            "server": provider is not None,  # the server has the assistant switched on at all (else: no panel)
             "enabled": decision.enabled,
             "code": decision.code,
             "tools": tools.registry(role) if decision.enabled else [],
             "provider": None,
             "available": False,
         }
-        if provider is not None and decision.enabled:
+        if provider is not None:
             info = provider.info
             body["provider"] = {"name": info.name, "model": info.model, "label": info.label, "is_ai": info.is_ai}
             body["available"] = provider.available()  # a short GET /models: never starts a model server

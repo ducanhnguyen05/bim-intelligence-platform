@@ -500,7 +500,12 @@ def test_status_endpoint(riverside, ai_on):  # noqa: F811
     assert d["provider"]["is_ai"] is False and d["available"] is True
     ai_on.AI_ENABLED = False
     d = client.get(f"/api/projects/{riverside.project.pk}/assistant/").json()
-    assert d == {"enabled": False, "code": "ai_disabled", "tools": [], "provider": None, "available": False}
+    assert d == {"server": False, "enabled": False, "code": "ai_disabled", "tools": [], "provider": None,
+                 "available": False}  # fmt: skip
+    ai_on.AI_ENABLED = True
+    Project.objects.filter(pk=riverside.project.pk).update(ai_mode=Project.AiMode.DISABLED)
+    d = client.get(f"/api/projects/{riverside.project.pk}/assistant/").json()
+    assert d["server"] and not d["enabled"] and d["code"] == "ai_disabled" and d["tools"] == []
 
 
 def test_the_question_is_not_logged(riverside, ai_on, caplog):  # noqa: F811
