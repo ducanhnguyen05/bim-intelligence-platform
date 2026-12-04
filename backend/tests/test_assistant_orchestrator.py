@@ -112,7 +112,7 @@ def test_invented_tools_are_refused_and_never_run(riverside, ai_on):  # noqa: F8
     assert r.status_code == 200 and d["status"] == "refused"
     assert Task.objects.count() == before
     results = [json.loads(m["content"]) for m in p.requests[1]["messages"] if m["role"] == "tool"]
-    assert [x["status"] for x in results] == ["refused", "refused"]
+    assert [x["result"] for x in results] == ["refused", "refused"]
     assert [t["outcome"] for t in d["usage"]["tools"]] == ["refused", "refused"]
 
 
@@ -130,8 +130,8 @@ def test_forged_arguments_are_rejected_with_field_paths(riverside, ai_on):  # no
     r, d = ask(riverside, "demo.electrician", "What is demo.installer doing?")
     assert r.status_code == 200
     results = [json.loads(m["content"]) for m in p.requests[-1]["messages"] if m["role"] == "tool"]
-    assert results[0]["status"] == "invalid" and any("$.assignee" in e for e in results[0]["errors"])
-    assert results[1]["status"] == "invalid"
+    assert results[0]["result"] == "invalid" and any("$.assignee" in e for e in results[0]["errors"])
+    assert results[1]["result"] == "invalid"
     assert d["references"] == {}
 
 
@@ -150,7 +150,7 @@ def test_a_forged_handle_is_repaired_when_the_model_corrects_itself(riverside, a
     r, d = ask(riverside, "demo.manager")
     assert r.status_code == 200 and list(d["references"]) == ["T1"] and d["usage"]["repairs"] == 1
     feedback = json.loads(p.requests[-1]["messages"][-1]["content"])
-    assert feedback["status"] == "invalid" and "unknown references T9" in feedback["errors"][0]
+    assert feedback["result"] == "invalid" and "unknown references T9" in feedback["errors"][0]
 
 
 def test_plain_text_is_never_shown(riverside, ai_on):  # noqa: F811

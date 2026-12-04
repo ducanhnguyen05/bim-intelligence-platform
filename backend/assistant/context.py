@@ -46,7 +46,7 @@ def history_messages(turns: list[dict]) -> list[list[dict]]:
             {"role": "user", "content": t.get("q", "")},
             {"role": "assistant", "content": "", "tool_calls": [{"id": call_id, "type": "function", "function": {
                 "name": "final_answer", "arguments": json.dumps(args, ensure_ascii=False)}}]},
-            {"role": "tool", "tool_call_id": call_id, "content": '{"status": "ok"}'},
+            {"role": "tool", "tool_call_id": call_id, "content": '{"result": "ok"}'},
         ])  # fmt: skip
     return out
 

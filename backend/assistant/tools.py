@@ -97,7 +97,10 @@ class Result:
     records: int = 0
 
     def payload(self) -> dict:
-        return {"status": self.status, **self.data}
+        """What the model sees. The outcome is under "result", never "status": records have a status of their own
+        (a task's status), which must not be confused with, or overwrite, the outcome of the call."""
+        assert "result" not in self.data
+        return {"result": self.status, **self.data}
 
 
 def _enum_or_string(values: list[str], limit: int = 100) -> dict:

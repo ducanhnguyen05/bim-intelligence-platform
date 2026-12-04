@@ -266,7 +266,7 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         finals = [c for c in turn.tool_calls if c.name == "final_answer"]
         for call in [c for c in turn.tool_calls if c.name != "final_answer"]:
             payload, outcome, records, ms = _tool_call(ctx, call, seen, stats, run_id, results_bytes)
-            if outcome == "duplicate" and payload.get("status") in ("invalid", "refused"):
+            if outcome == "duplicate" and payload.get("result") in ("invalid", "refused"):
                 invalid_repeats += 1
             if outcome not in ("duplicate",):
                 results_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
@@ -284,10 +284,10 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
                                 "errors": errors[:5]})  # fmt: skip
             if not errors and final is None:
                 final = args
-                current.append(context.tool_message(call.id, {"status": "ok"}))
+                current.append(context.tool_message(call.id, {"result": "ok"}))
             else:
                 stats.repairs += 1
-                current.append(context.tool_message(call.id, {"status": "invalid", "errors": errors[:10]}))
+                current.append(context.tool_message(call.id, {"result": "invalid", "errors": errors[:10]}))
         if final is not None:
             return final
         if finals and stats.repairs > MAX_REPAIRS:
@@ -298,14 +298,14 @@ def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[di
     stats.tool_calls += 1
     if stats.tool_calls > MAX_TOOL_CALLS:
         stats.trace.append({"name": call.name[:60], "outcome": "limit"})
-        return {"status": "refused", "detail": "Tool call limit reached. Call final_answer now."}, "limit", 0, 0.0
+        return {"result": "refused", "detail": "Tool call limit reached. Call final_answer now."}, "limit", 0, 0.0
     try:
         args = json.loads(call.arguments or "{}")
         if not isinstance(args, dict):
             raise ValueError
     except ValueError:
         stats.trace.append({"name": call.name[:60], "outcome": "invalid_json"})
-        return {"status": "invalid", "errors": ["arguments must be a JSON object"]}, "invalid", 0, 0.0
+        return {"result": "invalid", "errors": ["arguments must be a JSON object"]}, "invalid", 0, 0.0
     key = call.name + json.dumps(args, sort_keys=True, ensure_ascii=False)
     if key in seen:
         stats.trace.append({"name": call.name[:60], "args": args, "outcome": "duplicate"})
@@ -317,9 +317,9 @@ def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[di
     payload = result.payload()
     size = len(json.dumps(payload, ensure_ascii=False).encode())
     if results_bytes + size > MAX_RESULTS_BYTES:
-        payload = {"status": "too_large", "total": payload.get("total"),
+        payload = {"result": "too_large", "total": payload.get("total"),
                    "detail": "This result would exceed what can be read in one question. Use narrower filters "
                              "or answer with what you have and say that it is incomplete."}  # fmt: skip
     seen[key] = payload
-    stats.trace.append({"name": call.name[:60], "args": args, "outcome": payload["status"]})
-    return payload, payload["status"], result.records, ms
+    stats.trace.append({"name": call.name[:60], "args": args, "outcome": payload["result"]})
+    return payload, payload["result"], result.records, ms

@@ -112,7 +112,7 @@ class DemoProvider(Provider):
             return turn(call("get_project_summary", {}))
         items = [i for r in results for i in (r.get("items") or [])]
         refs = [i.get("task") or i.get("element") for i in items if i.get("task") or i.get("element")]
-        status = "answered" if items or any(r.get("status") == "ok" for r in results) else "no_data"
+        status = "answered" if items or any(r.get("result") == "ok" for r in results) else "no_data"
         return turn(
             call("final_answer", self._answer(lang, refs[:20], items[:20], status, bool(SHOW.search(question))))
         )
