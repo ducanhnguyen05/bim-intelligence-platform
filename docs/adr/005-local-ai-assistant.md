@@ -262,8 +262,10 @@ Confirm on its card:
   confirmation and no dependent plans); at most 20 pending per user and project, checked under an advisory lock;
   an identical pending proposal is returned instead of a second. Proposals expire after 15 minutes
   (`AI_PROPOSAL_MINUTES`). A run that fails after making proposals marks them failed (`run_incomplete`): they were
-  never shown, so they can never be confirmed. Pending proposals are listed again after a page reload
-  (`GET /api/projects/<id>/assistant/proposals/`), hidden when the role changed.
+  never shown, so they can never be confirmed. A run whose final answer refuses (`refused`, `not_permitted`)
+  shows no cards: its proposals are withdrawn as failed (`answer_refused`), so a card never contradicts the
+  answer. Pending proposals are listed again after a page reload (`GET /api/projects/<id>/assistant/proposals/`),
+  hidden when the role changed.
 - **Retention** (`ai_purge_runs`): confirmed proposals are kept (the audit counterpart of task history and the
   ledger); rejected and expired ones are deleted after 7 days; failed ones after 90 days, with `ai_run`.
 - **Not supported:** deleting tasks, role changes, receipts, issues, corrections and imports through the assistant;

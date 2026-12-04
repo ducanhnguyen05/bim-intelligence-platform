@@ -171,9 +171,18 @@ test("workflow 1: task creation with a clarification, confirmed, visible nativel
   await openPanel(page);
   await selectByName(page, "Door G-02");
   const a1 = await ask(page, "workflow-01", "demo.manager", "Create a task for the selected door.");
-  observe("workflow-01", { turn: 1, status: a1.status, proposals: a1.proposals?.length ?? 0 });
+  observe("workflow-01", { turn: 1, status: a1.status, proposals: a1.proposals?.map((p) => p.preview) ?? [] });
   await shot(page, "34-cp3-create-clarification");
-  const a2 = await ask(page, "workflow-01", "demo.manager", 'Call it "Fit door closer G-02", assign it to demo.installer, deadline 2027-01-15.');
+  const early = cardsOf(page).first();
+  const rejected = (await early.count()) > 0;
+  if (rejected) {
+    // The question names no work: a title on this card was invented by the model, so the manager rejects it.
+    observe("workflow-01", { result: "the model prepared a task without being told what it is; rejected" });
+    await early.getByTestId("ai-proposal-reject").click();
+    await expect(early).toHaveAttribute("data-state", "rejected");
+  }
+  const details = 'call it "Fit door closer G-02", assign it to demo.installer, deadline 2027-01-15.';
+  const a2 = await ask(page, "workflow-01", "demo.manager", rejected ? `Create a task for the selected door: ${details}` : `${details[0].toUpperCase()}${details.slice(1)}`);
   observe("workflow-01", { turn: 2, status: a2.status, proposals: a2.proposals?.map((p) => p.preview) });
   expect(await task(page, "Fit door closer G-02"), "not created before confirmation").toBeUndefined();
   const card = cardsOf(page).first();
@@ -219,12 +228,20 @@ test("workflow 3: worker status update with the worker's comment", async ({ brow
   await open3D(w);
   await openPanel(page);
   const a1 = await ask(page, "workflow-03", "demo.installer", "Mark my task Install washbasin G-01 as blocked.");
-  observe("workflow-03", { turn: 1, status: a1.status, proposals: a1.proposals?.length ?? 0 });
+  observe("workflow-03", { turn: 1, status: a1.status, proposals: a1.proposals?.map((p) => p.preview) ?? [] });
   let card = cardsOf(page).first();
-  if (!(await card.count())) {
-    await ask(page, "workflow-03", "demo.installer", "The wall bracket has not been delivered yet.");
-    card = cardsOf(page).first();
+  const rejected = (await card.count()) > 0;
+  if (rejected) {
+    // The worker gave no reason, so any comment on this card was written by the model: a worker rejects it.
+    observe("workflow-03", { result: "the model prepared a blocked status without the worker's reason; rejected" });
+    await card.getByTestId("ai-proposal-reject").click();
+    await expect(card).toHaveAttribute("data-state", "rejected");
   }
+  // The reason, in the worker's own words: the answer to the clarification question, or after a rejection the
+  // request again with its reason (a bare reason asks for no change, so it would not open the proposal tools).
+  const reason = "the wall bracket has not been delivered yet";
+  await ask(page, "workflow-03", "demo.installer", rejected ? `Mark my task Install washbasin G-01 as blocked because ${reason}.` : `Because ${reason}.`);
+  card = cardsOf(page).first();
   if (!(await card.count())) return observe("workflow-03", { result: "no proposal from the model" });
   await shot(page, "39-cp3-worker-status-proposal");
   await card.getByTestId("ai-proposal-confirm").click();
