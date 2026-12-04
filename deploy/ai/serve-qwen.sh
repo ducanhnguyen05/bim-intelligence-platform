@@ -24,6 +24,9 @@ export HF_HOME=$LLM_ROOT/hf-cache HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 \
        CUDA_CACHE_PATH=$LLM_ROOT/cache/nv TMPDIR=$LLM_ROOT/tmp \
        VLLM_NO_USAGE_STATS=1 VLLM_DO_NOT_TRACK=1 DO_NOT_TRACK=1 \
        NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
+# Internal sockets on loopback too. CP1 found six listeners of the engine process (NCCL bootstrap/proxy) on the
+# container's network address: NCCL and Gloo pick an interface on their own unless told.
+export VLLM_HOST_IP=127.0.0.1 VLLM_LOOPBACK_IP=127.0.0.1 NCCL_SOCKET_IFNAME=lo GLOO_SOCKET_IFNAME=lo
 mkdir -p "$LLM_ROOT/logs" "$LLM_ROOT/tmp" "$LLM_ROOT/cache"
 # The key is passed in the environment, not on the command line (argv is visible to every local user).
 VLLM_API_KEY="$(cat "$LLM_KEY_FILE")" nohup "$LLM_ROOT/venv/bin/vllm" serve Qwen/Qwen3.5-9B --revision "$REVISION" \
