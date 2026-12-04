@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .env import env_bool, env_int, env_list, env_str, load_dotenv
+from .env import env_bool, env_float, env_int, env_list, env_str, load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -143,6 +143,10 @@ AI_LOCAL_MODEL = env_str("AI_LOCAL_MODEL", "qwen3.5-9b")
 AI_LOCAL_MODEL_LABEL = env_str("AI_LOCAL_MODEL_LABEL", "Qwen3.5-9B")
 AI_LOCAL_API_KEY_FILE = env_str("AI_LOCAL_API_KEY_FILE", "")
 AI_LOCAL_ALLOWED_ADDRESSES = env_list("AI_LOCAL_ALLOWED_ADDRESSES", "")
+# Sampling temperature for the local model (0.7: the Qwen non-thinking reference used in CP0 and CP1).
+AI_LOCAL_TEMPERATURE = env_float("AI_LOCAL_TEMPERATURE", 0.7)
+if not 0.0 <= AI_LOCAL_TEMPERATURE <= 2.0:
+    raise RuntimeError(f"AI_LOCAL_TEMPERATURE must be between 0 and 2, got {AI_LOCAL_TEMPERATURE}")
 # Context budget (CP0, docs/ai/cp0-local-inference.md): the model context is 16 384 tokens; the input is kept at
 # about 8 K (accuracy drops with long raw inputs) and at least 1.5 K tokens are reserved for each answer.
 AI_CONTEXT_TOKENS = env_int("AI_CONTEXT_TOKENS", 16384)

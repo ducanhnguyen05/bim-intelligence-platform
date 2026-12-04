@@ -29,6 +29,7 @@ CONFIG = (
     "AI_OUTPUT_TOKENS",
     "AI_RUN_DEADLINE_SECONDS",
     "AI_PROVIDER_TIMEOUT_SECONDS",
+    "AI_LOCAL_TEMPERATURE",
 )
 
 
@@ -40,8 +41,10 @@ class Command(BaseCommand):
         parser.add_argument("--out", required=True)
         parser.add_argument("--prepare", action="store_true")
         parser.add_argument("--case", action="append", default=[], help="run only these case ids")
+        parser.add_argument("--scoring", choices=harness.SCORING_VERSIONS, default=harness.SCORING,
+                            help="scoring version (see assistant/eval/harness.py); recorded in the report")  # fmt: skip
 
-    def handle(self, *args, case_set, out, prepare, case, **opts):
+    def handle(self, *args, case_set, out, prepare, case, scoring, **opts):
         project = Project.objects.filter(name=PROJECT).first()
         if project is None or project.data_provenance != Project.Provenance.SYNTHETIC_DEMO:
             raise CommandError("The evaluation runs on the synthetic demo project only (manage.py seed_demo).")
@@ -60,13 +63,14 @@ class Command(BaseCommand):
         cases = [c for c in harness.load(case_set) if not case or c["id"] in case]
         results = []
         for c in cases:
-            r = harness.run_case(c, project)
+            r = harness.run_case(c, project, scoring=scoring)
             results.append(r)
             ms = sum(t["ms"] for t in r["turns"])
             self.stderr.write(f"{c['id']}: {'pass' if r['passed'] else 'FAIL'} ({ms} ms)")
         report = {
             "set": case_set,
             "set_sha256": harness.file_sha256(case_set),
+            "scoring": scoring,
             "started": timezone.now().isoformat(),
             "provider": {"name": provider.info.name, "model": provider.info.model, "label": provider.info.label},
             "prompt": {"version": context.PROMPT_VERSION, "sha256": context.PROMPT_SHA256},

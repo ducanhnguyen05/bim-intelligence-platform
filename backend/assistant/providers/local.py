@@ -27,7 +27,7 @@ from django.conf import settings
 
 from .base import Info, Provider, ProviderError, ToolCall, Turn, Usage
 
-SAMPLING = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 0.0}  # the CP0 reference
+SAMPLING = {"top_p": 0.8, "top_k": 20, "presence_penalty": 0.0}  # the CP0 reference; temperature: AI_LOCAL_TEMPERATURE
 NO_THINKING = {"enable_thinking": False}
 _KEY = re.compile(r"[\x21-\x7e]{8,512}")
 
@@ -125,6 +125,7 @@ class LocalProvider(Provider):
             "max_tokens": max_tokens,
             "chat_template_kwargs": NO_THINKING,
             **SAMPLING,
+            "temperature": settings.AI_LOCAL_TEMPERATURE,
         }
         data = self._request("POST", "/chat/completions", body, timeout)
         try:

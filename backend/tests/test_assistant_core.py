@@ -252,3 +252,9 @@ def test_the_final_answer_schema_is_strict_compatible():
 
     walk(answer.SCHEMA)
     json.dumps(answer.SCHEMA)
+
+
+def test_the_local_temperature_is_bounded():
+    assert _start(AI_LOCAL_TEMPERATURE="0.2").returncode == 0
+    refused = _start(AI_LOCAL_TEMPERATURE="3")
+    assert refused.returncode != 0 and "AI_LOCAL_TEMPERATURE must be between 0 and 2" in refused.stderr

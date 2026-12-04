@@ -82,6 +82,13 @@ def test_generate_sends_the_cp0_configuration_and_parses_tool_calls(server):
     assert "stream" not in body
 
 
+def test_the_temperature_comes_from_the_settings(server, settings):
+    settings.AI_LOCAL_TEMPERATURE = 0.2
+    Stub.routes["/v1/chat/completions"] = (200, COMPLETION, {})
+    LocalProvider().generate([{"role": "user", "content": "hi"}], [{"type": "function"}], "required", 1500, 5)
+    assert Stub.seen[-1]["body"]["temperature"] == 0.2
+
+
 def test_count_tokens_uses_the_servers_tokenizer_at_the_root(server):
     Stub.routes["/tokenize"] = (200, {"count": 4321, "tokens": []}, {})
     assert LocalProvider().count_tokens([{"role": "user", "content": "hi"}], []) == (4321, "tokenizer")
