@@ -20,18 +20,38 @@ class ProjectQuerySet(models.QuerySet):
 
 
 class Project(models.Model):
+    class Provenance(models.TextChoices):
+        # Anything a person or an upload put in. The default for every project created through the API.
+        PRIVATE = "private"
+        # Created by the demo seed from synthetic data only. Set at creation; an IFC upload or Excel import turns
+        # it into PRIVATE (a database trigger allows only that direction, migration 0006).
+        SYNTHETIC_DEMO = "synthetic_demo"
+
+    class AiMode(models.TextChoices):
+        DISABLED = "disabled"  # the default: the assistant is off for this project
+        LOCAL = "local"  # the assistant may use the operator's local model server; never a hosted API
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # AI policy (v0.5.0, ADR-005). Changed only by the operator command `manage.py ai_policy`; no API exposes it.
+    data_provenance = models.CharField(max_length=16, choices=Provenance.choices, default=Provenance.PRIVATE)
+    ai_mode = models.CharField(max_length=16, choices=AiMode.choices, default=AiMode.DISABLED)
 
     objects = ProjectQuerySet.as_manager()
 
     class Meta:
         db_table = "project"
         ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(data_provenance__in=["private", "synthetic_demo"]), name="project_provenance_valid"
+            ),
+            models.CheckConstraint(condition=models.Q(ai_mode__in=["disabled", "local"]), name="project_ai_mode_valid"),
+        ]
 
     def __str__(self) -> str:
         return self.name

@@ -25,7 +25,7 @@ from bim.models import ElementSnapshot
 from config.env import env_bool
 from logistics import demo as logistics_demo
 from logistics.integrity import verify
-from projects import members
+from projects import members, provenance
 from projects.models import IfcModel, ModelVersion
 from projects.services import add_version, create_project
 from tasks import services as tasks
@@ -161,7 +161,10 @@ class Command(BaseCommand):
                 user.save(update_fields=["password"])
             self.report(passwords, "Demo passwords reset.")
             return
-        passwords = self.create()
+        # The synthetic upload and import below keep the project "synthetic_demo" (ADR-005). The assistant stays
+        # disabled until an operator enables it: manage.py ai_policy --project "<name>" --mode local
+        with provenance.trusted_seed():
+            passwords = self.create()
         self.report(
             passwords,
             f"Demo data created: project “{PROJECT}”, 1 model, {len(TASKS)} tasks, "
@@ -178,7 +181,9 @@ class Command(BaseCommand):
         with transaction.atomic():
             users = [User.objects.create_user(username=u, password=passwords[u]) for _, u, _ in ACCOUNTS]
             owner, manager = users[0], users[1]
-            project = create_project(owner, PROJECT, "Synthetic demonstration data (no real building or client).")
+            project = create_project(
+                owner, PROJECT, "Synthetic demonstration data (no real building or client).", synthetic_demo=True
+            )
             for role, username, _ in ACCOUNTS[1:]:
                 members.add_member(owner, project, username, role)
             model = IfcModel.objects.create(project=project, name="Architecture and MEP", created_by=manager)

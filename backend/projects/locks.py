@@ -17,6 +17,7 @@ ones it does not:
  9. delivery_line rows, ordered by id
 10. stock_balance rows, ordered by material id
 11. inserts: TaskEvent, inventory_txn (whose trigger updates rows 8-10, already locked)
+12. Project row, FOR UPDATE through an UPDATE: the provenance taint at the end of an upload or import (v0.5.0)
 
 All of these must be called inside transaction.atomic(); the locks are released at commit or rollback.
 """

@@ -37,7 +37,7 @@ from django.db.models.functions import Lower
 from django.http import Http404
 from django.utils import timezone
 
-from projects import access, locks
+from projects import access, locks, provenance
 from projects.models import Project
 
 from . import quantities, services
@@ -554,6 +554,7 @@ def _apply(user, project: Project, imp: MaterialImport) -> None:
             materials = _apply_materials(user, project, rows["materials"])
             _apply_deliveries(user, project, imp, rows["deliveries"], materials)
             _apply_opening(user, project, imp, rows["opening"], materials)
+            provenance.taint(project.pk)  # new data: a synthetic demo project becomes private (ADR-005)
     except IntegrityError as exc:  # the checks above run under locks; this is a safety net
         log.warning("import %s refused by a constraint: %s", imp.pk, exc)
         raise LogisticsError(409, "preview_outdated", "The project's data changed while applying the import. "

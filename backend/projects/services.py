@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Max
 
+from . import provenance
 from .models import IfcModel, ModelVersion, Project, ProjectMembership
 from .storage import UploadRejected, install, stage_upload
 
@@ -30,8 +31,12 @@ def too_many_pending(user) -> UploadRejected | None:
 
 
 @transaction.atomic
-def create_project(user, name: str, description: str = "") -> Project:
-    project = Project.objects.create(name=name, description=description, created_by=user)
+def create_project(user, name: str, description: str = "", *, synthetic_demo: bool = False) -> Project:
+    """synthetic_demo=True is for the demo seed only (inside provenance.trusted_seed()); the API never sets it."""
+    if synthetic_demo and not provenance.in_trusted_seed():
+        raise RuntimeError("Only the demo seed can create a synthetic demo project.")
+    kind = Project.Provenance.SYNTHETIC_DEMO if synthetic_demo else Project.Provenance.PRIVATE
+    project = Project.objects.create(name=name, description=description, created_by=user, data_provenance=kind)
     ProjectMembership.objects.create(project=project, user=user, role=ProjectMembership.Role.OWNER)
     return project
 
@@ -67,6 +72,7 @@ def add_version(model: IfcModel, user, chunks, original_filename: str) -> tuple[
                 uploaded_by=user,
                 ifc_schema=staged.header.schema,
             )
+            provenance.taint(model.project_id)  # new data: a synthetic demo project becomes private (ADR-005)
     finally:
         staged.discard()  # after commit (or rollback); a no-op if the file was moved into place
     return version, True
