@@ -33,7 +33,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import Http404
 from rest_framework.exceptions import ParseError, PermissionDenied
 
@@ -48,6 +48,7 @@ from tasks import services as task_services
 from tasks.api import apply_filters, scope_for
 from tasks.models import Task
 
+from . import terms
 from .handles import HandleLimit, Handles, pattern_for
 from .schema import relax, validate
 
@@ -60,6 +61,29 @@ READINESS_NOTE = (
     "material_readiness covers reserved and issued materials only; physical installation readiness "
     "(site conditions, preceding work) is not tracked by the platform."
 )
+# What each material readiness state means (CP3: CP2 read not_defined as "not waiting for materials"). Results
+# carry the meanings of the states they contain, so the model reads them next to the data.
+READINESS_MEANING = {
+    "not_defined": "no material requirements recorded yet: whether materials are missing is UNKNOWN (never say the "
+    "task is not waiting for materials)",
+    "not_required": "a manager recorded that the task needs no materials",
+    "awaiting_review": "requirements recorded, waiting for logistics review: not yet approved",
+    "not_ready": "approved requirements, none of them reserved or issued yet: materials are missing",
+    "partial": "some required quantities are reserved or issued, others are still missing",
+    "ready": "every approved requirement is fully reserved or issued",
+}
+
+
+def readiness_legend(states) -> dict:
+    """The meanings of the given readiness states, plus the installation-readiness note."""
+    present = [s for s in readiness.STATES if s in set(states)]
+    return {"meaning": {s: READINESS_MEANING[s] for s in present}, "note": READINESS_NOTE}
+
+
+def _states(rows: list[dict]) -> list[str]:
+    return [r["material_readiness"]["state"] for r in rows if r.get("material_readiness")]
+
+
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
@@ -229,8 +253,11 @@ def search_elements(ctx: RunContext, args: dict) -> Result:
         qs = qs.filter(ifc_class=args["ifc_class"].upper())
     if args.get("storey"):
         qs = qs.filter(storey_name=args["storey"])
+    read_as = None
     if q := (args.get("query") or "").strip():
-        qs = qs.filter(name__icontains=q) | qs.filter(global_id=q)
+        groups = terms.word_groups(q)
+        read_as = terms.interpreted(groups)
+        qs = qs.filter(terms.q_filter(groups, "name") | Q(global_id=q))
     qs = qs.order_by("version__model__name", "name", "global_id")
     limit, page = _page(args)
     total = qs.count()
@@ -249,7 +276,7 @@ def search_elements(ctx: RunContext, args: dict) -> Result:
             "has_geometry": s.has_body,
             "identity": _identity(obj.status, obj.needs_review),
         })  # fmt: skip
-    return _bounded(items, total, offset)
+    return _bounded(items, total, offset, {"query_read_as": read_as} if read_as else None)
 
 
 def search_tasks_schema(ctx: RunContext) -> dict:
@@ -259,6 +286,7 @@ def search_tasks_schema(ctx: RunContext) -> dict:
     props = {
         "status": {"type": "array", "maxItems": 4, "uniqueItems": True,
                    "items": {"type": "string", "enum": list(Task.Status.values)}},
+        "open": {"type": "boolean", "description": "true: not completed (not_started, in_progress or blocked)."},
         "overdue": {"type": "boolean", "description": "true: deadline passed and not completed."},
         "deadline_before": {"type": "string", "format": "date", "description": "Deadline on or before (YYYY-MM-DD)."},
         "deadline_after": {"type": "string", "format": "date", "description": "Deadline on or after (YYYY-MM-DD)."},
@@ -305,6 +333,10 @@ def search_tasks(ctx: RunContext, args: dict) -> Result:
     qs = apply_filters(readiness.annotate(qs), params, role)
     if args.get("overdue") is False:
         qs = qs.exclude(task_read.overdue_q())
+    if args.get("open") is True:
+        qs = qs.exclude(status=Task.Status.COMPLETED)
+    elif args.get("open") is False:
+        qs = qs.filter(status=Task.Status.COMPLETED)
     if args.get("at_risk") is False:
         qs = qs.filter(readiness_at_risk=False)
     if (who := args.get("assignee")) and role in (Role.OWNER, Role.MANAGER):
@@ -320,17 +352,21 @@ def search_tasks(ctx: RunContext, args: dict) -> Result:
             if None in ids:
                 return Result("invalid", {"errors": [f"$.{key}: unknown handle"]})
             qs = qs.filter(**{column: ids})
+    read_as = None
     if text := (args.get("text") or "").strip():
-        qs = qs.filter(title__icontains=text)
+        groups = terms.word_groups(text)
+        read_as = terms.interpreted(groups)
+        qs = qs.filter(terms.q_filter(groups, "title"))
     qs = qs.select_related("bim_object__model", "assignee").order_by("deadline", "-created_at", "id").distinct()
     limit, page = _page(args)
     total = qs.count()
     offset = (page - 1) * limit
     items = [_task_row(ctx, i) for i in task_read.task_items(qs[offset : offset + limit])]
     scope = WORKER_TASK_SCOPE if role == Role.WORKER else "all tasks of the project"
-    return _bounded(
-        items, total, offset, {"scope": scope, "today": ctx.today.isoformat(), "note_readiness": READINESS_NOTE}
-    )
+    extra = {"scope": scope, "today": ctx.today.isoformat(), "readiness": readiness_legend(_states(items))}
+    if read_as:
+        extra["text_read_as"] = read_as
+    return _bounded(items, total, offset, extra)
 
 
 WORKER_OTHERS = (
@@ -343,8 +379,16 @@ WORKER_TASK_SCOPE = (
 )
 
 
+MAX_GET_TASKS = 5
+
+
 def get_task_schema(ctx: RunContext) -> dict:
-    return _object({"task": {"type": "string", "pattern": pattern_for("T")}}, ["task"])
+    return _object({
+        "task": {"type": "string", "pattern": pattern_for("T"), "description": "One T handle."},
+        "tasks": {"type": "array", "minItems": 1, "maxItems": MAX_GET_TASKS, "uniqueItems": True,
+                  "items": {"type": "string", "pattern": pattern_for("T")},
+                  "description": f"Or up to {MAX_GET_TASKS} T handles at once (instead of one call per task)."},
+    })  # fmt: skip
 
 
 def _history(task: Task, ctx: RunContext) -> list[dict]:
@@ -384,7 +428,39 @@ def _requirements(data: dict) -> list[dict]:
 
 
 def get_task(ctx: RunContext, args: dict) -> Result:
-    pk = ctx.handles.resolve(args.get("task"), "T")
+    if bool(args.get("task")) == bool(args.get("tasks")):
+        return Result("invalid", {"errors": ["$: give either task or tasks"]})
+    if args.get("task"):
+        return _get_one_task(ctx, args["task"])
+    items, missing = [], []
+    for h in args["tasks"]:
+        r = _get_one_task(ctx, h)
+        if r.status == "ok":
+            r.data.pop("note_readiness", None)
+            items.append(r.data)
+        else:
+            missing.append(h)
+    data = {"total": len(items), "returned": len(items), "items": items,
+            "readiness": readiness_legend(_states(items))}  # fmt: skip
+    if missing:
+        data["not_found"] = missing
+    for _ in range(len(items)):  # shorten long history and requirement lists until the result fits
+        if len(json.dumps(data, ensure_ascii=False).encode()) <= MAX_RESULT_BYTES:
+            break
+        for it in items:
+            if it.get("history"):
+                it["history"] = it["history"][-2:]
+                it["history_shortened"] = True
+    while len(json.dumps(data, ensure_ascii=False).encode()) > MAX_RESULT_BYTES and len(items) > 1:
+        data["not_included"] = [*data.get("not_included", []), items.pop()["task"]]
+        data["returned"] = len(items)
+    if not items:
+        return Result("not_found", {"detail": "None of these tasks is visible to you."})
+    return Result("ok" if not data.get("not_included") else "truncated", data, len(items))
+
+
+def _get_one_task(ctx: RunContext, handle) -> Result:
+    pk = ctx.handles.resolve(handle, "T")
     if pk is None:
         return Result("not_found", {"detail": "Unknown task handle."})
     not_found = Result("not_found", {"detail": "No such task is visible to you."})
@@ -419,7 +495,7 @@ def get_task(ctx: RunContext, args: dict) -> Result:
     }
     out["materials_not_required"] = materials["materials_not_required"]
     out["requirements"] = _requirements(materials)
-    out["note_readiness"] = READINESS_NOTE
+    out["readiness"] = readiness_legend([r["state"]])
     return _single(out)
 
 
@@ -479,7 +555,8 @@ def get_project_summary(ctx: RunContext, args: dict) -> Result:
                                               "incoming_lines", "overdue_lines", "tasks")}  # fmt: skip
     if ctx.role == Role.VIEWER:
         out["note"] = "Your role (viewer) includes the 3D models and their element data, not tasks or logistics."
-    out["note_readiness"] = READINESS_NOTE if ctx.role != Role.VIEWER else None
+    if ctx.role != Role.VIEWER:
+        out["readiness"] = readiness_legend(readiness.STATES)
     return _single(out)
 
 
@@ -570,6 +647,8 @@ def get_element(ctx: RunContext, args: dict) -> Result:
             r.pop("element")
         out["tasks"] = rows
         out["tasks_total"] = total_tasks
+        if rows:
+            out["readiness"] = readiness_legend(_states(rows))
         out["tasks_scope"] = "your own assigned tasks only" if scope == "own" else "all tasks of the project"
     return _single(out)
 
@@ -599,15 +678,22 @@ def search_materials_schema(ctx: RunContext) -> dict:
 
 def search_materials(ctx: RunContext, args: dict) -> Result:
     query = (args.get("query") or "").strip() or None
-    rows = logistics_queries.materials(ctx.user, ctx.project, q=query, category=args.get("category"),
+    rows = logistics_queries.materials(ctx.user, ctx.project, category=args.get("category"),
                                        shortage=bool(args.get("shortage_only")))  # fmt: skip
+    read_as = None
+    if query:  # words in any order, Finnish aliases (terms.py); only narrows the authorized list
+        groups = terms.word_groups(query)
+        read_as = terms.interpreted(groups)
+        rows = [m for m in rows if terms.matches(groups, m["code"], m["name"], m["category"])]
     limit, page = _page(args)
     offset = (page - 1) * limit
     items = [{**_material_ref(ctx, m), "category": clean(m["category"], 100) or None,
               **{k: m[k] for k in STOCK_FIELDS}} for m in rows[offset : offset + limit]]  # fmt: skip
-    return _bounded(items, len(rows), offset, {
-        "note_stock": "available = on hand - reserved. incoming goods are not stock until received; "
-                      "shortage = approved open demand not covered by available stock."})  # fmt: skip
+    extra = {"note_stock": "available = on hand - reserved. incoming goods are not stock until received; "
+                           "shortage = approved open demand not covered by available stock."}  # fmt: skip
+    if read_as:
+        extra["query_read_as"] = read_as
+    return _bounded(items, len(rows), offset, extra)
 
 
 REVIEW_STATES = ["pending_review", "approved", "changes_requested"]
@@ -674,7 +760,7 @@ def get_material_risks(ctx: RunContext, args: dict) -> Result:
             "requirements": _requirement_rows(ctx, entry["requirements"]),
         })  # fmt: skip
     return _bounded(items, total, offset, {"scope": "open tasks with material requirements",
-                                           "note_readiness": READINESS_NOTE})  # fmt: skip
+                                           "readiness": readiness_legend(_states(items))})  # fmt: skip
 
 
 def get_incoming_deliveries_schema(ctx: RunContext) -> dict:
@@ -756,15 +842,17 @@ TOOLS = {
         ),  # fmt: skip
         Tool(
             "search_tasks",
-            "Find construction tasks with filters (status, overdue, deadlines, priority, assignee, "
+            "Find construction tasks with filters (open, status, overdue, deadlines, priority, assignee, "
             "element class or storey, material readiness, risk, handles, title words). Filtering happens on the "
-            "server: use filters instead of reading long lists. Returns T and E handles.",
+            "server: use filters instead of reading long lists. Rows already give status, deadline, assignee and "
+            "material readiness. Returns T and E handles.",
             search_tasks_schema,
             search_tasks,
         ),  # fmt: skip
         Tool(
             "get_task",
-            "One task in detail: instructions, recent history, material requirements and readiness.",
+            "Task detail: instructions, recent history, material requirements per material and readiness. Use only "
+            "when the search rows are not enough; give several T handles in one call with tasks.",
             get_task_schema,
             get_task,
         ),  # fmt: skip
@@ -778,7 +866,7 @@ TOOLS = {
         Tool(
             "get_element",
             "One BIM element in detail: identity, storey, type, materials, IFC properties and quantities, and the "
-            "tasks on it that you may see. Use for 'explain this element'.",
+            "tasks on it that you may see (no separate task search needed). Use for 'explain this element'.",
             get_element_schema,
             get_element,
         ),  # fmt: skip

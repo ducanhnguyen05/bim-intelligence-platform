@@ -119,7 +119,7 @@ def test_material_readiness_through_get_task(riverside):  # noqa: F811
     assert r.status == "ok"
     assert r.data["material_readiness"] == {"state": "not_ready", "missing_requirements": 2, "at_risk": True}
     assert r.data["status"] == "blocked" and r.data["instructions"].startswith("Double socket")
-    assert "installation readiness" in r.data["note_readiness"]
+    assert "installation readiness" in r.data["readiness"]["note"]
     assert {q["material_code"] for q in r.data["requirements"]} >= {"SOCKET-2G"}
 
 

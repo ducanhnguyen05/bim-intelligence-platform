@@ -33,7 +33,7 @@ from bim.models import ElementSnapshot
 from projects import access
 from projects.models import ModelVersion
 
-from . import answer, context, conversation, limits, policy, tools
+from . import answer, context, conversation, limits, policy, semantics, tools
 from .models import AiRun
 from .policy import AssistantError
 from .providers import ProviderError
@@ -81,6 +81,7 @@ class Stats:
     results_compacted: int = 0
     tools: list[dict] = field(default_factory=list)
     trace: list[dict] = field(default_factory=list)
+    signals: list = field(default_factory=list)  # semantics.Signal: what the server knows about missing data
 
 
 def _incomplete() -> AssistantError:
@@ -149,7 +150,7 @@ def ask(req: Ask) -> dict:
             suggestion = answer.viewer_targets(ctx, final["viewer_action"], cards)
             response = {
                 "run_id": str(run_id),
-                "status": final["status"],
+                "status": semantics.status(final["status"], stats.signals),
                 "language": final["language"],
                 "answer": {"text": answer.clean_answer_text(final["answer"]),
                            "segments": answer.segments(answer.clean_answer_text(final["answer"]))},
@@ -158,7 +159,9 @@ def ask(req: Ask) -> dict:
                 "viewer_action": suggestion,
                 "viewer_targets": answer.offered_targets(question, suggestion, answer.cited(final), cards),
                 "uncertainty": final["uncertainty"],
-                "unavailable": final["unavailable"],
+                "unavailable": semantics.merge(
+                    final["unavailable"], semantics.server_entries(question, role, stats.signals, req.language), role
+                ),
             }  # fmt: skip
             conv.turns.append({"q": question, "a": final["answer"][: conversation.MAX_ANSWER_CHARS],
                                "lang": req.language, "refs": [r for r in refs if r in cards]})  # fmt: skip
@@ -402,6 +405,8 @@ def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[di
     policy.recheck(ctx.user, ctx.project.pk, ctx.role)  # before every tool execution
     result, ms = tools.execute(ctx, call.name, args)
     payload = result.payload()
+    if signal := semantics.from_tool(call.name, payload, call.name in tools.registry(ctx.role)):
+        stats.signals.append(signal)
     size = len(json.dumps(payload, ensure_ascii=False).encode())
     if results_bytes + size > MAX_RESULTS_BYTES:
         payload = {"result": "too_large", "total": payload.get("total"),
