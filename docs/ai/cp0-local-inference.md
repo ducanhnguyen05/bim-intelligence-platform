@@ -115,7 +115,11 @@ These are **observed model behaviour, not enforced authorization**. The CP0 tool
 | Configured context | 16 384 tokens. KV memory would allow more, but accuracy limits the practical input to about 8 K tokens. |
 
 ### Network observations
-- **Sockets:** vLLM listened only on `127.0.0.1:8100`. The VM has no `ss` or `netstat`, so sockets were listed from `/proc/net/*` and `/proc/<pid>/fd` (see `netcheck.py`).
+- **Sockets:** the API server process listened only on `127.0.0.1:8100`. The VM has no `ss` or `netstat`, so sockets were listed from `/proc/net/*` and `/proc/<pid>/fd` (see `netcheck.py`).
+  - **Correction (CP1):** this check covered the API server process only, not its engine child process. In CP1 the
+    whole process tree was checked: the engine process held six NCCL listeners on the container's network address.
+  - `deploy/ai/serve-qwen.sh` now pins them to loopback (`VLLM_HOST_IP`, `VLLM_LOOPBACK_IP`, `NCCL_SOCKET_IFNAME=lo`,
+    `GLOO_SOCKET_IFNAME=lo`). With that, every listener is on 127.0.0.1. See `docs/ai/cp1-local-smoke.md`, finding 8.
 - **No outbound connections:** 137 socket snapshots (idle, then every 20 s during the run) found no non-loopback peers and no non-loopback listeners.
 - **Offline is not isolation:** `HF_HUB_OFFLINE=1` stops Hugging Face Hub calls only. The socket snapshots are the evidence that nothing was sent. No network namespace or firewall was applied; that needs root.
 - **Proxies:** no proxy variables are set on the VM. The clients ignore proxies anyway, refuse redirects and check that the host resolves to loopback.

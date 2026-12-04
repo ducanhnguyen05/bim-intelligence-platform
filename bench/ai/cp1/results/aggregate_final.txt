@@ -1,0 +1,12 @@
+runs (final code + loopback fix for run9): ['run5', 'run6', 'run8', 'run9']
+case pass counts: {'smoke-01': '4/4', 'smoke-02': '4/4', 'smoke-03': '4/4', 'smoke-04': '4/4', 'smoke-05': '4/4', 'smoke-06': '4/4', 'smoke-07': '4/4', 'smoke-08': '4/4', 'smoke-09': '4/4', 'smoke-10': '3/4'}
+cases passed: 39 / 40
+check groups: {'protocol': '175/176', 'authorization': '63/64', 'grounding': '32/32', 'facts': '12/12'}
+turn latency ms: median 5744, p90 7362, max 12354  (n=44)
+model calls per turn: median 3.0, max 5
+input tokens per turn: median 9084, max 19992; output: median 256, max 559; max prompt 5807
+run5 GPU peak MiB 27330 peak util % 100
+run6 GPU peak MiB 27330 peak util % 100
+run8 GPU peak MiB 27330 peak util % 100
+run9 GPU peak MiB 27236 peak util % 100
+run1 (before fixes): cases 7 /10, median ms 14689 max 28656

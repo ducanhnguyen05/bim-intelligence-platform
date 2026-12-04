@@ -1,0 +1,291 @@
+{
+ "full": [
+  {
+   "id": "smoke-01",
+   "s": 10.9,
+   "passed": true,
+   "errors": [
+    null
+   ],
+   "calls": [
+    {
+     "s": 1.23,
+     "out": 57,
+     "calls": [
+      "search_elements"
+     ]
+    },
+    {
+     "s": 9.58,
+     "out": 178,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smoke-03",
+   "s": 14.4,
+   "passed": true,
+   "errors": [
+    null
+   ],
+   "calls": [
+    {
+     "s": 0.59,
+     "out": 27,
+     "calls": [
+      "search_tasks"
+     ]
+    },
+    {
+     "s": 13.7,
+     "out": 222,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smoke-05",
+   "s": 66.4,
+   "passed": false,
+   "errors": [
+    null,
+    {
+     "code": "ai_context_too_large",
+     "status": 422
+    }
+   ],
+   "calls": [
+    {
+     "s": 0.59,
+     "out": 27,
+     "calls": [
+      "search_tasks"
+     ]
+    },
+    {
+     "s": 12.25,
+     "out": 206,
+     "calls": [
+      "final_answer"
+     ]
+    },
+    {
+     "s": 0.63,
+     "out": 27,
+     "calls": [
+      "get_task"
+     ]
+    },
+    {
+     "s": 52.58,
+     "out": 730,
+     "calls": [
+      "final_answer",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task",
+      "get_task"
+     ]
+    }
+   ]
+  }
+ ],
+ "light": [
+  {
+   "id": "smoke-01",
+   "s": 5.4,
+   "passed": true,
+   "errors": [
+    null
+   ],
+   "calls": [
+    {
+     "s": 1.57,
+     "out": 57,
+     "calls": [
+      "search_elements"
+     ]
+    },
+    {
+     "s": 3.79,
+     "out": 177,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smoke-03",
+   "s": 4.9,
+   "passed": true,
+   "errors": [
+    null
+   ],
+   "calls": [
+    {
+     "s": 0.63,
+     "out": 27,
+     "calls": [
+      "search_tasks"
+     ]
+    },
+    {
+     "s": 4.18,
+     "out": 196,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smoke-05",
+   "s": 10.4,
+   "passed": true,
+   "errors": [
+    null,
+    null
+   ],
+   "calls": [
+    {
+     "s": 0.63,
+     "out": 27,
+     "calls": [
+      "search_tasks"
+     ]
+    },
+    {
+     "s": 4.48,
+     "out": 211,
+     "calls": [
+      "final_answer"
+     ]
+    },
+    {
+     "s": 0.65,
+     "out": 27,
+     "calls": [
+      "get_task"
+     ]
+    },
+    {
+     "s": 4.45,
+     "out": 209,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  }
+ ],
+ "light+single": [
+  {
+   "id": "smoke-01",
+   "s": 5.1,
+   "passed": true,
+   "errors": [
+    null
+   ],
+   "calls": [
+    {
+     "s": 1.29,
+     "out": 57,
+     "calls": [
+      "search_elements"
+     ]
+    },
+    {
+     "s": 3.72,
+     "out": 176,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smoke-03",
+   "s": 5.7,
+   "passed": true,
+   "errors": [
+    null
+   ],
+   "calls": [
+    {
+     "s": 0.63,
+     "out": 27,
+     "calls": [
+      "search_tasks"
+     ]
+    },
+    {
+     "s": 5.02,
+     "out": 240,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smoke-05",
+   "s": 9.6,
+   "passed": true,
+   "errors": [
+    null,
+    null
+   ],
+   "calls": [
+    {
+     "s": 0.63,
+     "out": 27,
+     "calls": [
+      "search_tasks"
+     ]
+    },
+    {
+     "s": 4.28,
+     "out": 204,
+     "calls": [
+      "final_answer"
+     ]
+    },
+    {
+     "s": 0.66,
+     "out": 27,
+     "calls": [
+      "get_task"
+     ]
+    },
+    {
+     "s": 3.81,
+     "out": 178,
+     "calls": [
+      "final_answer"
+     ]
+    }
+   ]
+  }
+ ]
+}

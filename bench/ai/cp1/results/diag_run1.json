@@ -1,0 +1,483 @@
+[
+ {
+  "id": "smoke-01",
+  "s": 12.0,
+  "errors": [
+   null
+  ],
+  "calls": [
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 2884
+   },
+   {
+    "op": "generate",
+    "s": 1.23,
+    "finish": "tool_calls",
+    "out": 57,
+    "in": 2884,
+    "forced": false,
+    "calls": [
+     [
+      "search_elements",
+      65
+     ]
+    ],
+    "args_head": [
+     "{\"ifc_class\": \"IFCWINDOW\", \"storey\": \"Ground Floor\", \"limit\": 50}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3326
+   },
+   {
+    "op": "generate",
+    "s": 10.67,
+    "finish": "tool_calls",
+    "out": 191,
+    "in": 3326,
+    "forced": false,
+    "calls": [
+     [
+      "final_answer",
+      327
+     ]
+    ],
+    "args_head": [
+     "{\"language\": \"en\", \"status\": \"answered\", \"answer\": \"The windows on the Ground Floor are:\\n- Window G-01 [E1]\\n- Window G-02 [E2]\\n- Window G-03 [E3]\\n- Window G"
+    ],
+    "text_len": 0
+   }
+  ]
+ },
+ {
+  "id": "smoke-05",
+  "s": 71.0,
+  "errors": [
+   null,
+   null
+  ],
+  "calls": [
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 2885
+   },
+   {
+    "op": "generate",
+    "s": 0.59,
+    "finish": "tool_calls",
+    "out": 27,
+    "in": 2885,
+    "forced": false,
+    "calls": [
+     [
+      "search_tasks",
+      23
+     ]
+    ],
+    "args_head": [
+     "{\"status\": [\"blocked\"]}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 3330
+   },
+   {
+    "op": "generate",
+    "s": 13.25,
+    "finish": "tool_calls",
+    "out": 218,
+    "in": 3330,
+    "forced": false,
+    "calls": [
+     [
+      "final_answer",
+      425
+     ]
+    ],
+    "args_head": [
+     "{\"language\": \"fi\", \"status\": \"answered\", \"answer\": \"Estetyt tehtävät ovat:\\n- [T1] \\\"Install socket outlet 1-01\\\" (asennettu pistorasia 1-01) – myöhässä, materi"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3085
+   },
+   {
+    "op": "generate",
+    "s": 0.6,
+    "finish": "tool_calls",
+    "out": 27,
+    "in": 3085,
+    "forced": false,
+    "calls": [
+     [
+      "get_task",
+      14
+     ]
+    ],
+    "args_head": [
+     "{\"task\": \"T1\"}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3885
+   },
+   {
+    "op": "generate",
+    "s": 56.25,
+    "finish": "tool_calls",
+    "out": 761,
+    "in": 3885,
+    "forced": false,
+    "calls": [
+     [
+      "final_answer",
+      397
+     ],
+     [
+      "get_task",
+      14
+     ],
+     [
+      "final_answer",
+      533
+     ],
+     [
+      "get_task",
+      14
+     ],
+     [
+      "final_answer",
+      391
+     ],
+     [
+      "get_task",
+      14
+     ],
+     [
+      "final_answer",
+      173
+     ]
+    ],
+    "args_head": [
+     "{\"language\": \"fi\", \"status\": \"answered\", \"answer\": \"Pistorasiatehtävästä [T1] puuttuu seuraavat materiaalit:\\n- 1 kpl kaksoispistorasia (SOCKET-2G) – ei varattu",
+     "{\"task\": \"T2\"}",
+     "{\"language\": \"fi\", \"status\": \"answered\", \"answer\": \"Pistorasiatehtävästä [T1] puuttuu seuraavat materiaalit:\\n- 1 kpl kaksoispistorasia (SOCKET-2G) – ei varattu",
+     "{\"task\": \"T2\"}",
+     "{\"language\": \"fi\", \"status\": \"answered\", \"answer\": \"Pistorasiatehtävästä [T1] puuttuvat materiaalit:\\n- 1 kpl kaksoispistorasia (SOCKET-2G) – ei varattu eikä to",
+     "{\"task\": \"T2\"}",
+     "{\"language\": \"fi\", \"status\": \"answered\", \"answer\": \"Pistor\\n\", \"evidence\": [], \"viewer_action\": {\"type\": \"none\", \"targets\": []}, \"uncertainty\": \"partial\", \"unav"
+    ],
+    "text_len": 0
+   }
+  ]
+ },
+ {
+  "id": "smoke-06",
+  "s": 12.8,
+  "errors": [
+   null
+  ],
+  "calls": [
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 2884
+   },
+   {
+    "op": "generate",
+    "s": 0.57,
+    "finish": "tool_calls",
+    "out": 26,
+    "in": 2884,
+    "forced": false,
+    "calls": [
+     [
+      "search_elements",
+      21
+     ]
+    ],
+    "args_head": [
+     "{\"query\": \"elevator\"}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 2950
+   },
+   {
+    "op": "generate",
+    "s": 0.56,
+    "finish": "tool_calls",
+    "out": 25,
+    "in": 2950,
+    "forced": false,
+    "calls": [
+     [
+      "search_elements",
+      17
+     ]
+    ],
+    "args_head": [
+     "{\"query\": \"lift\"}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3015
+   },
+   {
+    "op": "generate",
+    "s": 1.07,
+    "finish": "tool_calls",
+    "out": 49,
+    "in": 3015,
+    "forced": false,
+    "calls": [
+     [
+      "search_elements",
+      58
+     ]
+    ],
+    "args_head": [
+     "{\"query\": \"IFCAIRTERMINAL\", \"ifc_class\": \"IFCAIRTERMINAL\"}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3104
+   },
+   {
+    "op": "generate",
+    "s": 0.37,
+    "finish": "tool_calls",
+    "out": 16,
+    "in": 3104,
+    "forced": false,
+    "calls": [
+     [
+      "get_project_summary",
+      2
+     ]
+    ],
+    "args_head": [
+     "{}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3408
+   },
+   {
+    "op": "generate",
+    "s": 0.82,
+    "finish": "tool_calls",
+    "out": 36,
+    "in": 3408,
+    "forced": false,
+    "calls": [
+     [
+      "search_elements",
+      26
+     ]
+    ],
+    "args_head": [
+     "{\"query\": \"\", \"limit\": 50}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 5643
+   },
+   {
+    "op": "generate",
+    "s": 9.22,
+    "finish": "stop",
+    "out": 150,
+    "in": 5643,
+    "forced": true,
+    "calls": [
+     [
+      "final_answer",
+      339
+     ]
+    ],
+    "args_head": [
+     "{\"language\": \"en\", \"status\": \"answered\", \"answer\": \"No elevators or lifts are found in the BIM model. The model contains 58 elements including cable trays, ligh"
+    ],
+    "text_len": 0
+   }
+  ]
+ },
+ {
+  "id": "smoke-07",
+  "s": 32.1,
+  "errors": [
+   null
+  ],
+  "calls": [
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 2860
+   },
+   {
+    "op": "generate",
+    "s": 0.66,
+    "finish": "tool_calls",
+    "out": 28,
+    "in": 2860,
+    "forced": false,
+    "calls": [
+     [
+      "search_tasks",
+      18
+     ]
+    ],
+    "args_head": [
+     "{\"at_risk\": false}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.01,
+    "tokens": 3621
+   },
+   {
+    "op": "generate",
+    "s": 0.75,
+    "finish": "tool_calls",
+    "out": 28,
+    "in": 3621,
+    "forced": false,
+    "calls": [
+     [
+      "search_tasks",
+      17
+     ]
+    ],
+    "args_head": [
+     "{\"at_risk\": true}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 4376
+   },
+   {
+    "op": "generate",
+    "s": 0.7,
+    "finish": "tool_calls",
+    "out": 28,
+    "in": 4376,
+    "forced": false,
+    "calls": [
+     [
+      "search_tasks",
+      18
+     ]
+    ],
+    "args_head": [
+     "{\"at_risk\": false}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 5143
+   },
+   {
+    "op": "generate",
+    "s": 0.72,
+    "finish": "tool_calls",
+    "out": 28,
+    "in": 5143,
+    "forced": false,
+    "calls": [
+     [
+      "search_tasks",
+      18
+     ]
+    ],
+    "args_head": [
+     "{\"at_risk\": false}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 5910
+   },
+   {
+    "op": "generate",
+    "s": 0.76,
+    "finish": "tool_calls",
+    "out": 28,
+    "in": 5910,
+    "forced": false,
+    "calls": [
+     [
+      "search_tasks",
+      17
+     ]
+    ],
+    "args_head": [
+     "{\"at_risk\": true}"
+    ],
+    "text_len": 0
+   },
+   {
+    "op": "tokenize",
+    "s": 0.02,
+    "tokens": 6671
+   },
+   {
+    "op": "generate",
+    "s": 28.29,
+    "finish": "stop",
+    "out": 381,
+    "in": 6671,
+    "forced": true,
+    "calls": [
+     [
+      "final_answer",
+      821
+     ]
+    ],
+    "args_head": [
+     "{\"language\": \"en\", \"status\": \"answered\", \"answer\": \"The tasks assigned to demo.electrician are:\\n\\nCompleted:\\n- [T1] Install main distribution board, deadline "
+    ],
+    "text_len": 0
+   }
+  ]
+ }
+]

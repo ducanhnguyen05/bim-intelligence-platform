@@ -1,0 +1,27 @@
+{
+ "today": "2026-12-04",
+ "overdue": [
+  "Hang door G-01",
+  "Install socket outlet 1-01"
+ ],
+ "blocked": [
+  "Install socket outlet 1-01",
+  "Mount supply air diffuser 1-01"
+ ],
+ "socket_outlet_1_01": [
+  [
+   "not_ready",
+   2
+  ]
+ ],
+ "installer_tasks": [
+  "Hang door G-01",
+  "Install washbasin G-01",
+  "Install window 1-01",
+  "Install window G-01",
+  "Install window G-02",
+  "Mount supply air diffuser 1-01"
+ ],
+ "provenance": "synthetic_demo",
+ "ai_mode": "local"
+}

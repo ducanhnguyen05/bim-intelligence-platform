@@ -94,6 +94,15 @@ passwords, with `--reset-passwords`).
 | `LOGISTICS_CURRENCY` | `EUR` | The one currency of delivery unit prices (ex VAT). There is no conversion; another currency in an import is an error. |
 | `LOGISTICS_RISK_DAYS` | `7` | An open task whose materials are not ready is *at risk* when its deadline is at most this many days away (overdue included). |
 | `IMPORT_MAX_ROWS` | `2000` | Data rows per sheet of an Excel import (5,000 in total, fixed). |
+| `AI_ENABLED` | `false` | Master switch of the assistant (ADR-005). Projects also need `manage.py ai_policy --mode local`. |
+| `AI_PROVIDER` | `disabled` | `local` (the operator's model server), `fake` (scripted, not AI: tests and demos) or `disabled`. Hosted providers do not exist in v0.5.0; any other value refuses to start. |
+| `AI_LOCAL_BASE_URL`, `AI_LOCAL_MODEL`, `AI_LOCAL_MODEL_LABEL` | `http://127.0.0.1:8100/v1`, `qwen3.5-9b`, `Qwen3.5-9B` | The local OpenAI-compatible server (vLLM, `deploy/ai/serve-qwen.sh`). Its host must resolve to loopback or to an address in `AI_LOCAL_ALLOWED_ADDRESSES`; redirects and proxies are never used. |
+| `AI_LOCAL_API_KEY_FILE` | empty | Absolute path of the local endpoint key (mode 600). Read per request, sent only in the Authorization header. |
+| `AI_CONTEXT_TOKENS`, `AI_INPUT_TOKEN_BUDGET`, `AI_OUTPUT_TOKENS` | `16384`, `8000`, `1500` | Model context, the measured input budget, and the reserved output (input + output must fit the context). |
+| `AI_RUN_DEADLINE_SECONDS`, `AI_PROVIDER_TIMEOUT_SECONDS` | `60`, `25` | One question's deadline, and one model call's timeout. |
+| `AI_MAX_CONCURRENT_RUNS`, `AI_USER_DAILY_TOKENS`, `THROTTLE_ASSISTANT` | `2`, `500000`, `30/hour` | Concurrent runs across all processes, tokens per user per 24 h, questions per user. |
+| `AI_RUN_RETENTION_DAYS` | `90` | Run metadata kept (`manage.py ai_purge_runs`). No questions, answers or results are stored. |
+| `AI_EVAL_TRACE` | `false` | Adds the tool-call trace to responses; for evaluation only. |
 | `SECURE_HSTS_SECONDS` | `31536000` | Only in `prod`. `0` turns HSTS off (the Compose deployment does this for `localhost`). Subdomains are included whenever it is above 0. |
 | `SECURE_HSTS_PRELOAD` | `false` | Only in `prod`. |
 | `STATIC_ROOT` | `backend/staticfiles` | Where `collectstatic` puts the admin's static files. |
