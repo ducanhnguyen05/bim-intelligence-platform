@@ -73,6 +73,13 @@ export interface SpatialNode {
   elements: TreeElement[];
 }
 
+/** What captureView() records and restoreView() puts back: the camera and which elements are hidden. */
+export interface ViewSnapshot {
+  camera: { position: [number, number, number]; target: [number, number, number] } | null;
+  /** GlobalIds hidden at capture time (an empty list: everything visible). */
+  hidden: string[];
+}
+
 /** Load progress: fraction in [0, 1] when known, plus a short stage label. */
 export type ProgressFn = (fraction: number | null, stage: string) => void;
 
@@ -96,6 +103,17 @@ export interface ViewerEngine {
   setTaskColors(colors: Readonly<Record<string, string>>): Promise<void>;
   /** The task colours currently applied (GlobalIds without geometry in this model are left out). */
   getTaskColors(): Record<string, string>;
+  /**
+   * The AI highlight layer (v0.5.0): these elements are drawn in the AI highlight colour; null or [] removes the
+   * layer. Precedence of appearance: selection > AI highlight > task colour > the element's own material, so
+   * removing the layer shows whatever is underneath again. GlobalIds without geometry are ignored.
+   */
+  setAiHighlight(globalIds: readonly string[] | null): Promise<void>;
+  /** The AI-highlighted GlobalIds that are drawn (those with geometry in this model). */
+  getAiHighlight(): string[];
+  /** The camera and the hidden elements, for restoreView(). */
+  captureView(): Promise<ViewSnapshot>;
+  restoreView(view: ViewSnapshot): Promise<void>;
   hide(globalIds: readonly string[]): Promise<void>;
   isolate(globalIds: readonly string[]): Promise<void>;
   showAll(): Promise<void>;

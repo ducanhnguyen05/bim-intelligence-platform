@@ -19,12 +19,12 @@ import {
   type MaterialInfo,
 } from "@ifc-lite/parser";
 import { RelationshipType } from "@ifc-lite/data";
-import type { ElementInfo, LoadResult, PropertyEntry, PropertySet, PropertyValue, SpatialNode, ViewerEngine } from "./ViewerEngine";
+import type { ElementInfo, LoadResult, PropertyEntry, PropertySet, PropertyValue, SpatialNode, ViewerEngine, ViewSnapshot } from "./ViewerEngine";
 import { absent, present } from "./ViewerEngine";
 import { readIfcSchema } from "../ifc/header";
 import { meshDataToThree } from "./ifclite-mesh";
 import { isRenderable } from "./renderable";
-import { SELECTION_COLOR } from "../tasks/colors";
+import { composedColor } from "../tasks/colors";
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 const material = (hex: string) => {
@@ -135,6 +135,7 @@ export class IfcLiteEngine implements ViewerEngine {
     this.originalMaterial.clear();
     this.selectedGids = new Set();
     this.taskColors = {};
+    this.aiGids = new Set();
     this.modelRoot.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -213,11 +214,12 @@ export class IfcLiteEngine implements ViewerEngine {
 
   private selectedGids = new Set<string>();
   private taskColors: Record<string, string> = {};
+  private aiGids = new Set<string>();
 
-  /** Selection over task colour over the element's own material (same rule as the That Open engine). */
+  /** Selection over AI highlight over task colour over the element's own material (as in the That Open engine). */
   private repaint(gids: Iterable<string>) {
     for (const g of new Set(gids)) {
-      const color = this.selectedGids.has(g) ? SELECTION_COLOR : this.taskColors[g];
+      const color = composedColor(this.selectedGids.has(g), this.aiGids.has(g), this.taskColors[g]);
       for (const m of this.meshesFor([g])) {
         if (!this.originalMaterial.has(m)) this.originalMaterial.set(m, m.material);
         m.material = color ? material(color) : this.originalMaterial.get(m)!;
@@ -239,6 +241,39 @@ export class IfcLiteEngine implements ViewerEngine {
 
   getTaskColors(): Record<string, string> {
     return { ...this.taskColors };
+  }
+
+  async setAiHighlight(globalIds: readonly string[] | null): Promise<void> {
+    const next = new Set((globalIds ?? []).filter((g) => this.meshesFor([g]).length > 0));
+    const changed = [...this.aiGids, ...next];
+    this.aiGids = next;
+    this.repaint(changed);
+  }
+
+  getAiHighlight(): string[] {
+    return [...this.aiGids];
+  }
+
+  async captureView(): Promise<ViewSnapshot> {
+    const store = this.requireStore();
+    const hidden: string[] = [];
+    for (const [id, list] of this.meshes) {
+      if (list.length && list.every((m) => !m.visible)) hidden.push(store.entities.getGlobalId(id));
+    }
+    const p = this.camera.position;
+    const t = this.controls.target;
+    return { camera: { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] }, hidden: hidden.filter(Boolean) };
+  }
+
+  async restoreView(view: ViewSnapshot): Promise<void> {
+    this.modelRoot.children.forEach((c) => (c.visible = true));
+    this.meshesFor(view.hidden).forEach((m) => (m.visible = false));
+    if (view.camera) {
+      this.camera.position.set(...view.camera.position);
+      this.controls.target.set(...view.camera.target);
+      this.camera.updateProjectionMatrix();
+      this.controls.update();
+    }
   }
 
   private meshesFor(globalIds: readonly string[]): THREE.Mesh[] {

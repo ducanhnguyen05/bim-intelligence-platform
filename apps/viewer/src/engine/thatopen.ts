@@ -8,10 +8,10 @@ import * as THREE from "three";
 import * as OBC from "@thatopen/components";
 import * as FRAGS from "@thatopen/fragments";
 import * as WEBIFC from "web-ifc";
-import type { ElementInfo, LoadResult, ProgressFn, SpatialNode, ViewerEngine } from "./ViewerEngine";
+import type { ElementInfo, LoadResult, ProgressFn, SpatialNode, ViewerEngine, ViewSnapshot } from "./ViewerEngine";
 import { readIfcSchema } from "../ifc/header";
 import { convertThatOpenTree, normalizeThatOpenItem } from "./thatopen-normalize";
-import { SELECTION_COLOR } from "../tasks/colors";
+import { composedColor } from "../tasks/colors";
 
 export type PropsMode = "default" | "all";
 
@@ -88,6 +88,8 @@ export class ThatOpenEngine implements ViewerEngine {
   private selectedIds = new Set<number>();
   private taskColors = new Map<number, string>();
   private taskColorsByGid: Record<string, string> = {};
+  private aiIds = new Set<number>();
+  private aiGids: string[] = [];
 
   constructor(options: ThatOpenOptions = {}) {
     this.opts = {
@@ -159,6 +161,8 @@ export class ThatOpenEngine implements ViewerEngine {
     this.selectedIds = new Set();
     this.taskColors = new Map();
     this.taskColorsByGid = {};
+    this.aiIds = new Set();
+    this.aiGids = [];
     if (!this.model) return;
     const id = this.model.modelId;
     this.world.scene.three.remove(this.model.object);
@@ -255,7 +259,7 @@ export class ThatOpenEngine implements ViewerEngine {
     const reset: number[] = [];
     const byColor = new Map<string, number[]>();
     for (const id of new Set(ids)) {
-      const color = this.selectedIds.has(id) ? SELECTION_COLOR : this.taskColors.get(id);
+      const color = composedColor(this.selectedIds.has(id), this.aiIds.has(id), this.taskColors.get(id));
       if (color === undefined) reset.push(id);
       else byColor.set(color, [...(byColor.get(color) ?? []), id]);
     }
@@ -292,6 +296,61 @@ export class ThatOpenEngine implements ViewerEngine {
 
   getTaskColors(): Record<string, string> {
     return { ...this.taskColorsByGid };
+  }
+
+  async setAiHighlight(globalIds: readonly string[] | null): Promise<void> {
+    const model = this.requireModel();
+    const gids = [...new Set(globalIds ?? [])];
+    const ids = gids.length ? await model.getLocalIdsByGuids(gids) : [];
+    const withGeometry = new Set(await this.geometryIds());
+    const next = new Set<number>();
+    const drawn: string[] = [];
+    ids.forEach((id, i) => {
+      if (id === null || !withGeometry.has(id)) return;
+      next.add(id);
+      drawn.push(gids[i]);
+    });
+    const changed = [...this.aiIds, ...next];
+    this.aiIds = next;
+    this.aiGids = drawn;
+    await this.repaint(changed);
+  }
+
+  private geometryCache: { model: FRAGS.FragmentsModel; ids: number[] } | null = null;
+  private async geometryIds(): Promise<number[]> {
+    const model = this.requireModel();
+    if (this.geometryCache?.model !== model) {
+      const items = await model.getItemsWithGeometry();
+      const ids = (await Promise.all(items.map((i) => i.getLocalId()))).filter((x): x is number => x !== null);
+      this.geometryCache = { model, ids };
+    }
+    return this.geometryCache.ids;
+  }
+
+  getAiHighlight(): string[] {
+    return [...this.aiGids];
+  }
+
+  async captureView(): Promise<ViewSnapshot> {
+    const model = this.requireModel();
+    const c = this.world.camera.controls;
+    const p = c.getPosition(new THREE.Vector3());
+    const t = c.getTarget(new THREE.Vector3());
+    const hiddenIds = await model.getItemsByVisibility(false);
+    const hidden = hiddenIds.length ? (await model.getGuidsByLocalIds(hiddenIds)).filter((g): g is string => !!g) : [];
+    return { camera: { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] }, hidden };
+  }
+
+  async restoreView(view: ViewSnapshot): Promise<void> {
+    const model = this.requireModel();
+    await model.resetVisible();
+    if (view.hidden.length) await model.setVisible(await this.localIds(view.hidden), false);
+    if (view.camera) {
+      const [px, py, pz] = view.camera.position;
+      const [tx, ty, tz] = view.camera.target;
+      await this.world.camera.controls.setLookAt(px, py, pz, tx, ty, tz, false);
+    }
+    await this.fragments.core.update(true);
   }
 
   async hide(globalIds: readonly string[]): Promise<void> {
