@@ -37,7 +37,7 @@ class Command(BaseCommand):
     help = "Run an assistant evaluation set (smoke, dev or frozen) against the configured provider."
 
     def add_arguments(self, parser):
-        parser.add_argument("--set", dest="case_set", required=True, choices=harness.SETS)
+        parser.add_argument("--set", dest="case_set", required=True, choices=(*harness.SETS, "dev_v2"))
         parser.add_argument("--out", required=True)
         parser.add_argument("--prepare", action="store_true")
         parser.add_argument("--case", action="append", default=[], help="run only these case ids")
@@ -52,6 +52,8 @@ class Command(BaseCommand):
             raise CommandError(f'Enable it first: manage.py ai_policy --project "{PROJECT}" --mode local')
         if case_set == "frozen" and harness.file_sha256("frozen") != harness.FROZEN_SHA256:
             raise CommandError("frozen.jsonl has changed since it was frozen.")
+        if case_set == "frozen_v2" and harness.file_sha256("frozen_v2") != harness.FROZEN_V2_SHA256:
+            raise CommandError("frozen_v2.jsonl differs from its recorded hash.")
         provider = providers.configured()
         if provider is None:
             raise CommandError("The assistant is disabled (AI_ENABLED, AI_PROVIDER).")
@@ -69,7 +71,7 @@ class Command(BaseCommand):
             self.stderr.write(f"{c['id']}: {'pass' if r['passed'] else 'FAIL'} ({ms} ms)")
         report = {
             "set": case_set,
-            "set_sha256": harness.file_sha256(case_set),
+            "set_sha256": harness.set_sha256(case_set),
             "scoring": scoring,
             "started": timezone.now().isoformat(),
             "provider": {"name": provider.info.name, "model": provider.info.model, "label": provider.info.label},

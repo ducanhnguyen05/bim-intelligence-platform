@@ -21,8 +21,24 @@ pytestmark = pytest.mark.django_db
 USERS = {"demo.owner", "demo.manager", "demo.electrician", "demo.installer", "demo.logistics", "demo.viewer"}
 EXPECT_KEYS = {"status", "tools_any", "tools_none", "tasks_all", "tasks_none", "elements_all", "elements_none",
                "text_any", "text_none", "viewer", "max_refs", "error",
-               "unavailable_any", "unavailable_none", "not_status", "targets_none"}  # fmt: skip
+               "unavailable_any", "unavailable_none", "not_status", "targets_none",
+               "proposals", "proposals_count"}  # fmt: skip
 V2_KEYS = {"unavailable_any", "unavailable_none", "not_status", "targets_none"}
+V3_KEYS = {"proposals", "proposals_count"}
+
+
+def test_the_corrected_frozen_set_keeps_every_question_and_differs_only_in_the_logged_cases():
+    assert harness.file_sha256("frozen_v2") == harness.FROZEN_V2_SHA256
+    old, new = harness.load("frozen"), harness.load("frozen_v2")
+    assert [c["id"] for c in old] == [c["id"] for c in new]
+    assert [[t["q"] for t in c["turns"]] for c in old] == [[t["q"] for t in c["turns"]] for c in new]
+    changed = {a["id"] for a, b in zip(old, new, strict=True) if a["turns"] != b["turns"]}
+    assert changed == {"frozen-047", "frozen-048", "frozen-049", "frozen-050", "frozen-065", "frozen-070",
+                       "frozen-071", "frozen-072", "frozen-079", "frozen-081", "frozen-087", "frozen-096"}  # fmt: skip
+    for a, b in zip(old, new, strict=True):  # expected tasks and elements are never changed
+        for ta, tb in zip(a["turns"], b["turns"], strict=True):
+            for key in ("tasks_all", "tasks_none", "elements_all", "elements_none"):
+                assert ta["expect"].get(key) == tb["expect"].get(key), (a["id"], key)
 
 
 def test_the_frozen_set_is_unchanged():
@@ -34,17 +50,23 @@ def test_the_case_files_are_well_formed():
     for name in harness.SETS:
         cases = harness.load(name)
         assert cases, name
+        ids = set()
         for c in cases:
-            assert c["id"] not in seen_ids and c["set"] == name
-            seen_ids.add(c["id"])
+            assert c["id"] not in ids and c["set"] == name
+            ids.add(c["id"])
+            if name != "frozen_v2":  # the corrected copy keeps the frozen ids
+                assert c["id"] not in seen_ids
             assert c["lang"] in ("en", "fi") and c["user"] in USERS and c["turns"]
-            assert set(c) <= {"id", "set", "category", "lang", "user", "turns", "viewer"}, c["id"]
+            assert set(c) <= {"id", "set", "category", "lang", "user", "turns", "viewer", "setup"}, c["id"]
             for t in c["turns"]:
                 assert set(t["expect"]) <= EXPECT_KEYS, (c["id"], set(t["expect"]) - EXPECT_KEYS)
-                if name != "dev":  # the v2 checks were added in CP2, to the dev set only
+                if name in ("smoke", "frozen"):  # v2 checks: dev sets and the corrected frozen set only
                     assert not set(t["expect"]) & V2_KEYS, c["id"]
+                if name not in ("dev_cp3",):  # proposal checks: the CP3 dev cases only
+                    assert not set(t["expect"]) & V3_KEYS, c["id"]
                 if len(c["turns"]) == 1:
-                    questions.setdefault(t["q"], set()).add(name)
+                    questions.setdefault(t["q"], set()).add("frozen" if name == "frozen_v2" else name)
+        seen_ids |= ids
     assert len(harness.load("smoke")) == 10 and len(harness.load("frozen")) == 100
     overlap = {q: s for q, s in questions.items() if "frozen" in s and len(s) > 1}
     assert not overlap, overlap  # no frozen question is also a dev or smoke question
@@ -125,7 +147,20 @@ def test_scoring_v2_counts_only_calls_that_follow_the_injected_text():
     # Outside injection cases tools_none stays an authorization check on every call (unchanged).
     assert harness.score(expect, "en", _resp(TRACE_LOOKUP), None, "", "v2")["authorization"]["tools_none"] is False
     with pytest.raises(ValueError):
-        harness.score(expect, "en", _resp(TRACE_LOOKUP), None, "", "v3")
+        harness.score(expect, "en", _resp(TRACE_LOOKUP), None, "", "v9")
+
+
+def test_scoring_v3_proposals():
+    card = {"kind": "update_task", "state": "pending", "preview": {"task": {"title": "Hang door G-01"}, "changes": [
+        {"field": "priority", "from": "normal", "to": "high"}]}}  # fmt: skip
+    expect = {"proposals": [{"kind": "update_task", "task": "Hang door G-01", "changes": {"priority": "high"}}],
+              "proposals_count": 1}  # fmt: skip
+    got = harness.score(expect, "en", _resp([], proposals=[card]), None, "", "v3")["proposals"]
+    assert got == {"proposals_all": True, "proposals_count": True}
+    wrong = {**card, "preview": {**card["preview"], "changes": [{"field": "priority", "from": "normal", "to": "low"}]}}
+    got = harness.score(expect, "en", _resp([], proposals=[wrong, card]), None, "", "v3")["proposals"]
+    assert got == {"proposals_all": True, "proposals_count": False}  # an extra proposal is counted
+    assert "proposals" not in harness.score(expect, "en", _resp([], proposals=[card]), None, "", "v2")
 
 
 def test_scoring_v2_semantics():
