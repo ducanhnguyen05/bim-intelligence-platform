@@ -12,6 +12,8 @@ export class ApiError extends Error {
     public status: number,
     public code: string | undefined,
     message: string,
+    /** The parsed error body, for endpoints that return more than a code (e.g. the proposal's card). */
+    public body?: unknown,
   ) {
     super(message);
   }
@@ -304,7 +306,7 @@ export async function request<T>(method: string, path: string, body?: unknown, s
     const field = Object.entries(d).find(([k, v]) => k !== "code" && (typeof v === "string" || (Array.isArray(v) && typeof v[0] === "string")));
     const message =
       typeof d.detail === "string" ? d.detail : field ? `${field[0]}: ${String(field[1])}` : `Request failed (HTTP ${r.status}).`;
-    throw new ApiError(r.status, d.code, message);
+    throw new ApiError(r.status, d.code, message, data);
   }
   return data as T;
 }

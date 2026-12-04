@@ -57,6 +57,8 @@ const btn = {
   account: $<HTMLButtonElement>("btn-account"),
   save: $<HTMLButtonElement>("btn-save"),
   assistant: $<HTMLButtonElement>("btn-assistant"),
+  props: $<HTMLButtonElement>("btn-props"),
+  propsHide: $<HTMLButtonElement>("btn-props-hide"),
 };
 const langSwitch = $<HTMLSelectElement>("lang-switch");
 const aiLegend = $("ai-legend");
@@ -127,8 +129,38 @@ const panel = new AssistantPanel($("assistant-panel"), {
   onToggle: (open) => {
     document.body.classList.toggle("assistant-open", open);
     btn.assistant.setAttribute("aria-expanded", String(open));
+    // CP3: opening the assistant collapses the properties column (the 3D view keeps its room); closing it brings
+    // the column back only if the assistant was what collapsed it and the user did not toggle it meanwhile.
+    if (open && sideOpen) {
+      setSideOpen(false);
+      sideAutoCollapsed = true;
+    } else if (!open && sideAutoCollapsed) setSideOpen(true);
+    if (!open) sideAutoCollapsed = false;
     window.dispatchEvent(new Event("resize")); // the 3D canvas takes the new width
   },
+  committed: () => {
+    // The existing refresh path: task lists, colours, progress, logistics pages and the role all reload.
+    void ws.changed();
+    if (selected) void selectElement(selected); // the selection's task information, without moving the camera
+  },
+});
+
+// ---- the properties column (selection, tasks, spatial structure): collapsible on its own (CP3) ---------------
+let sideOpen = true;
+let sideAutoCollapsed = false;
+function setSideOpen(open: boolean) {
+  sideOpen = open;
+  document.body.classList.toggle("side-collapsed", !open);
+  btn.props.setAttribute("aria-expanded", String(open));
+  window.dispatchEvent(new Event("resize"));
+}
+btn.props.addEventListener("click", () => {
+  sideAutoCollapsed = false;
+  setSideOpen(!sideOpen);
+});
+btn.propsHide.addEventListener("click", () => {
+  sideAutoCollapsed = false;
+  setSideOpen(false);
 });
 
 function refreshAssistantButton() {

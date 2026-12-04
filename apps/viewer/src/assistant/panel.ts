@@ -1,8 +1,11 @@
 /**
- * The assistant panel (v0.5.0 CP2): a collapsible column on the right of every project page.
+ * The assistant panel (v0.5.0 CP2, CP3): a collapsible column on the right of every project page.
  *
- * - Read-only answers from the server: text with reference chips, reference cards built from the database, what is
+ * - Answers from the server: text with reference chips, reference cards built from the database, what is
  *   missing and why, and a details line (tokens, time, provider). Model output is never inserted as HTML.
+ * - CP3: proposal cards (proposals.ts). The assistant prepares; only the user's Confirm click executes, and the card
+ *   then shows the committed result. Pending proposals are listed again after a reload.
+ * - Hiding the panel keeps the conversation, the proposals, the typed question and a running request.
  * - 3D actions (Highlight, Isolate, Focus) are offered as buttons and run only when the user clicks one; the targets
  *   are then re-resolved by the server (targets endpoint) and applied only if nothing changed meanwhile.
  * - The conversation lives in this tab only (signed token in memory, never localStorage). It is cleared on Clear,
@@ -13,7 +16,8 @@ import { ApiError, type Project } from "../api/client";
 import { lang, t, tv, type Key } from "../i18n";
 import type { Workspace } from "../tasks/workspace";
 import { el } from "../ui/dom";
-import { assistantApi, type Answer, type AssistantStatus, type Card, type Skipped, type ViewerActionType } from "./api";
+import { assistantApi, type Answer, type AssistantStatus, type Card, type ProposalCard, type Skipped, type ViewerActionType } from "./api";
+import { Proposals } from "./proposals";
 import { explainSelected, suggestions } from "./suggestions";
 import type { AiView } from "./viewerActions";
 
@@ -35,6 +39,8 @@ export interface PanelHost {
   showModel(projectId: string, modelId: string): Promise<string | null>;
   /** Called when the panel opens or closes (the page layout makes room for it). */
   onToggle(open: boolean): void;
+  /** A proposal was confirmed: reload the data it changed (tasks, colours, inventory), keeping model and camera. */
+  committed(card: ProposalCard): void;
 }
 
 interface Turn {
@@ -64,6 +70,11 @@ export class AssistantPanel {
   private readonly send: HTMLButtonElement;
   private readonly cancel: HTMLButtonElement;
   private readonly working: HTMLElement;
+  private readonly proposals: Proposals;
+  /** When the user last confirmed a proposal: reference cards read before it may be out of date. */
+  private changedAt = 0;
+  /** Scroll to the latest turn at the next render (also when the answer arrived while the panel was hidden). */
+  private wantLatest = false;
 
   constructor(
     private readonly root: HTMLElement,
@@ -90,6 +101,14 @@ export class AssistantPanel {
     this.cancel.addEventListener("click", () => this.stop());
     this.working = el("span", "", "muted ai-working");
     this.working.setAttribute("role", "status");
+    this.proposals = new Proposals({
+      committed: (card) => {
+        this.changedAt = Date.now();
+        host.committed(card);
+      },
+      accessChanged: () => void host.ws.check(),
+      redraw: () => this.render(),
+    });
     host.aiView.subscribe(() => this.render());
   }
 
@@ -118,6 +137,7 @@ export class AssistantPanel {
       if (gen === this.gen) this.status = null;
     }
     if (!this.available) this.close();
+    else if (gen === this.gen && this.project?.id === project.id) void this.proposals.loadPending(project.id);
     this.render();
   }
 
@@ -129,6 +149,8 @@ export class AssistantPanel {
     window.clearInterval(this.timer);
     this.turns = [];
     this.conversation = null;
+    this.proposals.clear();
+    this.changedAt = 0;
     this.render();
   }
 
@@ -165,7 +187,7 @@ export class AssistantPanel {
     this.input.value = "";
     const ctrl = (this.inflight = new AbortController());
     this.timer = window.setInterval(() => this.renderWorking(), 1000);
-    this.render();
+    this.render(true);
     try {
       const viewer = v.projectId === project.id && v.versionId ? { version: v.versionId, selected: v.selected?.globalId } : undefined;
       const answer = await assistantApi.ask(project.id, {
@@ -178,6 +200,7 @@ export class AssistantPanel {
       if (gen !== this.gen) return; // the project or access changed while waiting: never show it
       turn.answer = answer;
       this.conversation = answer.conversation;
+      this.proposals.add(answer.proposals ?? [], true);
     } catch (e) {
       if (gen !== this.gen) return;
       turn.error = this.errorText(e, ctrl.signal.aborted);
@@ -190,7 +213,7 @@ export class AssistantPanel {
         turn.pending = false;
         this.inflight = null;
         window.clearInterval(this.timer);
-        this.render();
+        this.render(true);
       }
     }
   }
@@ -213,9 +236,11 @@ export class AssistantPanel {
     return t("ai.err.network");
   }
 
+  /** Clears the conversation. Proposals still waiting stay on the server and are listed again. */
   clear(): void {
     this.reset();
     void this.host.aiView.clear();
+    if (this.project && this.available) void this.proposals.loadPending(this.project.id);
   }
 
   // ---- 3D actions ----------------------------------------------------------------------------------------------
@@ -278,7 +303,10 @@ export class AssistantPanel {
     this.working.textContent = pending ? t("ai.working", { s: Math.floor((Date.now() - pending.started) / 1000) }) : "";
   }
 
-  render(): void {
+  /** Redraws the panel. latest: show the newest question and the start of its answer; otherwise keep the user's
+   * scroll position (they may be reading an earlier answer). */
+  render(latest = false): void {
+    if (latest) this.wantLatest = true;
     if (this.root.hidden && this.root.childElementCount) return;
     const s = this.status;
     const head = el("div", undefined, "ai-head");
@@ -290,7 +318,8 @@ export class AssistantPanel {
     clear.addEventListener("click", () => this.clear());
     const close = el("button", "×", "btn small");
     close.type = "button";
-    close.title = close.ariaLabel = t("ai.close");
+    close.dataset.testid = "ai-collapse";
+    close.title = close.ariaLabel = t("ai.collapse");
     close.addEventListener("click", () => this.close());
     head.append(title, clear, close);
 
@@ -307,7 +336,9 @@ export class AssistantPanel {
 
     const readOnly = el("p", t("ai.readOnly"), "muted small");
     const ctx = this.contextLine();
-    this.body.replaceChildren(...this.turns.map((x) => this.renderTurn(x)));
+    const scrollTop = this.body.scrollTop;
+    const recovered = this.proposals.renderRecovered();
+    this.body.replaceChildren(...(recovered ? [recovered] : []), ...this.turns.map((x) => this.renderTurn(x)));
     if (!this.turns.length) this.body.append(el("p", t("ai.empty"), "muted"));
 
     const blocked = !s?.enabled ? t("ai.off.project") : !s.available ? t("ai.off.unavailable") : null;
@@ -344,7 +375,13 @@ export class AssistantPanel {
 
     this.root.setAttribute("aria-labelledby", "ai-title");
     this.root.replaceChildren(head, badge, readOnly, ctx, off, this.body, chips, form);
-    this.body.scrollTop = this.body.scrollHeight;
+    const turns = this.body.querySelectorAll<HTMLElement>(":scope > .ai-turn");
+    const last = turns[turns.length - 1];
+    if (this.wantLatest && last && !this.root.hidden) {
+      // The question at the top: the answer, its proposals and the start of the references below it.
+      this.body.scrollTop = Math.max(0, last.offsetTop - this.body.offsetTop - 4);
+      this.wantLatest = false;
+    } else this.body.scrollTop = scrollTop;
   }
 
   private contextLine(): HTMLElement {
@@ -383,10 +420,15 @@ export class AssistantPanel {
     answer.dataset.testid = "ai-answer";
     if (a.status !== "answered") answer.append(el("p", t(`ai.status.${a.status}` as Key), "ai-status"));
     answer.append(this.renderText(turn, a));
+    if (a.proposals?.length) {
+      const list = el("div", undefined, "ai-proposals");
+      for (const card of a.proposals) list.append(this.proposals.render(card.id));
+      answer.append(list);
+    }
     if (a.unavailable.length) {
       const ul = el("ul", undefined, "ai-unavailable");
       ul.setAttribute("aria-label", t("ai.unavailable"));
-      for (const u of a.unavailable) ul.append(el("li", `${t("ai.unavailable")}: ${u.topic} — ${tv("ai.reason.", u.reason)}`));
+      for (const u of a.unavailable) ul.append(el("li", `${t("ai.unavailable")}: ${tv("topic.", u.topic)} — ${tv("ai.reason.", u.reason)}`));
       answer.append(ul);
     }
     if (a.uncertainty !== "none") answer.append(el("p", t(`ai.uncertainty.${a.uncertainty}`), "ai-uncertain"));
@@ -400,8 +442,9 @@ export class AssistantPanel {
     const cards = Object.entries(a.references);
     if (cards.length) {
       const d = el("details", undefined, "ai-cards");
-      d.open = cards.length <= 4;
+      d.open = cards.length <= 2 && !a.proposals?.length; // large sections start closed, below the answer
       d.append(el("summary", `${t("ai.refs")} (${cards.length}) · ${t("ref.fromDb")}`));
+      if (turn.started < this.changedAt) d.append(el("p", t("ai.refs.before"), "ai-uncertain small"));
       for (const [ref, card] of cards) d.append(this.renderCard(turn, ref, card));
       answer.append(d);
     }

@@ -17,7 +17,77 @@ export interface AssistantStatus {
   tools: string[];
   provider: ProviderInfo | null;
   available: boolean;
+  /** The propose_* tools of the caller's role (offered only when a question asks for a change). */
+  proposal_tools?: string[];
+  proposal_minutes?: number;
 }
+
+// ---- proposals (CP3): prepared by the assistant, confirmed or rejected only by a click ------------------------
+
+export type ProposalKind = "create_task" | "update_task" | "reserve_material";
+export type ProposalState = "pending" | "confirmed" | "rejected" | "expired" | "failed";
+type Pair = [string, string];
+
+export interface CreateTaskPreview {
+  title: string;
+  element: { name: string | null; ifc_class: string; global_id: string; storey: string | null; model: string; version: number | null };
+  assignee: string | null;
+  deadline: string | null;
+  priority: string;
+  initial_status: string;
+  instructions: string | null;
+  warnings: { code: string; tasks?: string[] }[];
+}
+
+export interface UpdateTaskPreview {
+  task: { title: string; status: string; element: string; element_name: string | null };
+  changes: { field: string; from: string | null; to: string | null }[];
+  comment: string | null;
+  warnings: { code: string }[];
+}
+
+export interface ReservationPreview {
+  task: { title: string; status: string };
+  requirement: { code: string; name: string; unit: string; required: string; reserved: Pair; issued: string; missing: Pair };
+  quantity: string;
+  stock: { on_hand: Pair; reserved: Pair; available: Pair };
+  readiness: Pair;
+  note: string;
+  warnings: { code: string }[];
+}
+
+export interface TaskResult {
+  task: { id: string; title: string; status: string; priority: string; deadline: string | null; assignee: string | null; row_version: number; material_readiness: string };
+  events: number[];
+}
+
+export interface ReservationResult {
+  txn: string;
+  replayed: boolean;
+  requirement: { reserved: string; issued: string; missing: string; row_version: number };
+  stock: { on_hand: string; reserved: string; available: string };
+  readiness: string;
+  task_id: string;
+}
+
+interface CardBase {
+  id: string;
+  state: ProposalState;
+  sequence: number;
+  created_at: string;
+  expires_at: string;
+  /** Computed by the server, so the countdown does not depend on the browser's clock. */
+  seconds_left: number;
+  failure_code: string | null;
+  /** The failure means the target changed after the proposal was made. */
+  stale: boolean;
+  decided_at: string | null;
+}
+
+export type ProposalCard =
+  | (CardBase & { kind: "create_task"; preview: CreateTaskPreview; result: TaskResult | null })
+  | (CardBase & { kind: "update_task"; preview: UpdateTaskPreview; result: TaskResult | null })
+  | (CardBase & { kind: "reserve_material"; preview: ReservationPreview; result: ReservationResult | null });
 
 export interface ElementCard {
   kind: "element";
@@ -131,6 +201,8 @@ export interface Answer {
   conversation: string;
   provider: ProviderInfo;
   usage: Usage;
+  /** The proposals this answer prepared (CP3), each to be confirmed or rejected on its own. */
+  proposals?: ProposalCard[];
 }
 
 export interface ViewerContext {
@@ -156,4 +228,7 @@ export const assistantApi = {
       conversation,
       refs,
     }),
+  pending: (projectId: string) => request<{ proposals: ProposalCard[] }>("GET", `/api/projects/${projectId}/assistant/proposals/`),
+  confirm: (id: string) => request<{ proposal: ProposalCard; executed: boolean }>("POST", `/api/assistant/proposals/${id}/confirm/`, {}),
+  reject: (id: string) => request<{ proposal: ProposalCard }>("POST", `/api/assistant/proposals/${id}/reject/`, {}),
 };

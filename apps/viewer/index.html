@@ -22,6 +22,7 @@
       <span id="status" class="status" role="status" aria-live="polite">No model loaded</span>
       <span id="privacy-badge" class="privacy" title="A file you open is read with the browser File API and processed on this device. It is sent to your server only when you choose Save to project. The page's Content-Security-Policy blocks connections to any other server.">🔒 Processed locally · never uploaded</span>
       <button class="btn" id="btn-save" type="button" title="Upload the open file to one of your projects" data-i18n="nav.save" hidden>Save to project…</button>
+      <button class="btn toggle" id="btn-props" type="button" data-i18n="nav.props" data-i18n-title="nav.props.title" aria-controls="side-panel" aria-expanded="true" data-testid="btn-props">Properties</button>
       <button class="btn" id="btn-assistant" type="button" data-i18n="nav.assistant" data-i18n-title="nav.assistant.title" aria-controls="assistant-panel" aria-expanded="false" hidden>Assistant</button>
       <button class="btn" id="btn-account" type="button" hidden>Sign in</button>
       <select id="lang-switch" class="lang-switch" aria-label="Language" data-testid="lang-switch">
@@ -54,7 +55,8 @@
         <div id="drop-hint" class="drop-hint" hidden>Drop to open</div>
         <div id="ai-legend" class="ai-legend" data-testid="ai-legend" role="status" hidden></div>
       </section>
-      <aside class="side">
+      <aside class="side" id="side-panel" data-testid="side-panel">
+        <div class="side-head"><button class="btn small" id="btn-props-hide" type="button" data-i18n="panel.hide" data-i18n-title="nav.props.title" data-testid="btn-props-hide">Hide panel</button></div>
         <section id="tasks-panel" class="panel tasks-panel" data-testid="tasks-panel" hidden></section>
         <section class="panel" aria-labelledby="props-title">
           <h2 id="props-title">Selection</h2>
