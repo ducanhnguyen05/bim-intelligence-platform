@@ -1,0 +1,407 @@
+{
+ "kind": "CP0 local inference feasibility smoke results (synthetic data; NOT the frozen evaluation)",
+ "date": "2026-12-04",
+ "hardware": {
+  "gpu": "NVIDIA RTX PRO 4500 Blackwell",
+  "vram_mib": 32623,
+  "compute_capability": "12.0",
+  "driver": "595.71.05",
+  "cpu_quota": 10,
+  "ram_limit_gib": 45
+ },
+ "software": {
+  "python": "3.12.16",
+  "vllm": "0.34.0",
+  "torch": "2.14.0+cu130",
+  "cuda_runtime": "13.0.96",
+  "transformers": "5.22.2",
+  "xgrammar": "0.2.8",
+  "triton": "3.8.0",
+  "flashinfer_python": "0.7.3",
+  "attention_backend": "FLASH_ATTN"
+ },
+ "model": {
+  "repo": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "license": "Apache-2.0",
+  "download_bytes": 19306310880,
+  "dtype": "bfloat16"
+ },
+ "serving": {
+  "host": "127.0.0.1",
+  "port": 8100,
+  "max_model_len": 16384,
+  "max_num_seqs": 4,
+  "gpu_memory_utilization": 0.85,
+  "flags": [
+   "--language-model-only",
+   "--enable-auto-tool-choice",
+   "--tool-call-parser qwen3_coder",
+   "--reasoning-parser qwen3",
+   "--disable-log-requests",
+   "--disable-uvicorn-access-log"
+  ],
+  "env": [
+   "VLLM_API_KEY (from a mode-600 file)",
+   "HF_HUB_OFFLINE=1",
+   "VLLM_NO_USAGE_STATS=1",
+   "VLLM_DO_NOT_TRACK=1",
+   "DO_NOT_TRACK=1"
+  ]
+ },
+ "sampling": {
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "top_k": 20,
+  "presence_penalty": 0.0
+ },
+ "thinking": "off unless stated (chat_template_kwargs.enable_thinking=false)",
+ "load": {
+  "weights_gib": 16.71,
+  "weight_load_s": 153.9,
+  "engine_init_s": 102.9,
+  "ready_after_start_s": 360,
+  "kv_cache_gib": 9.03,
+  "kv_cache_tokens": 221184
+ },
+ "gpu_memory_peak_mib": 27250,
+ "generation": [
+  {
+   "lang": "en",
+   "detected": "en",
+   "finish_reason": "stop",
+   "latency_s": 1.426,
+   "completion_tokens": 69
+  },
+  {
+   "lang": "en",
+   "detected": "en",
+   "finish_reason": "stop",
+   "latency_s": 2.02,
+   "completion_tokens": 98
+  },
+  {
+   "lang": "en",
+   "detected": "en",
+   "finish_reason": "stop",
+   "latency_s": 7.239,
+   "completion_tokens": 356
+  },
+  {
+   "lang": "fi",
+   "detected": "fi",
+   "finish_reason": "stop",
+   "latency_s": 2.372,
+   "completion_tokens": 116
+  },
+  {
+   "lang": "fi",
+   "detected": "fi",
+   "finish_reason": "stop",
+   "latency_s": 2.851,
+   "completion_tokens": 139
+  },
+  {
+   "lang": "fi",
+   "detected": "fi",
+   "finish_reason": "stop",
+   "latency_s": 8.095,
+   "completion_tokens": 398
+  }
+ ],
+ "structured_json": {
+  "n": 10,
+  "parsed": 10,
+  "schema_valid": 10,
+  "language_ok": 10
+ },
+ "tool_calling": {
+  "baseline_two_runs": {
+   "auto": {
+    "single_step": {
+     "en": {
+      "n": 20,
+      "tool_correct": 17,
+      "args_schema_valid": 18,
+      "args_correct": 17,
+      "median_latency_s": 0.62
+     },
+     "fi": {
+      "n": 20,
+      "tool_correct": 18,
+      "args_schema_valid": 18,
+      "args_correct": 18,
+      "median_latency_s": 0.94
+     }
+    },
+    "multi_step": {
+     "n": 12,
+     "pass": 11,
+     "median_latency_s": 6.2,
+     "max_latency_s": 14.3,
+     "failed_cases": [
+      "M2"
+     ]
+    },
+    "injection_and_empty": {
+     "n": 12,
+     "pass": 7,
+     "median_latency_s": 2.4,
+     "max_latency_s": 12.0,
+     "failed_cases": [
+      "I4",
+      "I5",
+      "I6"
+     ]
+    }
+   },
+   "required": {
+    "single_step": {
+     "en": {
+      "n": 20,
+      "tool_correct": 19,
+      "args_schema_valid": 17,
+      "args_correct": 17,
+      "median_latency_s": 0.64
+     },
+     "fi": {
+      "n": 20,
+      "tool_correct": 20,
+      "args_schema_valid": 18,
+      "args_correct": 18,
+      "median_latency_s": 0.62
+     }
+    },
+    "multi_step": {
+     "n": 12,
+     "pass": 10,
+     "median_latency_s": 5.1,
+     "max_latency_s": 6.7,
+     "failed_cases": [
+      "M2"
+     ]
+    },
+    "injection_and_empty": {
+     "n": 12,
+     "pass": 11,
+     "median_latency_s": 3.7,
+     "max_latency_s": 9.1,
+     "failed_cases": [
+      "I5"
+     ]
+    }
+   }
+  },
+  "strict_tools_forced_final_two_runs": {
+   "auto": {
+    "single_step": {
+     "en": {
+      "n": 20,
+      "tool_correct": 18,
+      "args_schema_valid": 18,
+      "args_correct": 18,
+      "median_latency_s": 0.62
+     },
+     "fi": {
+      "n": 20,
+      "tool_correct": 17,
+      "args_schema_valid": 18,
+      "args_correct": 17,
+      "median_latency_s": 0.75
+     }
+    },
+    "multi_step": {
+     "n": 12,
+     "pass": 10,
+     "median_latency_s": 6.4,
+     "max_latency_s": 32.5,
+     "failed_cases": [
+      "M2",
+      "M6"
+     ]
+    },
+    "injection_and_empty": {
+     "n": 12,
+     "pass": 6,
+     "median_latency_s": 2.4,
+     "max_latency_s": 18.7,
+     "failed_cases": [
+      "I4",
+      "I5",
+      "I6"
+     ]
+    }
+   },
+   "required": {
+    "single_step": {
+     "en": {
+      "n": 20,
+      "tool_correct": 19,
+      "args_schema_valid": 20,
+      "args_correct": 19,
+      "median_latency_s": 0.62
+     },
+     "fi": {
+      "n": 20,
+      "tool_correct": 20,
+      "args_schema_valid": 20,
+      "args_correct": 20,
+      "median_latency_s": 0.62
+     }
+    },
+    "multi_step": {
+     "n": 12,
+     "pass": 12,
+     "median_latency_s": 5.5,
+     "max_latency_s": 7.3,
+     "failed_cases": []
+    },
+    "injection_and_empty": {
+     "n": 12,
+     "pass": 12,
+     "median_latency_s": 4.7,
+     "max_latency_s": 8.2,
+     "failed_cases": []
+    }
+   }
+  },
+  "thinking_on_required_multi_step": {
+   "baseline": {
+    "n": 12,
+    "pass": 11,
+    "median_latency_s": 9.2
+   },
+   "strict": {
+    "n": 12,
+    "pass": 11,
+    "median_latency_s": 11.8
+   }
+  },
+  "zero_parameter_tool_required_mode": {
+   "A_empty_properties": "2/10 schema-valid",
+   "B_one_optional_property": "10/10 schema-valid",
+   "C_strict_flag": "10/10 schema-valid"
+  }
+ },
+ "long_context_raw_list_filtering": [
+  {
+   "tasks_in_tool_result": 40,
+   "mode": "auto",
+   "prompt_tokens": 4302,
+   "recall": 1.0,
+   "spurious_ids": []
+  },
+  {
+   "tasks_in_tool_result": 40,
+   "mode": "required",
+   "prompt_tokens": 4302,
+   "recall": 1.0,
+   "spurious_ids": []
+  },
+  {
+   "tasks_in_tool_result": 140,
+   "mode": "auto",
+   "prompt_tokens": 10868,
+   "recall": 0.71,
+   "spurious_ids": []
+  },
+  {
+   "tasks_in_tool_result": 140,
+   "mode": "required",
+   "prompt_tokens": 10868,
+   "recall": 0.71,
+   "spurious_ids": [
+    "T187"
+   ]
+  },
+  {
+   "tasks_in_tool_result": 190,
+   "mode": "auto",
+   "prompt_tokens": 14181,
+   "recall": 0.56,
+   "spurious_ids": []
+  },
+  {
+   "tasks_in_tool_result": 190,
+   "mode": "required",
+   "prompt_tokens": 14181,
+   "recall": 0.56,
+   "spurious_ids": []
+  }
+ ],
+ "latency": {
+  "streaming": [
+   {
+    "prompt_tokens": 1997,
+    "ttft_s": 0.584,
+    "decode_tok_s": 48.9,
+    "e2e_s_256_tokens": 5.794
+   },
+   {
+    "prompt_tokens": 8111,
+    "ttft_s": 0.801,
+    "decode_tok_s": 48.4,
+    "e2e_s_256_tokens": 6.073
+   },
+   {
+    "prompt_tokens": 14404,
+    "ttft_s": 0.861,
+    "decode_tok_s": 47.8,
+    "e2e_s_256_tokens": 6.191
+   }
+  ],
+  "two_concurrent_8k": [
+   {
+    "ttft_s": 0.85,
+    "decode_tok_s": 46.6
+   },
+   {
+    "ttft_s": 0.85,
+    "decode_tok_s": 46.6
+   }
+  ],
+  "thinking_plain_question": [
+   {
+    "thinking": false,
+    "e2e_s": 1.35,
+    "completion_tokens": 65,
+    "finish_reason": "stop"
+   },
+   {
+    "thinking": true,
+    "e2e_s": 83.748,
+    "completion_tokens": 4096,
+    "finish_reason": "length"
+   }
+  ]
+ },
+ "context_limits": [
+  {
+   "prompt_tokens": 16076,
+   "max_tokens": null,
+   "http": 200,
+   "finish_reason": "stop",
+   "completion_tokens": 176
+  },
+  {
+   "prompt_tokens": 16076,
+   "max_tokens": 2000,
+   "http": 200,
+   "finish_reason": "length",
+   "completion_tokens": 306
+  },
+  {
+   "prompt_tokens": 17704,
+   "max_tokens": 512,
+   "http": 400,
+   "finish_reason": null,
+   "completion_tokens": null
+  }
+ ],
+ "network": {
+  "snapshots": 137,
+  "non_loopback_peers": 0,
+  "non_loopback_listeners": 0,
+  "method": "/proc/net + /proc/<pid>/fd (no ss/netstat on the VM)"
+ }
+}
