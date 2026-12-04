@@ -77,6 +77,47 @@ ACTIONS = [(re.compile(r"isolate|eristä", re.IGNORECASE), "isolate"), (re.compi
            "focus"), (SHOW, "highlight")]  # fmt: skip
 
 
+# Operations (CP3): only when the proposal tools are offered (the server's intent gate). Titles in double quotes.
+QUOTED = r'"([^"]{1,200})"'
+CREATE = re.compile(r"\b(?:create|add|luo|lisää)\b.*?\b(?:task|tehtävä)\w*\s+" + QUOTED, re.IGNORECASE)
+ANOTHER = re.compile(r"\b(another|additional|anyway|toinen|lisätehtävä)\b", re.IGNORECASE)
+PRIORITY = re.compile(r'\bpriority of\s+((?:"[^"]+"(?:\s*(?:,|and)\s*)?){1,3})\s+to\s+(high|normal|low)\b',
+                      re.IGNORECASE)  # fmt: skip
+STATUS = re.compile(r'\bmark\s+' + QUOTED + r'\s+as\s+(in progress|completed|done|blocked|not started)'
+                    r'(?:\W+because\s+(.+))?', re.IGNORECASE)  # fmt: skip
+RESERVE = re.compile(r'\breserve\s+([0-9]+(?:\.[0-9]+)?)\s+(?:of\s+)?([A-Za-z0-9][A-Za-z0-9.\-]*)\s+for\s+' + QUOTED,
+                     re.IGNORECASE)  # fmt: skip
+STATUS_WORDS = {"in progress": "in_progress", "completed": "completed", "done": "completed", "blocked": "blocked",
+                "not started": "not_started"}  # fmt: skip
+
+
+def _plan(question: str, names: set, messages) -> list | None:
+    """The steps of an operation: ("search", title) finds a task, then ("propose", tool, args) uses its handle."""
+    if m := CREATE.search(question):
+        selected = _selected(messages)
+        if "propose_create_task" in names and selected:
+            args = {"element": selected, "title": m.group(1)}
+            if ANOTHER.search(question):
+                args["additional_task"] = True
+            return [("propose", "propose_create_task", args)]
+    if (m := PRIORITY.search(question)) and "propose_update_task" in names:
+        steps = []
+        for title in re.findall(QUOTED, m.group(1))[:3]:
+            steps += [("search", title), ("propose", "propose_update_task", {"priority": m.group(2).lower()})]
+        return steps
+    if (m := STATUS.search(question)) and "propose_update_task" in names:
+        args = {"status": STATUS_WORDS[m.group(2).lower()]}
+        if m.group(3):
+            args["comment"] = m.group(3).strip()[:2000]
+        return [("search", m.group(1)), ("propose", "propose_update_task", args)]
+    if (m := RESERVE.search(question)) and "propose_reservation" in names:
+        args = {"material_code": m.group(2), "quantity": float(m.group(1))}
+        if "search_tasks" in names:
+            return [("search", m.group(3)), ("propose", "propose_reservation", args)]
+        return [("risks", m.group(2), m.group(3)), ("propose", "propose_reservation", args)]  # logistics
+    return None
+
+
 def _selected(messages) -> str | None:
     system = messages[0].get("content", "") if messages else ""
     m = re.search(r'"selected_element": \{"element": "(E\d+)"', system)
@@ -115,6 +156,9 @@ class DemoProvider(Provider):
         results = _results_since_question(messages)
         lang = _language(messages)
         forced = isinstance(tool_choice, dict)
+        plan = _plan(question, names, messages)
+        if plan is not None:
+            return self._operate(plan, results, lang, forced)
         if not results and not forced:
             for pattern, tool, args in RULES:
                 if re.search(pattern, question, re.IGNORECASE):
@@ -134,6 +178,47 @@ class DemoProvider(Provider):
         status = "answered" if items or any(r.get("result") == "ok" for r in results) else "no_data"
         action = next((a for pattern, a in ACTIONS if pattern.search(question)), None)
         return turn(call("final_answer", self._answer(lang, refs[:20], items[:20], status, action)))
+
+    def _operate(self, plan, results, lang, forced) -> Turn:
+        step = len(results)
+        if step < len(plan) and not forced:
+            kind, *rest = plan[step]
+            if kind == "search":
+                return turn(call("search_tasks", {"text": rest[0]}))
+            if kind == "risks":
+                return turn(call("get_material_risks", {"material_code": rest[0]}))
+            tool, args = rest
+            if tool != "propose_create_task":
+                found = [i for i in ((results[-1].get("items") or []) if results else []) if i.get("task")]
+                title = plan[step - 1][-1].lower()
+                found = [i for i in found if (i.get("title") or "").lower() == title] or found
+                if not found:
+                    return turn(call("final_answer", self._answer(lang, [], [], "no_data", None)))
+                args = {"task": found[0]["task"], **args}
+            return turn(call(tool, args))
+        tasks = [i["task"] for r in results for i in (r.get("items") or []) if i.get("task")]
+        refs = list(dict.fromkeys(tasks))[:20]
+        proposed = sum(1 for r in results if r.get("result") == "proposed")
+        asks = [r for r in results if r.get("result") == "needs_clarification"]
+        prefix = "Testivastaus (ei tekoälyä)" if lang == "fi" else "Scripted test answer (not AI)"
+        if asks:
+            status = "needs_clarification"
+            text = (
+                f"{prefix}: "
+                + ("tarvitsen lisätietoa: " if lang == "fi" else "I need more information: ")
+                + ", ".join(asks[0].get("missing") or [])
+            )
+        elif proposed:
+            status = "answered"
+            text = f"{prefix}: " + (f"{proposed} ehdotus odottaa vahvistustasi." if lang == "fi"
+                                    else f"{proposed} proposal(s) waiting for your confirmation.")  # fmt: skip
+        else:
+            status = "refused"
+            text = f"{prefix}: " + ("en voinut valmistella ehdotusta." if lang == "fi"
+                                    else "I could not prepare a proposal.")  # fmt: skip
+        answer = self._answer(lang, refs, [], status, None)
+        answer["answer"] = text + ("" if not refs else " " + ", ".join(f"[{r}]" for r in refs))
+        return turn(call("final_answer", answer))
 
     @staticmethod
     def _answer(lang, refs, items, status, action) -> dict:

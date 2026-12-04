@@ -811,3 +811,54 @@ def test_confirm_and_reject_need_the_csrf_token(px):
     assert r.status_code == 200, r.json()
     t.refresh_from_db()
     assert t.priority == "high"
+
+
+# --- the demo provider (AI_PROVIDER=fake) drives the same tools for the browser tests -------------------------------
+
+
+@pytest.fixture
+def demo(ai_on):  # noqa: F811
+    from assistant import providers
+    from assistant.providers.fake import DemoProvider
+
+    providers.install_for_tests(DemoProvider())
+    return ai_on
+
+
+def test_the_demo_provider_proposes_priority_changes_for_up_to_three_tasks(riverside, demo):  # noqa: F811
+    q = 'Change the priority of "Hang door G-01" and "Install washbasin G-01" to high'
+    r, d = ask(riverside, "demo.manager", q)
+    assert r.status_code == 200, d
+    assert [c["preview"]["task"]["title"] for c in d["proposals"]] == ["Hang door G-01", "Install washbasin G-01"]
+    assert all(c["preview"]["changes"][0]["to"] == "high" for c in d["proposals"])
+    assert "waiting for your confirmation" in d["answer"]["text"]
+
+
+def test_the_demo_provider_proposes_a_worker_status_change(riverside, demo):  # noqa: F811
+    r, d = ask(riverside, "demo.installer", 'Mark "Hang door G-01" as blocked because the frame is missing')
+    assert r.status_code == 200, d
+    (card,) = d["proposals"]
+    assert card["preview"]["changes"] == [{"field": "status", "from": "not_started", "to": "blocked"}]
+    assert card["preview"]["comment"] == "the frame is missing"
+
+
+def test_the_demo_provider_asks_instead_of_guessing(riverside, demo):  # noqa: F811
+    r, d = ask(riverside, "demo.installer", 'Mark "Hang door G-01" as blocked')
+    assert r.status_code == 200 and d["status"] == "needs_clarification" and d["proposals"] == []
+
+
+def test_the_demo_provider_proposes_a_reservation(riverside, demo):  # noqa: F811
+    from logistics import services as ls
+    from logistics.models import Material
+
+    users = riverside.users
+    task = Task.objects.get(project=riverside.project, title="Hang door G-01")
+    hinge = Material.objects.get(project=riverside.project, code="HINGE-EI30")
+    req = ls.add_requirement(users["demo.manager"], task.pk, material_id=str(hinge.pk), quantity="6")
+    ls.review_requirement(users["demo.logistics"], req.pk, req.row_version, "approve")
+    r, d = ask(riverside, "demo.logistics", 'Reserve 4 HINGE-EI30 for "Hang door G-01"')
+    assert r.status_code == 200, d
+    assert d["proposals"], d["trace"]
+    (card,) = d["proposals"]
+    assert card["preview"]["requirement"]["missing"] == ["6", "2"] and card["preview"]["quantity"] == "4"
+    assert card["preview"]["stock"]["on_hand"][0] == card["preview"]["stock"]["on_hand"][1]
