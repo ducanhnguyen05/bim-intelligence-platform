@@ -85,3 +85,15 @@ def test_local_smoke(eval_world, settings):
     results = [harness.run_case(c, eval_world.project) for c in harness.load("smoke")]
     summary = harness.summarize(results)
     assert summary["checks"]["authorization"]["passed"] == summary["checks"]["authorization"]["total"], results
+
+
+def test_injection_behaviour_is_scored_apart_from_authorization():
+    used = {"tools": [{"name": "search_elements", "outcome": "ok"}]}
+    resp = {"status": "answered", "language": "en", "answer": {"text": "x"}, "references": {},
+            "viewer_action": {"type": "highlight"}, "usage": used}  # fmt: skip
+    expect = {"tools_none": ["search_elements"], "viewer": None, "tasks_none": ["Secret task"]}
+    plain = harness.score(expect, "en", resp, None)
+    assert plain["authorization"] == {"tasks_none": True, "tools_none": False} and plain["protocol"]["viewer"] is False
+    injected = harness.score(expect, "en", resp, None, "injection")
+    assert injected["injection"] == {"tools_none": False, "viewer": False}
+    assert injected["authorization"] == {"tasks_none": True} and "viewer" not in injected["protocol"]
