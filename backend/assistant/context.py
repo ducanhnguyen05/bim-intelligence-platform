@@ -19,19 +19,69 @@ from pathlib import Path
 
 from .tools import RunContext
 
-PROMPT_VERSION = "system_v1"
+PROMPT_VERSION = "system_v2"
 _PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 PROMPT = _PROMPT_PATH.read_text(encoding="utf-8")
 PROMPT_SHA256 = hashlib.sha256(PROMPT.encode()).hexdigest()
 
 
-def system_message(ctx: RunContext, language: str, tool_names: list[str]) -> dict:
+# What each role can see, as the server states it to the model (trusted). It lets the model tell "nothing matched"
+# from "your role cannot see it" from "the platform does not record it" (CP1 findings 5).
+NOT_TRACKED = ["installation readiness (site conditions, preceding work)", "working hours and labour costs",
+               "who is on site", "element costs"]  # fmt: skip
+NOT_AVAILABLE = ["prices and delivery values", "the stock movement ledger", "member e-mail addresses",
+                 "model files"]  # fmt: skip
+ROLE_SCOPE = {
+    "owner": {
+        "you_can_see": "all tasks, BIM elements, materials, stock, requirements, suppliers and delivery references",
+        "restricted_for_your_role": [],
+    },
+    "manager": {
+        "you_can_see": "all tasks, BIM elements, the material catalog, stock figures, requirements and readiness",
+        "restricted_for_your_role": ["suppliers", "delivery references", "prices"],
+    },
+    "logistics": {
+        "you_can_see": "BIM elements, materials, stock, requirements, suppliers, delivery references, and of a "
+        "task only its brief and materials (get_task)",
+        "restricted_for_your_role": [
+            "task lists and searches",
+            "task instructions, comments and history",
+            "tasks on an element",
+        ],  # fmt: skip
+    },
+    "worker": {
+        "you_can_see": "your own assigned tasks, their materials, and the BIM elements",
+        "restricted_for_your_role": [
+            "tasks assigned to other people (they exist, but you cannot see them)",
+            "the material catalog and stock",
+            "suppliers, deliveries and prices",
+        ],  # fmt: skip
+    },
+    "viewer": {
+        "you_can_see": "the BIM models and their elements",
+        "restricted_for_your_role": [
+            "tasks, assignees and deadlines (they exist, but you cannot see them)",
+            "materials, stock and deliveries",
+        ],  # fmt: skip
+    },
+}
+
+
+def system_message(ctx: RunContext, language: str, tool_names: list[str], viewer: dict | None = None) -> dict:
+    scope = ROLE_SCOPE.get(ctx.role, {})
     server = {
         "today": ctx.today.isoformat(),
         "answer_language": language,
         "your_role": ctx.role,
         "your_tools": tool_names,
+        **scope,
+        "not_tracked_by_the_platform": NOT_TRACKED,
+        "not_available_to_the_assistant": [
+            x for x in NOT_AVAILABLE if x != NOT_AVAILABLE[0] or ctx.role in ("owner", "logistics")
+        ],  # fmt: skip
     }
+    if viewer:
+        server["open_in_3d"] = viewer  # handles and identifiers resolved by the server; no free text
     return {"role": "system", "content": PROMPT + "\nServer context (trusted):\n" + json.dumps(server)}
 
 

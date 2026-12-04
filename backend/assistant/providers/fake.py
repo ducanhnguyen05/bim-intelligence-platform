@@ -60,7 +60,10 @@ class ScriptedProvider(Provider):
 
 # --- the demo provider ---------------------------------------------------------------------------------------
 
-RULES = [  # (pattern, tool, arguments); the first match decides
+RULES = [  # (pattern, tool, arguments); the first match decides. "$selected": the selected element's handle.
+    (r"selected|this element|valit|tämä elementti", "get_element", {"element": "$selected"}),
+    (r"deliver|toimitu|saapuv", "get_incoming_deliveries", {}),
+    (r"shortage|missing material|puuttu|materiaalipuut", "get_material_risks", {"missing_only": True}),
     (r"overdue|late|myöhäs", "search_tasks", {"overdue": True}),
     (r"blocked|estet|jumissa", "search_tasks", {"status": ["blocked"]}),
     (r"\bwindows?\b|ikkun", "search_elements", {"ifc_class": "IFCWINDOW"}),
@@ -69,6 +72,14 @@ RULES = [  # (pattern, tool, arguments); the first match decides
     (r"my tasks|tehtäväni|omat tehtävät", "search_tasks", {}),
 ]
 SHOW = re.compile(r"highlight|show|korosta|näytä", re.IGNORECASE)
+ACTIONS = [(re.compile(r"isolate|eristä", re.IGNORECASE), "isolate"), (re.compile(r"focus|kohdista", re.IGNORECASE),
+           "focus"), (SHOW, "highlight")]  # fmt: skip
+
+
+def _selected(messages) -> str | None:
+    system = messages[0].get("content", "") if messages else ""
+    m = re.search(r'"selected_element": \{"element": "(E\d+)"', system)
+    return m.group(1) if m else None
 
 
 def _last_user(messages) -> str:
@@ -106,19 +117,25 @@ class DemoProvider(Provider):
         if not results and not forced:
             for pattern, tool, args in RULES:
                 if re.search(pattern, question, re.IGNORECASE):
+                    if args.get("element") == "$selected":
+                        selected = _selected(messages)
+                        if selected is None:
+                            continue
+                        args = {"element": selected}
                     if tool in names:
                         return turn(call(tool, args))
-                    return turn(call("final_answer", self._answer(lang, [], [], "not_permitted", False)))
+                    return turn(call("final_answer", self._answer(lang, [], [], "not_permitted", None)))
             return turn(call("get_project_summary", {}))
         items = [i for r in results for i in (r.get("items") or [])]
-        refs = [i.get("task") or i.get("element") for i in items if i.get("task") or i.get("element")]
+        items += [r for r in results if r.get("element") and not r.get("items")]  # single records (get_element)
+        refs = list(dict.fromkeys(i.get("task") or i.get("element") or i.get("delivery_line") for i in items
+                                  if i.get("task") or i.get("element") or i.get("delivery_line")))  # fmt: skip
         status = "answered" if items or any(r.get("result") == "ok" for r in results) else "no_data"
-        return turn(
-            call("final_answer", self._answer(lang, refs[:20], items[:20], status, bool(SHOW.search(question))))
-        )
+        action = next((a for pattern, a in ACTIONS if pattern.search(question)), None)
+        return turn(call("final_answer", self._answer(lang, refs[:20], items[:20], status, action)))
 
     @staticmethod
-    def _answer(lang, refs, items, status, show) -> dict:
+    def _answer(lang, refs, items, status, action) -> dict:
         prefix = "Testivastaus (ei tekoälyä)" if lang == "fi" else "Scripted test answer (not AI)"
         if status == "not_permitted":
             text = f"{prefix}: " + (
@@ -134,7 +151,9 @@ class DemoProvider(Provider):
             "status": status,
             "answer": text,
             "evidence": refs,
-            "viewer_action": {"type": "highlight" if show and targets else "none", "targets": targets if show else []},
+            "viewer_action": {"type": action, "targets": targets}
+            if action and targets
+            else {"type": "none", "targets": []},
             "uncertainty": "none",
             "unavailable": [],
         }

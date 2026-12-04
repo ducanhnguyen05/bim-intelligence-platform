@@ -193,6 +193,7 @@ REST_FRAMEWORK = {
         "members": env_str("THROTTLE_MEMBERS", "30/min"),  # adding members reveals whether a username exists
         "import": env_str("THROTTLE_IMPORT", "30/hour"),  # Excel import uploads (parsing costs CPU)
         "assistant": env_str("THROTTLE_ASSISTANT", "30/hour"),  # assistant questions (each can take GPU seconds)
+        "assistant_targets": env_str("THROTTLE_ASSISTANT_TARGETS", "600/hour"),  # Highlight/Isolate/Focus clicks
     },
 }
 

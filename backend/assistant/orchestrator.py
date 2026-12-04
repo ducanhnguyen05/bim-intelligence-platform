@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -28,7 +29,9 @@ from dataclasses import dataclass, field
 from django.conf import settings
 from django.utils import timezone
 
+from bim.models import ElementSnapshot
 from projects import access
+from projects.models import ModelVersion
 
 from . import answer, context, conversation, limits, policy, tools
 from .models import AiRun
@@ -61,6 +64,7 @@ class Ask:
     conversation: object = None
     run_id: object = None
     session_key: str | None = None
+    viewer: object = None  # {"version": <uuid of the open model version>, "selected": <GlobalId>} from the client
 
 
 @dataclass
@@ -126,6 +130,7 @@ def ask(req: Ask) -> dict:
         # Access changed since these references were shown: nothing retained may be sent to the model again.
         raise AssistantError(409, "conversation_reset", "Your access changed. The conversation was reset.",
                              reason="access_changed")  # fmt: skip
+    viewer = viewer_context(ctx, req.viewer)
     limits.check_daily_tokens(req.user)
     run_id = _run_id(req.run_id)
     with limits.slot():
@@ -137,10 +142,11 @@ def ask(req: Ask) -> dict:
         started = time.monotonic()
         stats = Stats()
         try:
-            final = _loop(ctx, provider, question, req.language, conv, run_id, started, stats)
+            final = _loop(ctx, provider, question, req.language, conv, run_id, started, stats, viewer)
             policy.recheck(req.user, project.pk, role)  # before anything is returned
             refs = answer.referenced(final)
             cards = answer.cards(ctx, refs)
+            suggestion = answer.viewer_targets(ctx, final["viewer_action"], cards)
             response = {
                 "run_id": str(run_id),
                 "status": final["status"],
@@ -149,7 +155,8 @@ def ask(req: Ask) -> dict:
                            "segments": answer.segments(answer.clean_answer_text(final["answer"]))},
                 "references": cards,
                 "evidence": final["evidence"],
-                "viewer_action": answer.viewer_targets(ctx, final["viewer_action"], cards),
+                "viewer_action": suggestion,
+                "viewer_targets": answer.offered_targets(question, suggestion, answer.cited(final), cards),
                 "uncertainty": final["uncertainty"],
                 "unavailable": final["unavailable"],
             }  # fmt: skip
@@ -178,6 +185,58 @@ def ask(req: Ask) -> dict:
     if settings.AI_EVAL_TRACE:
         response["trace"] = stats.trace
     return response
+
+
+MAX_TARGET_REFS = 50
+
+
+def targets(user, project_id, token, refs, session_key) -> dict:
+    """Viewer targets at the moment the user applies them (see api.AssistantTargetsView)."""
+    project = access.get_project(user, project_id)  # 404 once the membership is gone
+    role = access.role_in(user, project)
+    decision = policy.decide(project)
+    if not decision.enabled:
+        raise policy.DISABLED
+    if not isinstance(refs, list) or not 0 < len(refs) <= MAX_TARGET_REFS or not all(isinstance(r, str) for r in refs):
+        raise AssistantError(400, "invalid_refs", f"Give 1 to {MAX_TARGET_REFS} references.")
+    try:
+        conv = conversation.load(token, user_id=user.pk, session_key=session_key, project_id=project.pk, role=role)
+    except conversation.ConversationReset as e:
+        raise AssistantError(409, "conversation_reset", "The conversation was reset.", reason=e.reason) from e
+    ctx = tools.RunContext(user, project, role, conv.handles, timezone.localdate())
+    known = [r for r in dict.fromkeys(refs) if conv.handles.known(r) and r[0] in "TE"]
+    if answer.authorized_ids(ctx, {r: conv.handles.table[r] for r in known}) != set(known):
+        raise AssistantError(409, "conversation_reset", "Your access changed. The conversation was reset.",
+                             reason="access_changed")  # fmt: skip
+    resolved = answer.resolve_targets(known, answer.cards(ctx, known))
+    resolved["skipped"] += [{"ref": r[:8], "reason": "unknown_reference"} for r in dict.fromkeys(refs)
+                            if r not in known]  # fmt: skip
+    return resolved
+
+
+def viewer_context(ctx, raw) -> dict | None:
+    """What the user has open in the 3D view, resolved by the server: the model and version (B handle) and the
+    selected element (E handle), only if they belong to this project. Identifiers only; no names or other text.
+    Anything else is ignored (the question is answered without viewer context)."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        version_id = uuid.UUID(str(raw.get("version")))
+    except ValueError:
+        return None
+    version = ModelVersion.objects.select_related("model").filter(pk=version_id, model__project=ctx.project).first()
+    if version is None or not version.is_usable:
+        return None
+    model = version.model
+    out = {"open_model": ctx.handles.handle("B", model.pk), "open_version": version.number,
+           "open_version_is_current": model.current_version_id == version.pk}  # fmt: skip
+    gid = raw.get("selected")
+    if isinstance(gid, str) and re.match(tools.GLOBAL_ID, gid):
+        snap = ElementSnapshot.objects.filter(version=version, global_id=gid).select_related("bim_object").first()
+        if snap is not None:
+            out["selected_element"] = {"element": ctx.handles.handle("E", snap.bim_object_id), "global_id": gid,
+                                       "ifc_class": snap.ifc_class}  # fmt: skip
+    return out
 
 
 def _usage(stats: Stats, run: AiRun) -> dict:
@@ -213,10 +272,10 @@ def _finish(run: AiRun, stats: Stats, started: float, status: str, code: str) ->
     )  # fmt: skip
 
 
-def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats) -> dict:
+def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats, viewer=None) -> dict:
     names = tools.registry(ctx.role)
     specs = tools.specs(ctx, answer.SCHEMA)
-    system = context.system_message(ctx, language, names)
+    system = context.system_message(ctx, language, names, viewer)
     history = context.history_messages(conv.turns)
     current: list[dict] = [{"role": "user", "content": question}]
     seen: dict[str, dict] = {}

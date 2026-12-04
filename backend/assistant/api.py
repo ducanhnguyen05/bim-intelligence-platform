@@ -58,9 +58,27 @@ class AssistantAskView(APIView):
             conversation=data.get("conversation"),
             run_id=data.get("run_id"),
             session_key=request.session.session_key,
+            viewer=data.get("viewer"),
         )
         try:
             return Response(orchestrator.ask(req))
+        except AssistantError as e:
+            return _error(e)
+
+
+class AssistantTargetsView(APIView):
+    """Re-resolves viewer targets when the user clicks Highlight, Isolate or Focus (CP2): the references must be in
+    the caller's own conversation token (bound to user, session, project and role) and still visible now, and each
+    is resolved against the current model version. Stale or changed access gives 409, never old targets."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "assistant_targets"
+
+    def post(self, request, pk):
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            return Response(orchestrator.targets(request.user, pk, data.get("conversation"), data.get("refs"),
+                                                 request.session.session_key))  # fmt: skip
         except AssistantError as e:
             return _error(e)
 

@@ -99,6 +99,11 @@ urlpatterns = [
     path("api/projects/<uuid:pk>/assistant/", assistant_api.AssistantStatusView.as_view(), name="assistant-status"),
     path("api/projects/<uuid:pk>/assistant/ask/", assistant_api.AssistantAskView.as_view(), name="assistant-ask"),
     path(
+        "api/projects/<uuid:pk>/assistant/targets/",
+        assistant_api.AssistantTargetsView.as_view(),
+        name="assistant-targets",
+    ),
+    path(
         "api/assistant/runs/<uuid:run_id>/cancel/", assistant_api.AssistantCancelView.as_view(), name="assistant-cancel"
     ),
 ]

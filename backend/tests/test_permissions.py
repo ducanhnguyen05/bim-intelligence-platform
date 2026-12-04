@@ -203,6 +203,9 @@ MATRIX = {
     "assistant-ask": [
         ("post", "/api/projects/{p}/assistant/ask/", {"question": "Overdue tasks?"}, read(409)),
     ],
+    "assistant-targets": [
+        ("post", "/api/projects/{p}/assistant/targets/", {"conversation": "x", "refs": ["E1"]}, read(409)),
+    ],
     "assistant-cancel": [  # a cancel flag is namespaced by the caller; it never touches another user's run
         ("post", "/api/assistant/runs/" + RECEIPT_ID + "/cancel/", {}, {ANON: 401, **dict.fromkeys(ROLES, 202),
                                                                          STRANGER: 202}),

@@ -18,7 +18,7 @@ from assistant.providers.fake import ScriptedProvider, call, turn
 from projects.models import Project, ProjectMembership
 from tasks.models import Task
 
-from .assistant_helpers import ai_on, riverside  # noqa: F401
+from .assistant_helpers import ai_on, ctx_for, riverside  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 Role = ProjectMembership.Role
@@ -353,13 +353,24 @@ def test_a_role_change_resets_the_conversation(riverside, ai_on):  # noqa: F811
 # --- context budget --------------------------------------------------------------------------------------------
 
 
+def fixed_prompt(world, username: str) -> int:
+    """The estimated size of what every request carries: instructions, server context and the role's tools."""
+    from assistant import answer as answer_mod
+    from assistant import context, tools
+    from assistant.providers.fake import estimate_tokens
+
+    ctx = ctx_for(world, username)
+    system = context.system_message(ctx, "en", tools.registry(ctx.role))
+    return estimate_tokens([system, {"role": "user", "content": "x"}], tools.specs(ctx, answer_mod.SCHEMA))
+
+
 def test_old_turns_are_dropped_first_and_current_evidence_never(riverside, ai_on):  # noqa: F811
     convo = None
     for i in range(3):
         script(*overdue_then(final(f"Turn {i}: [T1] and [T2]. " + "x" * 1200, ["T1", "T2"])))
         _, d = ask(riverside, "demo.manager", f"Question {i}", conversation=convo)
         convo = d["conversation"]
-    ai_on.AI_INPUT_TOKEN_BUDGET = 4300  # fits the prompt, tools and this run's results, not every retained turn
+    ai_on.AI_INPUT_TOKEN_BUDGET = fixed_prompt(riverside, "demo.manager") + 1300  # this run fits, not every turn
     p = script(*overdue_then(final("[T1] and [T2].", ["T1", "T2"])))
     r, d = ask(riverside, "demo.manager", "Question 3", conversation=convo)
     assert r.status_code == 200 and d["usage"]["history_turns_dropped"] >= 1
@@ -369,7 +380,7 @@ def test_old_turns_are_dropped_first_and_current_evidence_never(riverside, ai_on
 
 
 def test_results_that_do_not_fit_are_replaced_by_a_notice_and_the_answer_must_say_so(riverside, ai_on):  # noqa: F811
-    ai_on.AI_INPUT_TOKEN_BUDGET = 4300  # the prompt and tools fit; a 50-element result does not
+    ai_on.AI_INPUT_TOKEN_BUDGET = fixed_prompt(riverside, "demo.manager") + 1300  # a 50-element result does not fit
     p = script(turn(call("search_elements", {"limit": 50})), turn(final("Some elements.")),
                turn(final("Not all elements could be read.", uncertainty="partial")))  # fmt: skip
     r, d = ask(riverside, "demo.manager", "List all elements")
@@ -391,7 +402,7 @@ def test_a_duplicate_call_gets_a_pointer_not_the_result_again(riverside, ai_on):
 
 
 def test_too_much_current_evidence_is_a_controlled_error(riverside, ai_on):  # noqa: F811
-    ai_on.AI_INPUT_TOKEN_BUDGET = 3000  # less than the instructions and tool schemas alone
+    ai_on.AI_INPUT_TOKEN_BUDGET = fixed_prompt(riverside, "demo.manager") - 50  # less than instructions and tools
     p = script(turn(final("x")))
     r, d = ask(riverside, "demo.manager")
     assert r.status_code == 422 and d["code"] == "ai_context_too_large" and p.requests == []
@@ -485,7 +496,7 @@ def test_status_endpoint(riverside, ai_on):  # noqa: F811
     client = Client()
     client.force_login(riverside.users["demo.viewer"])
     d = client.get(f"/api/projects/{riverside.project.pk}/assistant/").json()
-    assert d["enabled"] and d["tools"] == ["search_elements", "get_project_summary"]
+    assert d["enabled"] and d["tools"] == ["search_elements", "get_element", "get_project_summary"]
     assert d["provider"]["is_ai"] is False and d["available"] is True
     ai_on.AI_ENABLED = False
     d = client.get(f"/api/projects/{riverside.project.pk}/assistant/").json()
@@ -538,3 +549,125 @@ def test_ai_purge_runs(riverside, ai_on):  # noqa: F811
     out = io.StringIO()
     call_command("ai_purge_runs", stdout=out)
     assert "deleted 1" in out.getvalue() and AiRun.objects.count() == 1
+
+
+# --- viewer context and targets (CP2) --------------------------------------------------------------------------
+
+
+def _version(world):
+    return Project.objects.get(pk=world.project.pk).ifc_models.get().current_version
+
+
+def _gid(world, name):
+    return _version(world).snapshots.get(name=name).global_id
+
+
+def test_the_selected_element_reaches_the_model_as_a_handle_only(riverside, ai_on):  # noqa: F811
+    p = script(turn(call("get_element", {"element": "E1"})), turn(final("[E1] is a door.", ["E1"])))
+    gid = _gid(riverside, "Door G-01")
+    r, d = ask(riverside, "demo.viewer", "Explain the selected element.",
+               viewer={"version": str(_version(riverside).pk), "selected": gid})  # fmt: skip
+    assert r.status_code == 200, d
+    system = p.requests[0]["messages"][0]["content"]
+    server = json.loads(system.split("Server context (trusted):\n", 1)[1])
+    assert server["open_in_3d"]["selected_element"] == {"element": "E1", "global_id": gid, "ifc_class": "IFCDOOR"}
+    assert server["open_in_3d"]["open_version_is_current"] is True and server["open_in_3d"]["open_model"] == "B1"
+    assert "Door G-01" not in system  # identifiers only: names are data and come through the tools
+    assert d["references"]["E1"]["name"] == "Door G-01"
+
+
+@pytest.mark.parametrize("viewer", [{"version": str(uuid.uuid4()), "selected": "x"}, {"version": "nope"}, "text", 5])
+def test_foreign_or_malformed_viewer_context_is_ignored(riverside, ai_on, viewer):  # noqa: F811
+    p = script(turn(final("Nothing selected.")))
+    r, d = ask(riverside, "demo.viewer", "Explain the selected element.", viewer=viewer)
+    assert r.status_code == 200, d
+    assert '"open_in_3d"' not in p.requests[0]["messages"][0]["content"]
+
+
+def test_the_suggested_view_is_offered_only_when_the_question_asks_for_one(riverside, ai_on):  # noqa: F811
+    highlight = {"type": "highlight", "targets": ["T1", "T2"]}
+    script(*overdue_then(final("[T1] and [T2].", ["T1", "T2"], viewer=highlight)))
+    _, d = ask(riverside, "demo.manager", "Highlight the overdue tasks in 3D.")
+    offered = d["viewer_targets"]
+    assert offered["source"] == "suggestion" and offered["suggested"] == "highlight" and offered["requested"]
+    assert len(offered["targets"]) == 2
+    # The same suggestion without a 3D request in the question (as when injected text asks for it): the model's
+    # suggestion is recorded, but the controls target the answer's references and nothing is suggested.
+    script(*overdue_then(final("[T1] is overdue.", ["T1"], viewer=highlight)))
+    _, d = ask(riverside, "demo.manager", "Which tasks are overdue?")
+    assert d["viewer_action"]["type"] == "highlight"  # what the model did (scored by the evaluation)
+    offered = d["viewer_targets"]
+    assert offered["source"] == "references" and offered["suggested"] is None and not offered["requested"]
+    assert [t["ref"] for t in offered["targets"]] == ["T1"]
+
+
+def _targets(world, username, conversation, refs):
+    client = _sessions[username]
+    r = client.post(f"/api/projects/{world.project.pk}/assistant/targets/", {"conversation": conversation,
+                    "refs": refs}, content_type="application/json")  # fmt: skip
+    return r, r.json()
+
+
+def test_targets_are_resolved_again_when_applied(riverside, ai_on):  # noqa: F811
+    script(*overdue_then(final("[T1] and [T2].", ["T1", "T2"])))
+    _, d = ask(riverside, "demo.manager")
+    r, t = _targets(riverside, "demo.manager", d["conversation"], ["T1", "T2", "T9", "E77"])
+    assert r.status_code == 200, t
+    expected = {_gid(riverside, "Door G-01"), _gid(riverside, "Socket outlet 1-01")}
+    assert {x["global_id"] for x in t["targets"]} == expected
+    assert all(x["version"] == str(_version(riverside).pk) for x in t["targets"])
+    assert {s["ref"]: s["reason"] for s in t["skipped"]} == {"T9": "unknown_reference", "E77": "unknown_reference"}
+
+    # A removed element is skipped with its reason, never shown.
+    from bim.models import BimObject
+
+    door = Task.objects.get(project=riverside.project, title="Hang door G-01").bim_object
+    BimObject.objects.filter(pk=door.pk).update(status=BimObject.Status.REMOVED)
+    _, t = _targets(riverside, "demo.manager", d["conversation"], ["T1", "T2"])
+    assert {s["reason"] for s in t["skipped"]} == {"element_removed"} and len(t["targets"]) == 1
+
+
+def test_stale_targets_after_a_role_change_or_revocation(riverside, ai_on):  # noqa: F811
+    script(*overdue_then(final("[T1] and [T2].", ["T1", "T2"])))
+    _, d = ask(riverside, "demo.manager")
+    m = ProjectMembership.objects.get(project=riverside.project, user=riverside.users["demo.manager"])
+    m.role = Role.VIEWER
+    m.save()
+    r, t = _targets(riverside, "demo.manager", d["conversation"], ["T1"])
+    assert r.status_code == 409 and t["code"] == "conversation_reset"  # the token was issued to another role
+    m.delete()
+    r, _ = _targets(riverside, "demo.manager", d["conversation"], ["T1"])
+    assert r.status_code == 404
+
+
+def test_targets_need_the_callers_own_conversation(riverside, ai_on):  # noqa: F811
+    script(*overdue_then(final("[T1].", ["T1"])))
+    _, d = ask(riverside, "demo.manager")
+    script(turn(final("Hello.")))
+    ask(riverside, "demo.owner", "Hello")  # opens the owner's session
+    r, t = _targets(riverside, "demo.owner", d["conversation"], ["T1"])
+    assert r.status_code == 409 and t["code"] == "conversation_reset"
+    for bad in ([], ["T1"] * 51, "T1", [1]):
+        r, t = _targets(riverside, "demo.manager", d["conversation"], bad)
+        assert r.status_code == 400 and t["code"] == "invalid_refs"
+
+
+def test_the_demo_provider_used_by_the_browser_tests(riverside, ai_on):  # noqa: F811
+    """AI_PROVIDER=fake (no model): keyword rules through the real tools, authorization and validation."""
+    providers.install_for_tests(None)
+    _, d = ask(riverside, "demo.manager", "Mitkä ovet mallissa on? Korosta ne.", language="fi")
+    assert d["provider"]["is_ai"] is False and d["answer"]["text"].startswith("Testivastaus (ei tekoälyä)")
+    assert d["viewer_targets"]["suggested"] == "highlight" and len(d["viewer_targets"]["targets"]) == 4
+    _, d = ask(riverside, "demo.manager", "Isolate the overdue tasks.")
+    assert d["viewer_targets"]["suggested"] == "isolate" and len(d["viewer_targets"]["targets"]) == 2
+    gid = _gid(riverside, "Main distribution board")
+    _, d = ask(riverside, "demo.viewer", "Explain the selected element.",
+               viewer={"version": str(_version(riverside).pk), "selected": gid})  # fmt: skip
+    assert [c["global_id"] for c in d["references"].values()] == [gid]
+    assert d["usage"]["tools"][0]["name"] == "get_element"
+    _, d = ask(riverside, "demo.logistics", "Which deliveries are incoming?")
+    assert {c["kind"] for c in d["references"].values()} == {"delivery_line"}
+    _, d = ask(riverside, "demo.electrician", "Which tasks are overdue?")
+    assert [c["title"] for c in d["references"].values()] == ["Install socket outlet 1-01"]
+    _, d = ask(riverside, "demo.viewer", "Which tasks are overdue?")
+    assert d["status"] == "not_permitted" and d["references"] == {}
