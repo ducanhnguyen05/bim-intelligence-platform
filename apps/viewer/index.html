@@ -11,18 +11,23 @@
     <header class="topbar">
       <strong class="brand">BIM Intelligence Platform <span>Viewer</span></strong>
       <nav id="workspace-nav" class="workspace-nav" aria-label="Current project" hidden></nav>
-      <label class="btn primary" for="file-input" id="open-label">Open IFC…</label>
+      <label class="btn primary" for="file-input" id="open-label" data-i18n="nav.open">Open IFC…</label>
       <input id="file-input" type="file" accept=".ifc,.IFC" hidden />
       <div class="toolbar" role="toolbar" aria-label="Model tools">
-        <button class="btn" id="btn-fit" title="Fit view to selection, or to the whole model (F)" disabled>Fit</button>
-        <button class="btn" id="btn-hide" title="Hide the selection (H)" disabled>Hide</button>
-        <button class="btn" id="btn-isolate" title="Show only the selection (I)" disabled>Isolate</button>
-        <button class="btn" id="btn-showall" title="Show every element again (S)" disabled>Show all</button>
+        <button class="btn" id="btn-fit" title="Fit view to selection, or to the whole model (F)" data-i18n="nav.fit" data-i18n-title="nav.fit.title" disabled>Fit</button>
+        <button class="btn" id="btn-hide" title="Hide the selection (H)" data-i18n="nav.hide" data-i18n-title="nav.hide.title" disabled>Hide</button>
+        <button class="btn" id="btn-isolate" title="Show only the selection (I)" data-i18n="nav.isolate" data-i18n-title="nav.isolate.title" disabled>Isolate</button>
+        <button class="btn" id="btn-showall" title="Show every element again (S)" data-i18n="nav.showAll" data-i18n-title="nav.showAll.title" disabled>Show all</button>
       </div>
       <span id="status" class="status" role="status" aria-live="polite">No model loaded</span>
       <span id="privacy-badge" class="privacy" title="A file you open is read with the browser File API and processed on this device. It is sent to your server only when you choose Save to project. The page's Content-Security-Policy blocks connections to any other server.">🔒 Processed locally · never uploaded</span>
-      <button class="btn" id="btn-save" type="button" title="Upload the open file to one of your projects" hidden>Save to project…</button>
+      <button class="btn" id="btn-save" type="button" title="Upload the open file to one of your projects" data-i18n="nav.save" hidden>Save to project…</button>
+      <button class="btn" id="btn-assistant" type="button" data-i18n="nav.assistant" data-i18n-title="nav.assistant.title" aria-controls="assistant-panel" aria-expanded="false" hidden>Assistant</button>
       <button class="btn" id="btn-account" type="button" hidden>Sign in</button>
+      <select id="lang-switch" class="lang-switch" aria-label="Language" data-testid="lang-switch">
+        <option value="en">EN</option>
+        <option value="fi">FI</option>
+      </select>
     </header>
     <main class="layout">
       <section id="viewport" class="viewport" aria-label="3D view">
@@ -47,6 +52,7 @@
           <button class="btn small" id="btn-error-close" type="button" aria-label="Dismiss error">Dismiss</button>
         </div>
         <div id="drop-hint" class="drop-hint" hidden>Drop to open</div>
+        <div id="ai-legend" class="ai-legend" data-testid="ai-legend" role="status" hidden></div>
       </section>
       <aside class="side">
         <section id="tasks-panel" class="panel tasks-panel" data-testid="tasks-panel" hidden></section>
@@ -61,6 +67,7 @@
         <p class="shortcuts muted">Left-drag rotate · right-drag pan · wheel zoom · click select · Esc clear · F fit · H hide · I isolate · S show all</p>
       </aside>
     </main>
+    <aside id="assistant-panel" class="assistant-panel" data-testid="assistant-panel" hidden></aside>
     <div id="app-overlay" class="app-overlay" hidden>
       <div id="app-overlay-body" class="app-page" role="dialog" aria-modal="true" aria-label="Projects"></div>
     </div>

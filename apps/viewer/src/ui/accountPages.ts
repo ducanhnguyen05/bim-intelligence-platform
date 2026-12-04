@@ -2,6 +2,7 @@
  * Signed-in pages, shown in an overlay above the viewer: sign in, projects, one project's models and versions.
  * Built with DOM APIs + textContent only (names come from users and IFC files: untrusted).
  */
+import { t } from "../i18n";
 import { api, ApiError, USABLE, type IfcModelDto, type Me, type Project, type Version } from "../api/client";
 import { STATUS_LABEL, STATUSES } from "../tasks/colors";
 import { formatDate, isManager } from "../tasks/model";
@@ -82,7 +83,7 @@ export function header(title: string, ctx: PageContext, back?: { text: string; h
   if (ctx.me.authenticated) {
     right.append(el("span", `Signed in as ${ctx.me.username}`, "muted"));
     right.append(
-      button("Sign out", async () => {
+      button(t("nav.signOut"), async () => {
         await ctx.signOut();
         ctx.navigate("#/");
       }),

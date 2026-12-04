@@ -19,6 +19,7 @@ import type { Workspace } from "../tasks/workspace";
 import { managerMaterials, workerMaterials } from "../logistics/taskMaterials";
 import { READINESS_LABEL, READINESS_STATES, readinessBadge } from "../logistics/views";
 import { busy, button, el, errorLine, labelled, link, message, select } from "./dom";
+import { t } from "../i18n";
 
 export interface WorkspaceContext {
   ws: Workspace;
@@ -31,19 +32,19 @@ export interface WorkspaceContext {
 
 export type Tab = "overview" | "model" | "tasks" | "logistics" | "members";
 
-const ROLE_LABEL: Record<Role, string> = { owner: "Owner", manager: "Manager", logistics: "Logistics", worker: "Worker", viewer: "Viewer" };
 
 /** Owners and Logistics members work in the Logistics workspace. */
 export const hasLogistics = (role: Role | null | undefined) => role === "owner" || role === "logistics";
 
+/** The role's name in the interface language (the navigation is translated; the pages are English for now). */
 export function roleLabel(role: Role | null): string {
-  return role ? ROLE_LABEL[role] : "";
+  return role ? t(`role.${role}`) : "";
 }
 
 /** Tabs of a project, per role. */
 export function workspaceTabs(project: Project, active: Tab | null): HTMLElement {
   const nav = el("nav", undefined, "workspace-tabs");
-  nav.setAttribute("aria-label", "Project");
+  nav.setAttribute("aria-label", t("tab.aria"));
   const tab = (id: Tab, text: string, hash: string) => {
     const a = link(text, hash, id === active ? "active" : undefined);
     if (id === active) a.setAttribute("aria-current", "page");
@@ -51,12 +52,12 @@ export function workspaceTabs(project: Project, active: Tab | null): HTMLElement
     nav.append(a);
   };
   const base = `#/projects/${project.id}`;
-  tab("overview", "Overview", base);
-  tab("model", "3D model", `${base}/model`);
-  if (isManager(project.role)) tab("tasks", "Tasks", `${base}/tasks`);
-  else if (project.role === "worker") tab("tasks", "My tasks", `${base}/tasks`);
-  if (hasLogistics(project.role)) tab("logistics", "Logistics", `${base}/logistics`);
-  if (isManager(project.role)) tab("members", "Members", `${base}/members`);
+  tab("overview", t("tab.overview"), base);
+  tab("model", t("tab.model"), `${base}/model`);
+  if (isManager(project.role)) tab("tasks", t("tab.tasks"), `${base}/tasks`);
+  else if (project.role === "worker") tab("tasks", t("tab.myTasks"), `${base}/tasks`);
+  if (hasLogistics(project.role)) tab("logistics", t("tab.logistics"), `${base}/logistics`);
+  if (isManager(project.role)) tab("members", t("tab.members"), `${base}/members`);
   return nav;
 }
 

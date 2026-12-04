@@ -283,7 +283,7 @@ export class RawFile {
   ) {}
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   let payload: BodyInit | undefined;
   if (body instanceof RawFile) {
@@ -295,7 +295,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     payload = JSON.stringify(body);
   }
   if (method !== "GET") headers["X-CSRFToken"] = await csrfToken();
-  const r = await fetch(path, { method, headers, body: payload, credentials: "same-origin" });
+  const r = await fetch(path, { method, headers, body: payload, credentials: "same-origin", signal });
   if (r.status === 204) return undefined as T;
   const data: unknown = (r.headers.get("Content-Type") ?? "").includes("json") ? await r.json() : null;
   if (!r.ok) {

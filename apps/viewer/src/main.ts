@@ -11,6 +11,9 @@ import { renderLogistics } from "./logistics/pages";
 import { markTreeSelection, renderElementInfo, renderTree } from "./ui/propertyPanel";
 import { storedSection } from "./ui/storedPanel";
 import { descendantElements, indexSpatial } from "./ui/tree-model";
+import { lang, onLangChange, setLang, t, translateStatic, type Lang } from "./i18n";
+import { AssistantPanel } from "./assistant/panel";
+import { AiView } from "./assistant/viewerActions";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -53,7 +56,10 @@ const btn = {
   demo: $<HTMLButtonElement>("btn-demo"),
   account: $<HTMLButtonElement>("btn-account"),
   save: $<HTMLButtonElement>("btn-save"),
+  assistant: $<HTMLButtonElement>("btn-assistant"),
 };
+const langSwitch = $<HTMLSelectElement>("lang-switch");
+const aiLegend = $("ai-legend");
 const overlay = $("app-overlay");
 const overlayBody = $("app-overlay-body");
 const privacyBadge = $("privacy-badge");
@@ -64,6 +70,8 @@ let state: ViewState = "starting";
 let engine: ViewerEngine | null = null;
 let spatialIndex = new Map<string, SpatialNode>();
 let selected: string | null = null;
+/** The Name of the selected element, for the assistant's context line (null: unknown or none). */
+let selectedName: string | null = null;
 let selectionToken = 0;
 /** Incremented by every open and by closeModel(): work started for an older value is discarded. */
 let openSeq = 0;
@@ -91,8 +99,57 @@ const pageCtx: PageContext = {
 /** The project being worked in (role, polling) and the task colours and panels of its open model. */
 const ws = new Workspace();
 const taskLayer = new TaskLayer($("tasks-panel"), ws, () => engine, () => undefined);
-/** The project the open saved model belongs to (null for local files). */
+/** The project the open saved model belongs to (null for local files), and the model's name. */
 let openProjectId: string | null = null;
+let openModelName: string | null = null;
+
+// ---- the assistant (v0.5.0): panel, AI highlight layer ----------------------------------------------------------
+const openVersionId = (): string | null => (source.kind === "saved" && state === "ready" ? source.version.id : null);
+const aiView = new AiView({ engine: () => engine, openVersion: openVersionId });
+const panel = new AssistantPanel($("assistant-panel"), {
+  ws,
+  aiView,
+  viewer: () => ({
+    projectId: openVersionId() ? openProjectId : null,
+    versionId: openVersionId(),
+    versionNumber: source.kind === "saved" ? source.version.number : null,
+    historical: source.kind === "saved" && !source.version.is_current,
+    modelName: openModelName,
+    selected: selected && openVersionId() && !spatialIndex.get(selected) ? { globalId: selected, name: selectedName } : null,
+  }),
+  showModel: async (projectId, modelId) => {
+    pendingFocus = { modelId, globalId: null };
+    const hash = `#/projects/${projectId}/model`;
+    if (location.hash !== hash) history.pushState(null, "", hash); // no hashchange: the route runs here, awaited
+    await route();
+    return openVersionId();
+  },
+  onToggle: (open) => {
+    document.body.classList.toggle("assistant-open", open);
+    btn.assistant.setAttribute("aria-expanded", String(open));
+    window.dispatchEvent(new Event("resize")); // the 3D canvas takes the new width
+  },
+});
+
+function refreshAssistantButton() {
+  btn.assistant.hidden = !(me?.authenticated && panel.available);
+}
+
+aiView.subscribe(({ highlighted, canRestore }) => {
+  aiLegend.hidden = !highlighted.length && !canRestore;
+  if (aiLegend.hidden) return aiLegend.replaceChildren();
+  const swatch = el("span", undefined, "swatch");
+  const clear = el("button", t("va.clear"), "btn small");
+  clear.type = "button";
+  clear.addEventListener("click", () => void aiView.clear());
+  const restore = el("button", t("va.restore"), "btn small");
+  restore.type = "button";
+  restore.disabled = !canRestore;
+  restore.addEventListener("click", () => void aiView.restore());
+  aiLegend.replaceChildren(swatch, el("span", t("va.legend", { n: highlighted.length })), clear, restore);
+});
+
+btn.assistant.addEventListener("click", () => panel.toggle());
 
 /** Elements an action applies to: the selected element, or everything inside a selected storey/space. */
 const selectionTargets = (): string[] => {
@@ -127,7 +184,7 @@ function setState(next: ViewState) {
 
 function refreshAccountUi() {
   btn.account.hidden = me === null;
-  btn.account.textContent = me?.authenticated ? "Projects" : "Sign in";
+  btn.account.textContent = me?.authenticated ? t("nav.projects") : t("nav.signIn");
   btn.save.hidden = !(me?.authenticated && source.kind === "local" && state === "ready");
   privacyBadge.textContent =
     source.kind === "saved" ? "☁ Saved in project · stored on your server" : "🔒 Processed locally · never uploaded";
@@ -154,7 +211,10 @@ function closeModel() {
   source = { kind: "none" };
   pageCtx.openFile = null;
   selected = null;
+  selectedName = null;
   openProjectId = null;
+  openModelName = null;
+  aiView.reset();
   taskLayer.detach();
   spatialIndex = new Map();
   window.__bim1.lastLoad = undefined;
@@ -203,6 +263,8 @@ async function selectElement(globalId: string | null) {
     await eng.select(selectionTargets());
     if (token !== selectionToken) return;
     if (!globalId) {
+      selectedName = null;
+      panel.render();
       taskLayer.clearSelection();
       return showHint("Click an element in the 3D view or the tree.");
     }
@@ -212,6 +274,8 @@ async function selectElement(globalId: string | null) {
     throw err;
   }
   if (token !== selectionToken) return; // a newer selection won, or the model was closed
+  selectedName = info && info.name.status === "present" ? info.name.value : null;
+  panel.render();
   const node = spatialIndex.get(globalId);
   renderElementInfo(propsEl, info, node ? { containedElements: descendantElements(node).length } : {});
   if (source.kind === "saved") {
@@ -249,7 +313,10 @@ async function openBytes(bytes: Uint8Array, fileName: string, origin: Source = {
   pageCtx.openFile = null;
   window.__bim1.lastLoad = undefined;
   selected = null;
+  selectedName = null;
   openProjectId = null;
+  openModelName = null;
+  aiView.reset();
   taskLayer.detach();
   spatialIndex = new Map();
   setState("loading");
@@ -433,7 +500,7 @@ document.addEventListener("keydown", (e) => {
 
 let pageCleanup: () => void = () => {};
 /** An element to select and frame once its model is open (from "Show in 3D" on a task). */
-let pendingFocus: { modelId: string; globalId: string } | null = null;
+let pendingFocus: { modelId: string; globalId: string | null } | null = null;
 
 /** Opens a saved version; resolves true when it is the open model afterwards. */
 async function openSavedVersion(versionId: string): Promise<boolean> {
@@ -448,6 +515,7 @@ async function openSavedVersion(versionId: string): Promise<boolean> {
     await openBytes(bytes, v.original_filename, { kind: "saved", version: v });
     if (source.kind !== "saved" || source.version.id !== v.id) return false;
     openProjectId = model.project;
+    openModelName = model.name;
     await taskLayer.attach(v, model.project);
     renderWorkspaceNav();
     return source.kind === "saved" && source.version.id === v.id;
@@ -509,7 +577,7 @@ async function showProjectModel(projectId: string) {
   if (wanted && current?.id !== wanted) {
     if (!(await openSavedVersion(wanted))) return;
   } else if (current && !taskLayer.isAttached(current.id)) await taskLayer.attach(current, projectId);
-  if (focus && engine && state === "ready") {
+  if (focus?.globalId && engine && state === "ready") {
     await selectElement(focus.globalId);
     await engine.fit([focus.globalId]);
   }
@@ -568,6 +636,16 @@ async function route() {
 
 // Access changes while a project is open (30-second check, and after every change the user makes).
 ws.subscribe((event, w) => {
+  if (event === "revoked" || event === "left") {
+    panel.reset(); // a pending answer is dropped; nothing shown about the project stays
+    void panel.setProject(null).then(refreshAssistantButton);
+  } else if (event === "role") {
+    panel.reset(); // answers were for the old role
+    void aiView.clear();
+    void panel.setProject(w.project).then(refreshAssistantButton);
+  } else if (event === "entered") {
+    void panel.setProject(w.project).then(refreshAssistantButton);
+  }
   if (event === "revoked") {
     // Everything shown from the project goes: model, task colours, panels and pages.
     if (openProjectId !== null && openProjectId === w.revoked?.id) closeModel();
@@ -584,6 +662,25 @@ ws.subscribe((event, w) => {
 });
 
 window.addEventListener("hashchange", () => void route());
+
+// ---- language (EN/FI): the assistant, the viewer controls and the main navigation -----------------------------
+langSwitch.value = lang();
+langSwitch.addEventListener("change", () => setLang(langSwitch.value as Lang));
+const applyLanguage = () => {
+  translateStatic();
+  langSwitch.value = lang();
+  langSwitch.setAttribute("aria-label", t("nav.language"));
+  refreshAccountUi();
+  renderWorkspaceNav();
+  panel.render();
+  const st = aiView.state;
+  aiLegend.querySelectorAll("span:not(.swatch)").forEach((e) => (e.textContent = t("va.legend", { n: st.highlighted.length })));
+  const [clear, restore] = aiLegend.querySelectorAll("button");
+  if (clear) clear.textContent = t("va.clear");
+  if (restore) restore.textContent = t("va.restore");
+};
+onLangChange(applyLanguage);
+applyLanguage();
 btn.account.addEventListener("click", () => (location.hash = me?.authenticated ? "#/projects" : "#/login"));
 btn.save.addEventListener("click", () => (location.hash = "#/projects"));
 overlay.addEventListener("click", (e) => {
