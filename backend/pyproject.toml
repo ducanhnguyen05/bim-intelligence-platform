@@ -23,7 +23,8 @@ ignore = ["S101"]  # assert is fine in tests
 DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["test_*.py"]
 testpaths = ["tests"]
-addopts = "-m 'not corpus' --strict-markers"
+addopts = "-m 'not corpus and not ai_eval' --strict-markers"
 markers = [
   "corpus: needs the local IFC corpus in corpus/files (not available in CI)",
+  "ai_eval: needs the local model server (explicit: pytest -m ai_eval; never in CI)",
 ]

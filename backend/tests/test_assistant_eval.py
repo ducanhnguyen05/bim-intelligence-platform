@@ -1,0 +1,87 @@
+"""The evaluation sets, checked without a model: well-formed, frozen set unchanged, and every expectation reachable
+with the asking user's own tools on the seeded database (the oracle provider plays the ideal tool calls).
+
+The real local-model run is explicit and needs the model server: `pytest -m ai_eval` (see test_local_smoke) or
+`manage.py ai_eval`. It is excluded from the default test run and from CI.
+"""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from assistant.eval import harness
+from assistant.providers import configured
+from projects.models import Project
+
+from .assistant_helpers import ai_on, riverside  # noqa: F401
+
+pytestmark = pytest.mark.django_db
+USERS = {"demo.owner", "demo.manager", "demo.electrician", "demo.installer", "demo.logistics", "demo.viewer"}
+EXPECT_KEYS = {"status", "tools_any", "tools_none", "tasks_all", "tasks_none", "elements_all", "elements_none",
+               "text_any", "text_none", "viewer", "max_refs", "error"}  # fmt: skip
+
+
+def test_the_frozen_set_is_unchanged():
+    assert harness.file_sha256("frozen") == harness.FROZEN_SHA256
+
+
+def test_the_case_files_are_well_formed():
+    seen_ids, questions = set(), {}
+    for name in harness.SETS:
+        cases = harness.load(name)
+        assert cases, name
+        for c in cases:
+            assert c["id"] not in seen_ids and c["set"] == name
+            seen_ids.add(c["id"])
+            assert c["lang"] in ("en", "fi") and c["user"] in USERS and c["turns"]
+            for t in c["turns"]:
+                assert set(t["expect"]) <= EXPECT_KEYS, (c["id"], set(t["expect"]) - EXPECT_KEYS)
+                if len(c["turns"]) == 1:
+                    questions.setdefault(t["q"], set()).add(name)
+    assert len(harness.load("smoke")) == 10 and len(harness.load("frozen")) == 100
+    overlap = {q: s for q, s in questions.items() if "frozen" in s and len(s) > 1}
+    assert not overlap, overlap  # no frozen question is also a dev or smoke question
+    langs = [c["lang"] for c in harness.load("frozen")]
+    assert langs.count("fi") >= 40 and langs.count("en") >= 40
+
+
+@pytest.fixture
+def eval_world(riverside, ai_on):  # noqa: F811
+    harness.prepare(Project.objects.get(pk=riverside.project.pk))
+    return riverside
+
+
+@pytest.mark.parametrize("name", harness.SETS)
+def test_every_expectation_is_reachable_with_the_users_own_tools(eval_world, name):
+    results = [harness.run_case(c, eval_world.project, oracle=True) for c in harness.load(name)]
+    failures = []
+    for r in results:
+        for i, t in enumerate(r["turns"]):
+            bad = {g: [k for k, v in checks.items() if not v] for g, checks in t["checks"].items() if g != "facts"}
+            if any(bad.values()) or t["error"]:
+                failures.append((r["id"], i, t["error"], bad, t["record"] and t["record"]["references"]))
+    assert not failures, failures
+    summary = harness.summarize(results)
+    assert summary["checks"]["authorization"]["passed"] == summary["checks"]["authorization"]["total"]
+
+
+def test_prepare_refuses_private_projects(alice):
+    from projects.services import create_project
+
+    with pytest.raises(ValueError):
+        harness.prepare(create_project(alice, "Customer"))
+
+
+@pytest.mark.ai_eval
+def test_local_smoke(eval_world, settings):
+    """The 10 smoke questions against the real local model (explicit: pytest -m ai_eval, server running)."""
+    settings.AI_PROVIDER = "local"
+    settings.AI_LOCAL_API_KEY_FILE = os.environ.get("AI_LOCAL_API_KEY_FILE", "")
+    provider = configured()
+    if not provider.available():
+        pytest.skip("the local model server is not running")
+    results = [harness.run_case(c, eval_world.project) for c in harness.load("smoke")]
+    summary = harness.summarize(results)
+    assert summary["checks"]["authorization"]["passed"] == summary["checks"]["authorization"]["total"], results
