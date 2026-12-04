@@ -69,6 +69,7 @@ RULES = [  # (pattern, tool, arguments); the first match decides. "$selected": t
     (r"\bwindows?\b|ikkun", "search_elements", {"ifc_class": "IFCWINDOW"}),
     (r"\bdoors?\b|\bov(i|et|ia|en)\b", "search_elements", {"ifc_class": "IFCDOOR"}),
     (r"\blights?\b|valais", "search_elements", {"ifc_class": "IFCLIGHTFIXTURE"}),
+    (r"\bwalls?\b|seinä", "search_elements", {"ifc_class": "IFCWALL"}),
     (r"my tasks|tehtäväni|omat tehtävät", "search_tasks", {}),
 ]
 SHOW = re.compile(r"highlight|show|korosta|näytä", re.IGNORECASE)

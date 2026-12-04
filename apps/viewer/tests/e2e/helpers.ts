@@ -90,13 +90,14 @@ export async function pixelsAt(page: Page, points: readonly { x: number; y: numb
 
 // ---- v0.3.0: colours and multi-user setup ------------------------------------------------------
 
-export type Hue = "red" | "amber" | "green" | "purple" | "cyan" | "other";
+export type Hue = "red" | "amber" | "green" | "purple" | "cyan" | "indigo" | "other";
 
 /** Hue class of a lit pixel: shading changes brightness, not these ratios. */
 export function hue([r, g, b]: [number, number, number]): Hue {
   const max = Math.max(r, g, b);
   if (max < 40 || max - Math.min(r, g, b) < 40) return "other"; // dark or grey
   if (b > r + 40 && g > r + 40) return "cyan";
+  if (b > r + 50 && b > g + 50 && Math.abs(r - g) < 45) return "indigo"; // the AI highlight (#4f46e5)
   if (g > r + 25 && g > b + 25) return "green";
   if (r > g + 40 && b > g + 40) return "purple";
   if (r > g + 60 && r > b + 60 && Math.abs(g - b) < 40) return "red";

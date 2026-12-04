@@ -11,7 +11,10 @@ export BIM_ENV=test
 export ALLOW_SIGNUP=true
 export POSTGRES_DB="${E2E_POSTGRES_DB:-bim_platform_e2e}"
 export STORAGE_ROOT="${E2E_STORAGE_ROOT:-${TMPDIR:-/tmp}/bim-platform-e2e-storage}"
-export THROTTLE_AUTH=1000/min THROTTLE_UPLOAD=1000/hour
+export THROTTLE_AUTH=1000/min THROTTLE_UPLOAD=1000/hour THROTTLE_ASSISTANT=1000/hour
+# The assistant with the scripted test provider (labelled "not AI"): no model server, no network, reproducible.
+# Projects still need ai_mode=local (manage.py ai_policy), so every other project keeps the assistant off.
+export AI_ENABLED=true AI_PROVIDER=fake
 export DJANGO_SERVER_LOG_LEVEL=WARNING
 export DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
 export DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:4173,http://localhost:4173
