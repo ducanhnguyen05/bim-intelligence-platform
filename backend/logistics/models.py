@@ -359,6 +359,8 @@ class InventoryTxn(models.Model):
     # Idempotency: the client's id for this submission, and a digest of what it asked for.
     request_id = models.UUIDField(null=True, blank=True)
     request_hash = models.CharField(max_length=64, blank=True, default="")
+    # The assistant proposal this movement was confirmed from (v0.5.0 CP3), or null; see projects/audit.py.
+    ai_proposal = models.UUIDField(null=True, blank=True, editable=False)
 
     class Meta:
         db_table = "inventory_txn"

@@ -95,7 +95,7 @@ def task_items(tasks) -> list[dict]:
 
 def event_item(e: TaskEvent) -> dict:
     return {"id": e.pk, "at": e.at.isoformat(), "kind": e.kind, "actor": e.actor_name, "changes": e.changes,
-            "comment": e.comment}  # fmt: skip
+            "comment": e.comment, "via_assistant": e.ai_proposal is not None}  # fmt: skip
 
 
 def assigns_to(e: TaskEvent, user_id) -> bool:

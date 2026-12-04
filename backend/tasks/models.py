@@ -99,6 +99,9 @@ class TaskEvent(models.Model):
     kind = models.CharField(max_length=16, choices=Kind.choices)
     changes = models.JSONField(default=dict, help_text="{field: [old, new]}")
     comment = models.TextField(blank=True, default="")
+    # The assistant proposal this change was confirmed from (v0.5.0 CP3), or null. No foreign key: the task history
+    # never depends on the assistant's records; confirmed proposals are kept as their audit counterpart.
+    ai_proposal = models.UUIDField(null=True, blank=True, editable=False)
 
     class Meta:
         db_table = "task_event"

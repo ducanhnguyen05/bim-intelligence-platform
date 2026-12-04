@@ -150,6 +150,7 @@ def transaction_item(t: InventoryTxn) -> dict:
         ),
         "reason": t.reason,
         "actor": t.actor_name,
+        "via_assistant": t.ai_proposal is not None,
     }
 
 

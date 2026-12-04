@@ -13,7 +13,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from bim.models import BimObject, ElementSnapshot
-from projects import access, locks
+from projects import access, audit, locks
 from projects.models import ModelVersion, Project, ProjectMembership
 
 from .models import Task, TaskEvent
@@ -52,6 +52,7 @@ def event(task: Task, actor, kind: str, changes: dict | None = None, comment: st
         kind=kind,
         changes=changes or {},
         comment=comment or "",
+        ai_proposal=audit.current_proposal(),
     )
 
 

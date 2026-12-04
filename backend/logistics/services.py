@@ -31,7 +31,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from bim.models import BimObject
-from projects import access, locks
+from projects import access, audit, locks
 from projects.models import Project, ProjectMembership
 from tasks.models import Task, TaskEvent
 from tasks.services import element_problem, event
@@ -223,6 +223,7 @@ def insert_txn(user, project: Project, material: Material, kind: str, *, on_hand
                 at=timezone.now(),
                 request_id=request_id,
                 request_hash=digest,
+                ai_proposal=audit.current_proposal(),
             )
     except IntegrityError as exc:
         if request_id is not None and (prior := replayed(project, request_id, digest)) is not None:
