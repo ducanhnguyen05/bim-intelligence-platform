@@ -1,0 +1,125 @@
+{
+  "workflow": "workflow-09",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Which supplier delivers the door handles, and what do they cost?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 6156,
+      "response": {
+        "run_id": "6311f04c-b22d-4e77-8e01-f8e58e806968",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "The door handle material is [M1] \"Lever handle set\" (HANDLE-01). However, supplier information and prices are not available to the assistant (restricted for your role). The material has 0 on hand, 0 reserved, 0 available, and 4 pcs incoming, expected on 2026-12-07.",
+          "segments": [
+            {
+              "text": "The door handle material is "
+            },
+            {
+              "ref": "M1"
+            },
+            {
+              "text": " \"Lever handle set\" (HANDLE-01). However, supplier information and prices are not available to the assistant (restricted for your role). The material has 0 on hand, 0 reserved, 0 available, and 4 pcs incoming, expected on 2026-12-07."
+            }
+          ]
+        },
+        "references": {
+          "M1": {
+            "kind": "material",
+            "code": "HANDLE-01",
+            "name": "Lever handle set",
+            "unit": "pcs",
+            "category": "Door hardware",
+            "on_hand": "0",
+            "reserved": "0",
+            "available": "0",
+            "incoming": "4",
+            "overdue_incoming": "0",
+            "next_expected": "2026-12-07",
+            "shortage": "0"
+          }
+        },
+        "evidence": [
+          "M1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [
+          {
+            "topic": "supplier name",
+            "reason": "not_available"
+          },
+          {
+            "topic": "price",
+            "reason": "not_available"
+          }
+        ],
+        "conversation": "eJyVVV1v2zYU_SsEsYcUEA1JlpVIL8U2O7aBpulaA3uIg-BKuoqJ0qJL0nayIP99l7L8UaRut4c4FHk_zz2HfOEbnkcBX_M8DrjlOb_M6iIpiziJ0yKKs0GYVWkI5SUP-IqOIY0zwD4KLBMQSYyZgDSMRFkV5FNc9SEKydSQ6RIaeERDX47ndy_8G-39vZDlglVaGyYb60ApcFI3loFBpjdoqjW-Jw8g29kCaVNappvD2VtX5sB-zefNvBFsRkt2N4vu2ZxPoHncWY9FGM05q2nZft-NyOBiuD8K2NjodVOxa0Vb73qM8rIKoVKS8m7BsjiMUxHFIowDBmToyMBn9bVZJ5VijXa0AuOw6rGp8wdgrXxskKw1RVvqXlc0mh71p6g6ahEbjxXWBPwdn0X0MYr4_WtwCpauKaG22EK0BekkNeabWYJDI0HZE8B-gdNZcBbU5j4eM9Q89W4tWVJnDxXW9FnNecC2bUlLBBpZo09dvq2lwSU2zlKwDbICsWF2haWsJaHwjG6H7B44D9kPuyHPEtbUr2vn77s-m6mr7CeIHsCcyMeFoj_n4y4JGtYf9v4ncFT2dyzqsUNU34bnRefeBf9PYx49rRSQi3e3qLAkFjH671vMmaQ2V0av0DiJtuWf3_JF2X39X954HdjdsX2sdAFqWuUszm7_eVh_Me635ThsJuNP8NfTInrnmc2m138Ob28_k-C-00TPq-vToYbcS-0z1jSdpkTKJVoS0eY1DYYZ8GDkbDRl_dDvTi3DJ5peAypnNU0Y_e5NN9Cc3cJXn8CLdxf7ZzLOvc7cuuXPQye5gACS2kj3TLtmCSo46veoXXbRjdj3elacwY9kcCKCc1Md-anO3ojXrlcrJZE4g0pSenskyYJGqdDurpTtAhxt-9NnVmrrTjV9Yn6sjrh4d9NC9AEp8P7coiM5X0x-_zj8MCLE6D6b6K23CI7FyKb2OLXs9tkJvhJtJzXHYANSQUHRXFtRCxfh0zh2YdA6svZk81J41mvDjFbY3ZuH8vyFEnoi-boCWpIjmg2260OCXfMJW5WWiir1kpgTEFtWOzqT-2F-l-eQv_Gg3wd8wfMXP4Gc12Uf43IQiqyEgUiSaCCKKMxEGqVREqZYFHC10yDZFgOAJCpEXSZXgh6-gbiK6kj0Y4zSjB61NE3I9sbbVukgvKwBRJT5t6-sQBQx1KLu09s36Kd1P0n5a8DLtpL2XR21v3_wfEAx2vWQ5-Hr67-Vk2dC:1xZYBM:uJUbk8ljTDsbTDNH2B3sM7PYke33fCC6ElhFrOIIeCM",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 3,
+          "tool_calls": 2,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 14941,
+          "output_tokens": 269,
+          "max_prompt_tokens": 5145,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 6007,
+          "tools": [
+            {
+              "name": "search_materials",
+              "outcome": "empty",
+              "ms": 3,
+              "records": 0
+            },
+            {
+              "name": "search_materials",
+              "outcome": "ok",
+              "ms": 8,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_materials",
+            "args": {
+              "query": "door handle"
+            },
+            "outcome": "empty"
+          },
+          {
+            "name": "search_materials",
+            "args": {
+              "query": "handle"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

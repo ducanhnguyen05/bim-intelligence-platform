@@ -79,6 +79,22 @@ async function ask(page: Page, workflow: string, user: string, question: string,
   return body;
 }
 
+const camera = (page: Page) => page.evaluate(async () => JSON.stringify((await window.__bim1.engine!.captureView()).camera));
+
+/** Waits until the camera stops moving (fits are animated). */
+async function settled(page: Page) {
+  let last = await camera(page);
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(300);
+      const now = await camera(page);
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBeTruthy();
+}
+
 async function openPanel(page: Page) {
   await expect(page.locator("#btn-assistant")).toBeVisible();
   if (await panel(page).isHidden()) await page.locator("#btn-assistant").click();
@@ -127,19 +143,19 @@ test("workflows 1-5: overdue doors, materials, highlight, isolate and restore, e
   // 4. Isolate, then restore.
   if (offered.length) {
     await lastTurn(page).locator('button[data-action="isolate"]').click();
-    await page.waitForTimeout(1500);
+    await settled(page);
+    await shot(page, "22-ai-isolate");
+    // Rendered pixels over the 3D view: the target in the AI colour, and no other element's task colour.
     const box = (await page.locator("#viewport").boundingBox())!;
     const grid = [];
-    for (let fy = 0.2; fy <= 0.8; fy += 0.05) for (let fx = 0.2; fx <= 0.8; fx += 0.05) grid.push({ x: Math.round(box.x + box.width * fx), y: Math.round(box.y + box.height * fy) });
-    const picks = await page.evaluate((pts) => Promise.all(pts.map((p) => window.__bim1.engine!.pickAt(p.x, p.y))), grid);
-    const visible = picks.filter((g): g is string => !!g);
-    expect(visible.length, "the isolated elements are on screen").toBeGreaterThan(0);
-    expect(visible.every((g) => offered.includes(g)), "only the targets are visible").toBeTruthy();
-    const hues = (await pixelsAt(page, grid.filter((_, i) => picks[i]))).map(hue);
-    expect(hues, "the isolated targets are drawn in the AI colour").toContain("indigo");
-    await shot(page, "22-ai-isolate");
+    for (let fy = 0.1; fy <= 0.9; fy += 0.04) for (let fx = 0.1; fx <= 0.9; fx += 0.04) grid.push({ x: Math.round(box.x + box.width * fx), y: Math.round(box.y + box.height * fy) });
+    const hues = (await pixelsAt(page, grid)).map(hue);
+    expect(hues, "the isolated target is drawn in the AI colour").toContain("indigo");
+    for (const other of ["red", "amber", "green", "purple", "cyan"] as const) expect(hues, `no ${other} element is visible`).not.toContain(other);
+    expect(await page.evaluate(async () => (await window.__bim1.engine!.captureView()).hidden.length)).toBeGreaterThan(0);
     await lastTurn(page).locator('button[data-action="restore"]').click();
     await expect.poll(async () => (await ai(page)).layer).toEqual([]);
+    await settled(page);
     expect(await page.evaluate(async () => (await window.__bim1.engine!.captureView()).hidden.length)).toBe(0);
     await shot(page, "23-ai-restore");
   }

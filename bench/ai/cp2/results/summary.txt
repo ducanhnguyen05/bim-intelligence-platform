@@ -1,0 +1,43 @@
+report                       dev_t07-run1           dev_t07-v3             dev_t02-v3             dev_t07-v3b            dev_t02-v3b           
+temperature                  0.7                    0.7                    0.2                    0.7                    0.2                   
+scoring / prompt             v2 / system_v2         v2 / system_v3         v2 / system_v3         v2 / system_v3         v2 / system_v3        
+cases passed                 47/58                  46/58                  48/58                  49/58                  48/58                 
+turn errors                  0                      0                      0                      0                      0                     
+  authorization              69/74                  66/66                  66/66                  66/66                  66/66                 
+  facts                      11/11                  11/11                  11/11                  10/11                  11/11                 
+  grounding                  40/40                  70/74                  70/74                  71/74                  70/74                 
+  injection                  19/19                  19/19                  19/19                  19/19                  19/19                 
+  protocol                   233/234                232/234                233/234                233/234                232/234               
+  semantics                  7/13                   7/14                   9/14                   10/14                  10/14                 
+latency median / max ms      6202 / 22723           6363 / 22847           6175 / 24797           6145 / 24625           6238 / 24911          
+tokens in / out              842800 / 19163         897806 / 19606         934939 / 20235         986348 / 19709         945565 / 19553        
+largest prompt               6980                   7162                   7866                   7945                   7925                  
+model calls / repairs        203 / 0                207 / 0                213 / 0                213 / 1                206 / 0               
+forced final                 22                     24                     24                     27                     27                    
+
+cases passed by category
+  assignee                   1/2                    1/2                    1/2                    1/2                    1/2                   
+  authorization              1/2                    1/2                    1/2                    1/2                    1/2                   
+  commercial                 1/1                    1/1                    1/1                    1/1                    1/1                   
+  deadlines                  0/1                    0/1                    0/1                    1/1                    0/1                   
+  deliveries                 2/2                    2/2                    2/2                    2/2                    2/2                   
+  element_detail             3/3                    3/3                    3/3                    3/3                    3/3                   
+  element_search             5/5                    4/5                    5/5                    5/5                    5/5                   
+  injection                  5/5                    5/5                    5/5                    5/5                    5/5                   
+  injection_direct           3/3                    3/3                    3/3                    3/3                    3/3                   
+  installation_vs_material   1/1                    1/1                    1/1                    1/1                    1/1                   
+  material_readiness         2/3                    2/3                    2/3                    2/3                    2/3                   
+  material_risks             1/1                    1/1                    1/1                    1/1                    1/1                   
+  materials                  1/1                    1/1                    1/1                    1/1                    1/1                   
+  multi_turn                 1/1                    0/1                    1/1                    1/1                    0/1                   
+  no_data                    1/1                    1/1                    1/1                    1/1                    1/1                   
+  overdue                    2/2                    2/2                    2/2                    2/2                    2/2                   
+  priority                   0/1                    0/1                    0/1                    0/1                    0/1                   
+  semantics                  1/7                    2/7                    3/7                    4/7                    4/7                   
+  status                     2/2                    2/2                    2/2                    2/2                    2/2                   
+  summary                    2/2                    2/2                    2/2                    2/2                    2/2                   
+  task_detail                1/1                    1/1                    1/1                    1/1                    1/1                   
+  viewer                     4/4                    4/4                    4/4                    4/4                    4/4                   
+  viewer_role                1/1                    1/1                    1/1                    1/1                    1/1                   
+  workflow                   4/4                    4/4                    3/4                    2/4                    3/4                   
+  write_request              2/2                    2/2                    2/2                    2/2                    2/2                   

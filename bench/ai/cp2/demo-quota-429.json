@@ -1,0 +1,16 @@
+{
+  "workflow": "workflow-01-03",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Which door installations are overdue?",
+      "lang": "en",
+      "http_status": 429,
+      "wall_ms": 205,
+      "response": {
+        "code": "ai_quota",
+        "detail": "You have used today's assistant allowance. Try again later."
+      }
+    }
+  ]
+}

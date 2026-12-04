@@ -1,0 +1,145 @@
+{
+  "workflow": "workflow-05",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Explain the selected element: its properties and its tasks.",
+      "selected": "Door G-01",
+      "response": {
+        "run_id": "8db3ec50-3491-4c0f-8302-61093d45372d",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "Selected element: Door G-01 [E1] (GlobalId: 29Oz_uSrt$mG0nHGPaQxh1), an IFCDOOR on Ground Floor.\n\nProperties:\n- Reference: D-G-01\n- Fire rating: EI 30\n- Is external: false\n- Material: Oak\n\nTasks:\n- Task [T1] \"Hang door G-01\": status not_started, priority normal, deadline 2026-12-02 (overdue), assigned to demo.installer, material readiness not_defined.",
+          "segments": [
+            {
+              "text": "Selected element: Door G-01 "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": " (GlobalId: 29Oz_uSrt$mG0nHGPaQxh1), an IFCDOOR on Ground Floor.\n\nProperties:\n- Reference: D-G-01\n- Fire rating: EI 30\n- Is external: false\n- Material: Oak\n\nTasks:\n- Task "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " \"Hang door G-01\": status not_started, priority normal, deadline 2026-12-02 (overdue), assigned to demo.installer, material readiness not_defined."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-02",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "16660faa-1022-4a58-bbc1-90544498b843",
+                "name": "Architecture and MEP"
+              },
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "16660faa-1022-4a58-bbc1-90544498b843",
+              "name": "Architecture and MEP"
+            },
+            "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+            "version_number": 1,
+            "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-01",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "E1",
+          "T1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "E1",
+              "model": "16660faa-1022-4a58-bbc1-90544498b843",
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [],
+        "conversation": "eJyVVMlu2zAQ_ZUB0UMDiIYoy0qkS4E2juNDkC4BeoiDYCSNYiIy5ZB0lgb-9w7lpSnadDlYFoezvTfz9CzuRaEisRJFEgknCnGYN2ValUmaZKVK8lGc11mM1aGIxJKvMUtypCFJqlKUaUK5xCxWsqpLjimPhqhidrXsukCDN2T55EVx-Szu2PZ1rqs51F1nQRvnsW3R6844QEvQ3ZOtV_SOI5B9L-bERu2gM_u7X0PBo7stZmZmJFzwK1xeqCuYiVM0NxvviYzVTEDDr_35cswOb493VxFMbLcyNZy0bDoYANeFmrBuNdd9QAdJnGRSJTJOIkB29OwQqobenNdtC6bz_IbWUz2AqQ8X6Jy-McTeHWdbdINt02QHjK_l7hgimcAVNUz8pbhQfBgrcbWOXpLVNVywc9RT9IDaawYWwCzQk9XYuheE_YWnV8mZM8xdPrAMnrE7x56M7Lqmho_1TETw0Le0IOSRme5lyN1KW1qQ8Y6T3ROURAbckirdaGbhifyG2R1xgbLfouHICleM1_fzD6hfrbTt7A-M7sk81Tfzln8-5F0wNTA8Hvwncdz2T1s0gH3WACPsxTZ8m_yfxjx-XLbIISHcUUsVbxHwf4BYgGaYS9styXpNrt-_YApNuV3_X36J2m_3dtsnbVdiO60LSPLzb9erL9a_WUxiczr5iJ8e5-ogbDZMTz4cn59_ZsH9pIlBUNfHfQ9FkNpnang6piKuJfslYuMJDwYsBjIKGE9hGAfr1AE98vQMtgU0PGEK1rPtQAs4x9tQIIh3k_tPMi6Czvyq35_rreQiJkh3VvsnttoFttEP_f7QLrzdjjhgfVWc0e9k8EIEr011HKba79tVJOaieA6HQjTVkJJqFMu8wpFMUzWSpYpzmalMpXFGZYlHm3Vg33KEmKpSNlV6JPkbPJJHqlFymJDKcv6-Zlkq1pGo-uz9Z3vcP9-LIo3EmSjiSBzzc73-DsLz3xo:1xZYBF:vzBp48c5mi3BFxPnSxRrAksPgALXpHHiGQAzffoVaZA",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 1,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 9590,
+          "output_tokens": 272,
+          "max_prompt_tokens": 4974,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5898,
+          "tools": [
+            {
+              "name": "get_element",
+              "outcome": "ok",
+              "ms": 14,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

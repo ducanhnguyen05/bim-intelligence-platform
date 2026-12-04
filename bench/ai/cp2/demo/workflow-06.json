@@ -1,0 +1,231 @@
+{
+  "workflow": "workflow-06",
+  "user": "demo.logistics",
+  "turns": [
+    {
+      "question": "Which materials are short, and when are the deliveries expected?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 11935,
+      "response": {
+        "run_id": "d2e3e729-0ef2-4e83-8253-fa9dc65b2c9d",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "Short materials (shortage > 0):\n- M1 BACKBOX-01 (Flush back box): shortage 2 pcs, incoming 20 pcs, overdue incoming 20 pcs, next_expected null.\n- M2 LIGHT-CL1 (LED ceiling light): shortage 1 pc, incoming 6 pcs, overdue incoming 0, next_expected 2026-12-08.\n- M3 SOCKET-2G (Double socket outlet): shortage 1 pc, incoming 10 pcs, overdue incoming 10 pcs, next_expected null.\n- M4 TRAY-100 (Cable tray 100 mm): shortage 15 m, incoming 0 m, overdue incoming 0, next_expected null.\n\nDeliveries expected:\n- D1 DEL-A-1001 (HINGE-EI30): expected 2026-11-30, overdue.\n- D2 DEL-B-2001 (BACKBOX-01): expected 2026-12-01, overdue.\n- D3 DEL-B-2001 (SOCKET-2G): expected 2026-12-01, overdue.\n- D4 DEL-A-1002 (HANDLE-01): expected 2026-12-07, not overdue.\n- D5 DEL-B-2002 (LIGHT-CL1): expected 2026-12-08, not overdue.",
+          "segments": [
+            {
+              "text": "Short materials (shortage > 0):\n- M1 BACKBOX-01 (Flush back box): shortage 2 pcs, incoming 20 pcs, overdue incoming 20 pcs, next_expected null.\n- M2 LIGHT-CL1 (LED ceiling light): shortage 1 pc, incoming 6 pcs, overdue incoming 0, next_expected 2026-12-08.\n- M3 SOCKET-2G (Double socket outlet): shortage 1 pc, incoming 10 pcs, overdue incoming 10 pcs, next_expected null.\n- M4 TRAY-100 (Cable tray 100 mm): shortage 15 m, incoming 0 m, overdue incoming 0, next_expected null.\n\nDeliveries expected:\n- D1 DEL-A-1001 (HINGE-EI30): expected 2026-11-30, overdue.\n- D2 DEL-B-2001 (BACKBOX-01): expected 2026-12-01, overdue.\n- D3 DEL-B-2001 (SOCKET-2G): expected 2026-12-01, overdue.\n- D4 DEL-A-1002 (HANDLE-01): expected 2026-12-07, not overdue.\n- D5 DEL-B-2002 (LIGHT-CL1): expected 2026-12-08, not overdue."
+            }
+          ]
+        },
+        "references": {
+          "M1": {
+            "kind": "material",
+            "code": "BACKBOX-01",
+            "name": "Flush back box",
+            "unit": "pcs",
+            "category": "Electrical",
+            "on_hand": "0",
+            "reserved": "0",
+            "available": "0",
+            "incoming": "20",
+            "overdue_incoming": "20",
+            "next_expected": null,
+            "shortage": "2"
+          },
+          "M2": {
+            "kind": "material",
+            "code": "LIGHT-CL1",
+            "name": "LED ceiling light",
+            "unit": "pcs",
+            "category": "Lighting",
+            "on_hand": "1",
+            "reserved": "1",
+            "available": "0",
+            "incoming": "6",
+            "overdue_incoming": "0",
+            "next_expected": "2026-12-08",
+            "shortage": "1"
+          },
+          "M3": {
+            "kind": "material",
+            "code": "SOCKET-2G",
+            "name": "Double socket outlet",
+            "unit": "pcs",
+            "category": "Electrical",
+            "on_hand": "0",
+            "reserved": "0",
+            "available": "0",
+            "incoming": "10",
+            "overdue_incoming": "10",
+            "next_expected": null,
+            "shortage": "1"
+          },
+          "M4": {
+            "kind": "material",
+            "code": "TRAY-100",
+            "name": "Cable tray 100 mm",
+            "unit": "m",
+            "category": "Cable support",
+            "on_hand": "30",
+            "reserved": "30",
+            "available": "0",
+            "incoming": "0",
+            "overdue_incoming": "0",
+            "next_expected": null,
+            "shortage": "15"
+          },
+          "D1": {
+            "kind": "delivery_line",
+            "reference": "DEL-A-1001",
+            "supplier": "Demo Supplier A – Building hardware",
+            "material_code": "HINGE-EI30",
+            "material_name": "Certified fire door hinge",
+            "unit": "pcs",
+            "ordered": "30",
+            "received": "20",
+            "remaining": "10",
+            "expected_date": "2026-11-30",
+            "overdue": true,
+            "status": "partially_received"
+          },
+          "D2": {
+            "kind": "delivery_line",
+            "reference": "DEL-B-2001",
+            "supplier": "Demo Supplier B – Electrical",
+            "material_code": "BACKBOX-01",
+            "material_name": "Flush back box",
+            "unit": "pcs",
+            "ordered": "20",
+            "received": "0",
+            "remaining": "20",
+            "expected_date": "2026-12-01",
+            "overdue": true,
+            "status": "open"
+          },
+          "D3": {
+            "kind": "delivery_line",
+            "reference": "DEL-B-2001",
+            "supplier": "Demo Supplier B – Electrical",
+            "material_code": "SOCKET-2G",
+            "material_name": "Double socket outlet",
+            "unit": "pcs",
+            "ordered": "10",
+            "received": "0",
+            "remaining": "10",
+            "expected_date": "2026-12-01",
+            "overdue": true,
+            "status": "open"
+          },
+          "D4": {
+            "kind": "delivery_line",
+            "reference": "DEL-A-1002",
+            "supplier": "Demo Supplier A – Building hardware",
+            "material_code": "HANDLE-01",
+            "material_name": "Lever handle set",
+            "unit": "pcs",
+            "ordered": "4",
+            "received": "0",
+            "remaining": "4",
+            "expected_date": "2026-12-07",
+            "overdue": false,
+            "status": "open"
+          },
+          "D5": {
+            "kind": "delivery_line",
+            "reference": "DEL-B-2002",
+            "supplier": "Demo Supplier B – Electrical",
+            "material_code": "LIGHT-CL1",
+            "material_name": "LED ceiling light",
+            "unit": "pcs",
+            "ordered": "6",
+            "received": "0",
+            "remaining": "6",
+            "expected_date": "2026-12-08",
+            "overdue": false,
+            "status": "open"
+          }
+        },
+        "evidence": [
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [],
+        "conversation": "eJyNVNtu20YQ_ZXFPjmAptgrd8mHFrapOkbkBGgMtEUSFLMXSkIoypWoxIXhf--QTH2tm74sMLNz5syc2Z0b_oVXcsYPvLIzvucVF77E0ntnk3fSKKexEdJ55DN-RddYqBKzzpCjQTAql4CFkBBTCMoEr1EKCt1RaLtdrvf9Ou7J7nn14Yb_Sd5fV-u4Yhvs826N7Z7hLrP9arvrZwy7xL6ucjf6-lVmKbfrLxSX9yxfX-XY5_QTJUNK836APEhzNObAZWY_MvGq-tgBu5Ds5Pj0zcm730BIdvRze9ivWMD4mYXt9auK3SEUu4r7GVt3cbtZd0umxOTYEnc65OcXXb7u__inItYd2vaHkVCxxfnZ60s4XRDfYl6zmNftAGzXy1X_kFJSogeMxQuE4imXEqoAqUD4iVGz9-9O38wvQZ2xo3p7CC2puY2fc8-2h77N_0UqX2pTfqdNwy5_Of4dpBDs6BQHyn6Hf7HB3mweEVq2eUAoBuv7PX4j-tjVz8c_DraWrJ4v4HiogIR-ff72bA7zc01zZ0-UkqDFHedYfa1G8AmoEXz_Qp6DSWb5BKwfge-0_19Yc1-1oqqP39aL-Uu8jkTZ9o_x9p6b8Hcv7V_x_jGePk2L3ZL-Te6G35kb-uof-IUk40INhx4OQ0c9-OrBVw--evRZ_un204yveHUzgCoeXFbWpgClUA2YbDL4NBAXMakgMdqcptwVjzo12joPAUMBxmUL6LWDHDBJI61VzbcSKi5F6V0pDYRkBBjrJZRKREjRF2Wg3SQSTpVWvIhBCx1KcLmhVZS1BpTSgkxGNboJiCJNDVU8lWh8ahQ413iKVQnKhBkapMy6MFE4N_Vdce9iTloFSE2RwDROgC98AF04JRqvG4c4yVNx42jfeTSQXdC0DkmREFCD1sakjLZphJhUJM2SyCgbWp3ZU2wwtDodWihRolOlM0rpSeyK29KpYKmtUOoIxlNbIVkEZbEUTaGMcIrfzngcJnLJKzHj8_E8Gdf5Ba8KykRL_fb2b0mbq6Q:1xZYBc:FsTNZ-W2CqTOH3nEtTvAYBBDhgLS09E7efdzB8yg0Yg",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 3,
+          "tool_calls": 2,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 12653,
+          "output_tokens": 552,
+          "max_prompt_tokens": 4819,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 11779,
+          "tools": [
+            {
+              "name": "search_materials",
+              "outcome": "ok",
+              "ms": 6,
+              "records": 4
+            },
+            {
+              "name": "get_incoming_deliveries",
+              "outcome": "ok",
+              "ms": 8,
+              "records": 5
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_materials",
+            "args": {
+              "shortage_only": true,
+              "limit": 50
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_incoming_deliveries",
+            "args": {
+              "limit": 50
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

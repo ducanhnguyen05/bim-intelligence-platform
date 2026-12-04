@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Backend for the CP2 real-model browser demo: Django on 127.0.0.1:8000 against the synthetic evaluation database
 # (bim_platform_ai), with the local Qwen3.5-9B server (deploy/ai/serve-qwen.sh) as the assistant's provider.
-# Normal application limits (throttles, daily allowance) apply. AI_EVAL_TRACE adds each run's tool calls to the
+# Normal application limits (throttles, daily allowance) apply, unless DEMO_EVALUATION=1: then the per-user daily
+# token allowance is switched off with the evaluation-only switch approved in CP1 (AI_EVALUATION_ENVIRONMENT), because
+# the dev-set runs on this same evaluation database use up the demo users' allowance (seen: 429 ai_quota). The
+# request throttles stay. AI_EVAL_TRACE adds each run's tool calls to the
 # API response so the demo traces can be saved; synthetic data only, never for a real deployment.
 set -euo pipefail
 cd /home/user/persistent/bim-ai-v2/backend
@@ -12,4 +15,5 @@ export AI_ENABLED=true AI_PROVIDER=local AI_LOCAL_API_KEY_FILE=$HOME/.config/bim
 export AI_LOCAL_TEMPERATURE=${AI_LOCAL_TEMPERATURE:-0.7} AI_EVAL_TRACE=true
 export DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:4173,http://localhost:4173
 export DJANGO_SERVER_LOG_LEVEL=WARNING
+if [ "${DEMO_EVALUATION:-0}" = 1 ]; then export AI_EVALUATION_ENVIRONMENT=true AI_USER_DAILY_TOKENS=0; fi
 exec .venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload

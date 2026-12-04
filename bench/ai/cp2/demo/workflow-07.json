@@ -1,0 +1,323 @@
+{
+  "workflow": "workflow-07",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Mitkä ovien asennukset ovat myöhässä?",
+      "lang": "fi",
+      "http_status": 200,
+      "wall_ms": 8977,
+      "response": {
+        "run_id": "63f7719f-c297-4fb3-bfda-62a5791af15d",
+        "status": "answered",
+        "language": "fi",
+        "answer": {
+          "text": "Yksi oviasennustehtävä on myöhässä:\n\n- [T1] Hang door G-01: Ovi G-01 (E1) asennus maantasossa (Ground Floor). Tehtävä on aloittamatta, määräaika 2026-12-02, ja se on myöhässä. Tehtävä on myöhässä ja materiaalien valmius ei ole määritelty.",
+          "segments": [
+            {
+              "text": "Yksi oviasennustehtävä on myöhässä:\n\n- "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " Hang door G-01: Ovi G-01 (E1) asennus maantasossa (Ground Floor). Tehtävä on aloittamatta, määräaika 2026-12-02, ja se on myöhässä. Tehtävä on myöhässä ja materiaalien valmius ei ole määritelty."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-02",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "16660faa-1022-4a58-bbc1-90544498b843",
+                "name": "Architecture and MEP"
+              },
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "16660faa-1022-4a58-bbc1-90544498b843",
+              "name": "Architecture and MEP"
+            },
+            "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+            "version_number": 1,
+            "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-01",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "T1",
+          "E1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "16660faa-1022-4a58-bbc1-90544498b843",
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [],
+        "conversation": "eJxdkr1u2zAQgF-FuCkBxICkKMbSUqComy5BFy-F4-EoUzFriWpF2kBg-G30DH0BvVhPSgYjy4F3990_L3CGSmZwgkplEKGCwhR2rxorysdHJZo8b3IURaEhgz_kRqNKdLnjrtbItXIlRyMkr_fWKm1XOUpB6EBohwFf3UBagmp7gb9ke_bpOI2sP3sXGEYXwukYXSIDJta9Tf8O0xjjNH6hKCT-1zH6mX5HY3KHNI3nOUO4xauX8BI4227kjv3A8Mr2fT-wJy5kxX6e_fJid2t5_1Ezsg4xJIx9jMjunob-FPbse0tR9w9sc1sF296nhB2SyFg3jdM4TCP6IzIllOFScaEy9htZdJ-6-pTpxjPjlNENHrGdV3HGtvPUlqNpW_dRxifXprcHWkVLM9E2Gj-v1jV0py1sJClrCbvrLoMDVJfZQkydO1UXgpc1FlxrWXArRcmNNFIL46zF1XsgsbZA1NLyptYrrmtb8JVsJM-Vk6akixqj4ZpBvWRfPsp6kV8X-QyVyOAbyev1PxcJwMs:1xZYBp:7zfgeHuUCtXX86vP6Al-cWaCB3wrVYHy_26lWBQ6r60",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 5,
+          "tool_calls": 4,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 23282,
+          "output_tokens": 388,
+          "max_prompt_tokens": 5251,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 8753,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 20,
+              "records": 1
+            },
+            {
+              "name": "search_tasks",
+              "outcome": "empty",
+              "ms": 30,
+              "records": 0
+            },
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 24,
+              "records": 1
+            },
+            {
+              "name": "get_task",
+              "outcome": "ok",
+              "ms": 48,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "ifc_class": "IFCDOOR",
+              "at_risk": true
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "search_tasks",
+            "args": {
+              "ifc_class": "IFCDOOR",
+              "at_risk": false,
+              "limit": 50
+            },
+            "outcome": "empty"
+          },
+          {
+            "name": "search_tasks",
+            "args": {
+              "ifc_class": "IFCDOOR",
+              "limit": 50
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_task",
+            "args": {
+              "task": "T1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "question": "Korosta ne 3D-mallissa.",
+      "lang": "fi",
+      "http_status": 200,
+      "wall_ms": 3550,
+      "response": {
+        "run_id": "7b22ea1b-ab67-4a67-a7fe-3b5a21349413",
+        "status": "answered",
+        "language": "fi",
+        "answer": {
+          "text": "Korostan myöhässä olevan oviasennustehtävän [T1] ja siihen liittyvän oven [E1] 3D-mallissa.",
+          "segments": [
+            {
+              "text": "Korostan myöhässä olevan oviasennustehtävän "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " ja siihen liittyvän oven "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": " 3D-mallissa."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-02",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "16660faa-1022-4a58-bbc1-90544498b843",
+                "name": "Architecture and MEP"
+              },
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "16660faa-1022-4a58-bbc1-90544498b843",
+              "name": "Architecture and MEP"
+            },
+            "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+            "version_number": 1,
+            "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-01",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "T1",
+          "E1"
+        ],
+        "viewer_action": {
+          "type": "highlight",
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "16660faa-1022-4a58-bbc1-90544498b843",
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "viewer_targets": {
+          "source": "suggestion",
+          "suggested": "highlight",
+          "requested": true,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "16660faa-1022-4a58-bbc1-90544498b843",
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [],
+        "conversation": "eJx9UsFu2zAM_RVBpxawAkmW3diXAUOzDhiKXXIZ0hwoR2602HJrKQaCIH_jb9gP-MdGOzmkQdELIZKPfOQTj7SjuYjonuYyop7mNEkTvZGl5tnDg-RlHJcx8CRRNKJvmIZUZmBiw0yhgClpMgYpF6zYaC2VnscgOEJbhNbg4NW06AWar470HWPPNuyGnjSdNY6AN87td94EDEAg9WH4tx1674f-G1YB4v_svB3RZ6gPZhuGvhs7uGt4_uJeHCOrpViTn-BeyaZpWvLEuMjJ785OL3K3EPcXTk9qABfAN94DuXtqm73bkB8VVt3PyPKaBarGhgA1oIlIPfRD3w492B0QyWXKhGRcRuQvEG9uprrpdJUZ4djRtBagGqXooKotjmVw28pcaGwwVTjMUIoKd0I1SjtKa0r8pxVdCnQWgq5P0VnbX03b-ADEGRI_shqqyuJ2s4uSl-zHMZCrw9AnAruzmONa1m5xwsqiDIcp03TorxaYvuH5esx1RLc0P44RxBSxkUXCWVZAwpQSCdOCZywVqVA8NVrD_FyIWJ0AKKFZWag5U4VO2FyUgsXSiDTDw0tTRU8RLabu0z0vJvt9uupnmvOIPqI9nf4D-4X8cw:1xZYBt:wG59b3OL526fycNccXQvyXCFYt7Z8byR93qdJYfaV88",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 4333,
+          "output_tokens": 159,
+          "max_prompt_tokens": 4333,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 3410,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

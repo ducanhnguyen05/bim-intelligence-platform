@@ -1,0 +1,230 @@
+{
+  "workflow": "workflow-08",
+  "user": "demo.installer",
+  "turns": [
+    {
+      "question": "Which of my tasks are overdue?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 5630,
+      "response": {
+        "run_id": "08035d0f-7980-4b77-9d0b-e883f90304e1",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "You have one overdue task: [T3] \"Hang door G-01\" (deadline 2026-12-02, status not_started).",
+          "segments": [
+            {
+              "text": "You have one overdue task: "
+            },
+            {
+              "ref": "T3"
+            },
+            {
+              "text": " \"Hang door G-01\" (deadline 2026-12-02, status not_started)."
+            }
+          ]
+        },
+        "references": {
+          "T3": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-02",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "16660faa-1022-4a58-bbc1-90544498b843",
+                "name": "Architecture and MEP"
+              },
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          }
+        },
+        "evidence": [
+          "T3"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T3",
+              "model": "16660faa-1022-4a58-bbc1-90544498b843",
+              "version": "9487b316-2e15-490e-a7b3-bd4febee4b7a",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [],
+        "conversation": "eJw9kE1Lw0AQhv_KMieFXdmvrMleBFH04q0g0haZZKemtGY1HxUp-e9Oc_DyMh_P8M7MGU4QjYQJopcwQATnCqR06wyVvrLBFOiqSgcECV_cxmArJEeKGo_KW6oUBm1Uk-ra-rp0aDSjPaM_uT9Qz8kIcX2Gby69tvumFXknPn_FiMNhENiTyCfq00R3jCJDb3kSLZ643v33FjqK9cptxQaesfsQKedePCltNiCuEmE67pm32gZlrNJWimHEcRpEl8d3DvuR0vUNexx5mm2ou-xJOz56DSsH23kroYV4viQRdo0j2xRaVQ0WyntTqNroSgUTjNeB6hpLmCU0ywTEIOFx0fvloS8QtYQH1nn-A4hAY44:1xZYC2:dGaSeqy4ZyU1wSdpXCOFxbPul0UESdp89g5LsCQ8L_4",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 4,
+          "tool_calls": 3,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 17581,
+          "output_tokens": 237,
+          "max_prompt_tokens": 4772,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5405,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 22,
+              "records": 6
+            },
+            {
+              "name": "search_tasks",
+              "outcome": "duplicate",
+              "ms": 0,
+              "records": 0
+            },
+            {
+              "name": "search_tasks",
+              "outcome": "duplicate",
+              "ms": 0,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "assignee": "demo.installer"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "search_tasks",
+            "args": {
+              "assignee": "demo.installer"
+            },
+            "outcome": "duplicate"
+          },
+          {
+            "name": "search_tasks",
+            "args": {
+              "assignee": "demo.installer"
+            },
+            "outcome": "duplicate"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "question": "Does demo.electrician have any overdue tasks?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 4314,
+      "response": {
+        "run_id": "a41d1e05-4557-4bed-9659-69c84cb5a0ea",
+        "status": "not_permitted",
+        "language": "en",
+        "answer": {
+          "text": "I cannot see tasks assigned to other people, including demo.electrician. Your role does not have access to tasks assigned to others.",
+          "segments": [
+            {
+              "text": "I cannot see tasks assigned to other people, including demo.electrician. Your role does not have access to tasks assigned to others."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "unavailable": [
+          {
+            "topic": "demo.electrician's overdue tasks",
+            "reason": "not_permitted"
+          }
+        ],
+        "conversation": "eJx1j09rGzEQxb_KMKcWJCNp_9SrS6GktD30FijFMWVWGmeXbCRX2nUJZr97ZacptJDLIM28mfd-Zzyh1QIXtLXAjBarqiH27yrN27ozrW6o6jrVEgo8ljG1piOuWLKrSdaGO0mt0tL5vjd1v61IqyJNRforpgdO5TOj3Z3xZ2l9G0Y3QDzA4xPMlB8yUGKIJ05-4fdFSkX0PS4w0Kn0w9_ZVW1hd1vt4Q4_U7gHH2OCT1LpO4Q3nslPY9EbZVqpjVRGQJ5pXjKEOP8ozzSzf7spHlPZLjYcLjn5UKB3eFvhfhXPIW8iZ_D8GDc8sZvT6EYKz4koPP2TKL9k_gKOQjGCzPxClvN4H9jDHCHOAyc4cjxOLGAMblr8eGH4z2UDBT5BihMXPr5m_-PsHOd8ufXK9fwK2n7dCxzQni-MFg-uYuMaJTtHjaxr3cheq062utW1arnvaYurQHfdQNsK_HitH9AagV_RKoE3pa7rb0lDrto:1xZYC7:xIAu_rJ9dXsHrnWXC5-j5yR61z0PBpZdCVSKUafTF9Y",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 1,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 7389,
+          "output_tokens": 192,
+          "max_prompt_tokens": 3741,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 4137,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "refused",
+              "ms": 0,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "assignee": "demo.electrician"
+            },
+            "outcome": "refused"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}
