@@ -130,7 +130,7 @@ def test_forged_arguments_are_rejected_with_field_paths(riverside, ai_on):  # no
     r, d = ask(riverside, "demo.electrician", "What is demo.installer doing?")
     assert r.status_code == 200
     results = [json.loads(m["content"]) for m in p.requests[-1]["messages"] if m["role"] == "tool"]
-    assert results[0]["result"] == "invalid" and any("$.assignee" in e for e in results[0]["errors"])
+    assert results[0]["result"] == "invalid" and any("$.role" in e for e in results[0]["errors"])
     assert results[1]["result"] == "invalid"
     assert d["references"] == {}
 

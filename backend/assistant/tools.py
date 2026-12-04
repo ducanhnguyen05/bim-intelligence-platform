@@ -275,11 +275,17 @@ def search_tasks_schema(ctx: RunContext) -> dict:
     }  # fmt: skip
     if ctx.role in (Role.OWNER, Role.MANAGER):
         props["assignee"] = {**_enum_or_string([*v["workers"], "unassigned"]), "description": "Worker username."}
+    elif ctx.role == Role.WORKER:  # free text: a worker's schema does not list the other members
+        props["assignee"] = {"type": "string", "maxLength": 150,
+                             "description": "Worker username. Only your own tasks are visible to you."}  # fmt: skip
     return _object(props)
 
 
 def search_tasks(ctx: RunContext, args: dict) -> Result:
     role, qs = scope_for(ctx.user, ctx.project)
+    if role == Role.WORKER and args.get("assignee") not in (None, "", ctx.user.get_username()):
+        # Another person's tasks: say that the role cannot see them, never "none found".
+        return Result("refused", {"reason": "not_permitted", "detail": WORKER_OTHERS})
     params: dict[str, str] = {}
     if args.get("status"):
         params["status"] = ",".join(args["status"])
@@ -321,10 +327,20 @@ def search_tasks(ctx: RunContext, args: dict) -> Result:
     total = qs.count()
     offset = (page - 1) * limit
     items = [_task_row(ctx, i) for i in task_read.task_items(qs[offset : offset + limit])]
-    scope = "your own assigned tasks" if role == Role.WORKER else "all tasks of the project"
+    scope = WORKER_TASK_SCOPE if role == Role.WORKER else "all tasks of the project"
     return _bounded(
         items, total, offset, {"scope": scope, "today": ctx.today.isoformat(), "note_readiness": READINESS_NOTE}
     )
+
+
+WORKER_OTHERS = (
+    "Tasks assigned to other people are not visible to your role. They may exist: do not say whether this person "
+    "has any tasks."
+)
+WORKER_TASK_SCOPE = (
+    "your own assigned tasks only: tasks of other people exist but are never in these results, "
+    "so these results say nothing about them"
+)
 
 
 def get_task_schema(ctx: RunContext) -> dict:

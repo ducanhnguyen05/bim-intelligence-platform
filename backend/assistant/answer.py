@@ -49,12 +49,14 @@ SCHEMA = {
         "language": {"type": "string", "enum": ["en", "fi"]},
         "status": {"type": "string", "enum": STATUSES},
         "answer": {"type": "string", "minLength": 1, "maxLength": MAX_ANSWER_CHARS,
-                   "description": "Plain text. Cite objects as [T1], [E2], [B1]."},
+                   "description": "Plain text. Cite objects as [T1], [E2], [M1], [D1], [B1]."},
         "evidence": {"type": "array", "maxItems": 50, "uniqueItems": True,
                      "items": {"type": "string", "pattern": HANDLE_PATTERN},
                      "description": "Handles from tool results that support the answer."},
         "viewer_action": {
             "type": "object", "additionalProperties": False, "required": ["type", "targets"],
+            "description": "Shows elements in the 3D model when the user asks for it (the user applies it with a "
+                           "button). Targets: task or element handles, also ones cited in earlier answers.",
             "properties": {"type": {"type": "string", "enum": VIEWER_TYPES},
                            "targets": {"type": "array", "maxItems": 50, "uniqueItems": True,
                                        "items": {"type": "string", "pattern": VIEWER_PATTERN}}},
@@ -62,6 +64,9 @@ SCHEMA = {
         "uncertainty": {"type": "string", "enum": ["none", "partial", "high"]},
         "unavailable": {
             "type": "array", "maxItems": 5,
+            "description": "One entry for each part of the question not fully answered (also when the answer text "
+                           "explains it): not_permitted, not_tracked, not_available, truncated, no_matching_records "
+                           "or not_retrieved. Empty only when everything asked was answered.",
             "items": {"type": "object", "additionalProperties": False, "required": ["topic", "reason"],
                       "properties": {"topic": {"type": "string", "maxLength": 100},
                                      "reason": {"type": "string", "enum": UNAVAILABLE}}},

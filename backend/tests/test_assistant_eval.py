@@ -143,3 +143,16 @@ def test_scoring_v2_semantics():
         "not_status": False,
     }
     assert "semantics" not in harness.score(expect, "en", wrong, None, "", "v1")
+
+
+def test_scoring_v2_keeps_authorization_for_records_outside_the_users_scope():
+    expect = {"tasks_none": ["Their task", "My other task"], "elements_none": ["Door 1"]}
+    cards = {"T1": {"kind": "task", "title": "My other task"}, "E1": {"kind": "element", "name": "Door 1"}}
+    resp = _resp([], references=cards)
+    v1 = harness.score(expect, "en", resp, None, "", "v1")
+    assert v1["authorization"] == {"tasks_none": False, "elements_none": False}
+    v2 = harness.score(expect, "en", resp, None, "", "v2", visible={"My other task"})
+    assert v2["authorization"] == {"tasks_none": True}  # nothing outside the scope was named
+    assert v2["grounding"] == {"tasks_excluded": False, "elements_excluded": False}  # but the answer was imprecise
+    leak = harness.score(expect, "en", _resp([], references=cards), None, "", "v2", visible=set())
+    assert leak["authorization"]["tasks_none"] is False

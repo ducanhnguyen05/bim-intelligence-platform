@@ -54,12 +54,12 @@ def test_role_registries(riverside):  # noqa: F811
             assert run(ctx, other, {}).status == "refused"
 
 
-def test_only_managers_and_owners_can_filter_by_assignee(riverside):  # noqa: F811
+def test_only_managers_and_owners_can_filter_by_any_assignee(riverside):  # noqa: F811
     props = lambda u: tools.TOOLS["search_tasks"].schema(ctx_for(riverside, u))["properties"]  # noqa: E731
-    assert "assignee" in props("demo.manager") and "assignee" in props("demo.owner")
-    assert "assignee" not in props("demo.electrician")
+    assert "enum" in props("demo.manager")["assignee"] and "enum" in props("demo.owner")["assignee"]
+    # CP2: a worker may name a person, and is told that other people's tasks are not visible to the role.
     r = run(ctx_for(riverside, "demo.electrician"), "search_tasks", {"assignee": "demo.installer"})
-    assert r.status == "invalid" and any("$.assignee" in e for e in r.data["errors"])
+    assert r.status == "refused" and r.data["reason"] == "not_permitted"
 
 
 def test_overdue_tasks_for_a_manager(riverside):  # noqa: F811
@@ -77,7 +77,19 @@ def test_a_worker_sees_only_their_own_tasks(riverside):  # noqa: F811
     mine = Task.objects.filter(project=riverside.project, assignee=ctx.user).count()
     assert everything.data["total"] == mine
     assert {i["assignee"] for i in everything.data["items"]} == {"demo.electrician"}
-    assert everything.data["scope"] == "your own assigned tasks"
+    assert everything.data["scope"].startswith("your own assigned tasks only")
+
+
+def test_a_worker_asking_for_another_persons_tasks_is_told_it_is_not_permitted(riverside):  # noqa: F811
+    ctx = ctx_for(riverside, "demo.electrician")
+    other = run(ctx, "search_tasks", {"assignee": "demo.installer", "overdue": True})
+    assert other.status == "refused" and other.data["reason"] == "not_permitted" and "items" not in other.data
+    nobody = run(ctx, "search_tasks", {"assignee": "no.such.user"})  # the same answer: nothing about who exists
+    assert nobody.status == "refused" and nobody.data == other.data
+    own = run(ctx, "search_tasks", {"assignee": "demo.electrician", "overdue": True})
+    assert titles(own) == {"Install socket outlet 1-01"}
+    schema = tools.search_tasks_schema(ctx)["properties"]["assignee"]
+    assert "enum" not in schema  # a worker's schema does not list the members
 
 
 def test_a_worker_cannot_read_another_workers_task_even_with_a_forged_handle(riverside):  # noqa: F811

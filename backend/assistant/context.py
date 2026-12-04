@@ -1,6 +1,6 @@
 """What the model is sent, and the input-token budget (ADR-005, CP0).
 
-Each request: the trusted instructions (prompts/system_v1.md) with the server context appended as JSON (today,
+Each request: the trusted instructions (prompts/<PROMPT_VERSION>.md) with the server context appended as JSON (today,
 answer language, role, models), then the retained conversation turns, the question, and this run's tool calls and
 results. The question, project name, IFC values, task text and comments are untrusted data and only ever appear
 as message text or inside JSON strings.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .tools import RunContext
 
-PROMPT_VERSION = "system_v2"
+PROMPT_VERSION = "system_v3"
 _PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 PROMPT = _PROMPT_PATH.read_text(encoding="utf-8")
 PROMPT_SHA256 = hashlib.sha256(PROMPT.encode()).hexdigest()
@@ -73,6 +73,7 @@ def system_message(ctx: RunContext, language: str, tool_names: list[str], viewer
         "today": ctx.today.isoformat(),
         "answer_language": language,
         "your_role": ctx.role,
+        "your_username": ctx.user.get_username(),
         "your_tools": tool_names,
         **scope,
         "not_tracked_by_the_platform": NOT_TRACKED,

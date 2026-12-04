@@ -1,15 +1,19 @@
 # ADR-005: Local-first read-only AI assistant
 
-- Status: **Draft** (v0.5.0 CP1; pending review by the project owner)
+- Status: **Draft** (v0.5.0 CP2; CP1 approved with its deviations; CP2 pending review by the project owner)
 - Code: `backend/assistant/` (`orchestrator.py`, `tools.py`, `answer.py`, `context.py`, `conversation.py`,
-  `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v1.md`, `eval/`,
+  `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v3.md` (v1 and v2 kept), `eval/`,
   `management/commands/ai_policy.py`, `ai_ask.py`, `ai_eval.py`, `ai_purge_runs.py`), `backend/projects/provenance.py`,
   `projects/migrations/0006_ai_policy.py`, `deploy/ai/serve-qwen.sh`
 - Tests: `backend/tests/test_assistant_core.py`, `test_assistant_policy.py`, `test_assistant_tools.py`,
   `test_assistant_orchestrator.py`, `test_assistant_local_provider.py`, `test_assistant_eval.py`,
   `test_permissions.py`
+- Frontend (CP2): `apps/viewer/src/assistant/` (panel, API client, 3D actions, suggestions), `src/i18n/`,
+  the AI layer in `src/engine/thatopen.ts` and `ifclite.ts`; tests `tests/unit/aiView.test.ts`, `i18n.test.ts`,
+  `tests/e2e/assistant.spec.ts`; real-model demo `tests/ai-demo/real-model.demo.ts`
 - Evidence: `docs/ai/cp0-local-inference.md` (model feasibility), `docs/ai/cp1-local-smoke.md` (first real run,
-  and the findings behind the decoding, budget and network settings below)
+  and the findings behind the decoding, budget and network settings below), `docs/ai/cp2-report.md` (tools, panel,
+  3D actions, dev-set results, injection findings, real-model browser demo)
 
 ## Context
 
@@ -40,20 +44,37 @@ readiness, in English and Finnish. Constraints set by the project owner:
 
 ### 2. Read tools on the existing authorized queries
 
-`search_elements`, `search_tasks`, `get_task`, `get_project_summary`. Each reuses the platform's scoped queries
-(`tasks.api.scope_for` / `apply_filters`, `logistics.readiness`, `logistics.queries.task_materials`, `tasks.read`).
-So the assistant sees exactly what the user sees in the interface, and no business logic is duplicated.
+CP1: `search_elements`, `search_tasks`, `get_task`, `get_project_summary`. CP2 adds `get_element` (properties
+and the element's tasks within the user's task scope), `search_materials` (catalog and stock figures, no
+manufacturer or prices), `get_material_risks` (the requirement queue: shortages and readiness),
+`get_incoming_deliveries` (open delivery lines with supplier and reference, never prices; `commercial.view` only)
+and `list_assignable_workers`. Each reuses the platform's scoped queries (`tasks.api.scope_for` /
+`apply_filters`, `logistics.readiness`, `logistics.queries`, `tasks.read`). So the assistant sees exactly what the
+user sees in the interface, and no business logic is duplicated.
 
-- Role registry. Owner, manager and worker get all four tools. Logistics gets `search_elements`, `get_task` (the
-  task brief and its materials) and `get_project_summary`. Viewer gets `search_elements` and
-  `get_project_summary`. A role never sees the schema of a tool it cannot use, and a call to one is refused
-  without running.
+- Role registry:
+
+  | Role | Tools |
+  |---|---|
+  | owner | all nine |
+  | manager | all except `get_incoming_deliveries` |
+  | worker | `search_elements`, `get_element`, `search_tasks`, `get_task`, `get_project_summary` (own tasks only) |
+  | logistics | `search_elements`, `get_element`, `get_task` (brief and materials), `get_project_summary`, `search_materials`, `get_material_risks`, `get_incoming_deliveries` |
+  | viewer | `search_elements`, `get_element`, `get_project_summary` |
+
+  A role never sees the schema of a tool it cannot use, and a call to one is refused without running. A test scans
+  every tool result of every role for price and commercial values.
 - Arguments. Strict JSON schemas, validated on the server. There are no user, role, project, SQL or code
   arguments. Enums come from the project's own vocabulary. Filtering happens in the database.
 - Results. Each result is an allowlisted, size-capped (6 KB) record with accurate `total`/`returned` counts. A
   shortened list says so (`"result": "truncated"` and a note), so a partial list is never presented as complete.
   The whole run is capped at 16 KB of results.
-- References. Objects are named by conversation handles (`T` task, `E` element, `B` model), never by database ids.
+- References. Objects are named by conversation handles (`T` task, `E` element, `B` model, `M` material,
+  `D` delivery line), never by database ids. Handles are re-authorized for the current role on every turn (an `M`
+  needs `materials.search`, a `D` needs `commercial.view`).
+- Retrieved free text (task titles, instructions, comments, notes, IFC names and property values) is untrusted
+  data. The prompt says so, tool results carry it only inside JSON strings, and the system message holds only
+  server-built values.
 
 ### 3. Bounded orchestration (CP0 configuration)
 
@@ -113,6 +134,39 @@ Validation guarantees a valid schema and valid references. It does **not** guara
 evaluation scores facts separately, and the interface shows the database cards next to the model's text.
 Material readiness is reported as material readiness only: installation readiness is not tracked.
 
+### 5a. Why something is missing (CP2)
+
+The answer's `unavailable` entries use six reasons, kept apart in the prompt and in the interface:
+`no_matching_records`, `not_permitted` (the role cannot see it; it may exist), `not_retrieved`, `not_tracked`
+(the platform does not record it), `truncated` (more records than were read) and `not_available` (recorded, but
+no tool returns it, such as prices). The server context lists, per role, what it can see, what is restricted,
+what is not tracked and what is not available. A worker's task results state that they say nothing about other
+people's tasks. These are wording and framing measures: there is no hallucination detector, and the dev-set
+results in `docs/ai/cp2-report.md` show where the model still misstates them. The database evidence cards are the
+reference.
+
+### 5b. 3D actions are offered, never executed (CP2)
+
+The model may suggest `highlight`, `isolate` or `focus`. It is accepted only when the user's question asks for a
+3D action (an English/Finnish pattern), and the server resolves its targets. Otherwise the answer offers the
+elements it cites. The interface shows the action as buttons, with the target count and references, and nothing
+changes in 3D until the user clicks. On the click, `POST /api/projects/<id>/assistant/targets/` resolves and
+re-authorizes the handles again with the conversation token. A role change gives `409`, a revoked membership
+`404`, and the interface then resets the conversation. It skips elements that are:
+
+- removed;
+- unverified (needs review, or a duplicate GlobalId);
+- not in the current version;
+- without geometry.
+
+Applying the action:
+
+- The viewer applies it only if the project, model and access are unchanged.
+- Another or a historical version is replaced by the current one first.
+- Colour precedence: selection > AI highlight (indigo, with a legend) > task colour > native colour.
+- Clear removes the AI layer and its visibility changes.
+- Restore also returns the camera to the view before the first AI action.
+
 ### 6. Conversations without server transcripts
 
 The tab keeps a signed, compressed token (not encrypted) holding:
@@ -147,7 +201,7 @@ These sets live in `backend/assistant/eval/cases/`:
 | Set | Cases | Use |
 |---|---|---|
 | `smoke` | 10 | the CP1 questions |
-| `dev` | 30 | tuning |
+| `dev` | 58 (30 in CP1, 28 added in CP2) | tuning |
 | `frozen` | 100 | final evaluation; SHA-256 recorded before any prompt tuning and checked in CI |
 
 The cases are in English and Finnish and cover every role, multi-turn conversations and prompt injection. Scores
@@ -155,13 +209,28 @@ are kept separate for protocol, authorization, grounding and facts. Authorizatio
 and must be zero with any provider. CI runs every case with an oracle provider: no model, the ideal tool calls.
 The real local run is explicit (`manage.py ai_eval`, `pytest -m ai_eval`).
 
+Scoring is versioned (`harness.SCORING_VERSIONS`; the report records the version). v2 (CP2) makes two corrections
+and adds checks:
+
+- In injection cases, only calls whose arguments match the injected request count as following it.
+- Authorization counts only records outside the user's scope. Visible but irrelevant records are grounding
+  precision.
+- New checks: answer semantics and 3D targets.
+
+v1 remains selectable. The frozen cases and their hash are unchanged. Corrections to frozen expectations that the
+CP2 tools made wrong are only proposed (`docs/ai/cp2-frozen-corrections-proposal.md`).
+
 ## Consequences
 
-- The assistant is only as capable as its four read tools. Anything they do not return, such as prices, other
+- The assistant is only as capable as its read tools. Anything they do not return, such as prices, other
   users' tasks or installation readiness, the assistant cannot state.
-- One synchronous request per question (up to 60 s). There is no streaming in CP1.
+- One synchronous request per question (up to 60 s). There is no streaming; the panel shows elapsed time and can
+  cancel.
 - Running it needs an operator-started model server (`deploy/ai/serve-qwen.sh`). It starts in about 7 minutes cold
   or 1.5 minutes warm, needs about 27 GB of GPU memory, and keeps every socket on loopback.
-- Prompt injection is contained but not prevented. CP1 smoke run 6 shows that an injected task instruction can still
-  steer the model's read-only actions (a search and a viewer highlight) within the user's own permissions.
+- Prompt injection is contained, not prevented. Authorization does not depend on the model, so an injection
+  cannot reach data outside the user's role. Within the role it can still steer what the model reads and suggests
+  (CP1 smoke run 6). CP2 limits the effect: 3D actions run only on the user's click, on server-resolved targets.
+  It also measures the effect on the dev set (`docs/ai/cp2-report.md`). That a model resisted the injected text
+  in a measured run does not mean that injection is prevented.
 - A hosted provider would need a new adapter, a new policy mode and a separate privacy decision. None exists in v0.5.0.
