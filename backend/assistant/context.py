@@ -17,9 +17,11 @@ import hashlib
 import json
 from pathlib import Path
 
+from django.conf import settings
+
 from .tools import RunContext
 
-PROMPT_VERSION = "system_v3"
+PROMPT_VERSION = "system_v4"
 _PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 PROMPT = _PROMPT_PATH.read_text(encoding="utf-8")
 PROMPT_SHA256 = hashlib.sha256(PROMPT.encode()).hexdigest()
@@ -67,6 +69,17 @@ ROLE_SCOPE = {
 }
 
 
+# What each role may propose (CP3; sent only when the operation-intent gate is open). The proposal tools and the
+# confirmation enforce the same rules on the server.
+PROPOSE_SCOPE = {
+    "owner": "new tasks, changes to any task, and stock reservations for approved material requirements",
+    "manager": "new tasks and changes to any task (no stock reservations)",
+    "logistics": "stock reservations for approved material requirements (no task changes)",
+    "worker": "status changes of your own assigned tasks, with a comment where required (no other fields)",
+    "viewer": "nothing (your role is read-only)",
+}
+
+
 def system_message(ctx: RunContext, language: str, tool_names: list[str], viewer: dict | None = None) -> dict:
     scope = ROLE_SCOPE.get(ctx.role, {})
     server = {
@@ -81,6 +94,9 @@ def system_message(ctx: RunContext, language: str, tool_names: list[str], viewer
             x for x in NOT_AVAILABLE if x != NOT_AVAILABLE[0] or ctx.role in ("owner", "logistics")
         ],  # fmt: skip
     }
+    if ctx.operations:
+        server["you_can_propose"] = PROPOSE_SCOPE.get(ctx.role, "nothing")
+        server["proposal_expires_minutes"] = settings.AI_PROPOSAL_MINUTES
     if viewer:
         server["open_in_3d"] = viewer  # handles and identifiers resolved by the server; no free text
     return {"role": "system", "content": PROMPT + "\nServer context (trusted):\n" + json.dumps(server)}

@@ -190,9 +190,11 @@ def test_a_looping_model_is_forced_to_answer_within_the_call_limit(riverside, ai
 
 def test_the_final_answer_is_forced_early_enough_for_one_repair(riverside, ai_on):  # noqa: F811
     searches = [turn(call("search_elements", {"query": q})) for q in ("Door", "Window", "Column", "Slab")]
-    p = script(*searches, turn(final("[E99]", ["E99"])), turn(final("Doors, windows, columns and slabs.")))
+    # four large results may exceed the (estimated) budget, so the valid answer declares partial uncertainty
+    p = script(*searches, turn(final("[E99]", ["E99"])),
+               turn(final("Doors, windows, columns and slabs.", uncertainty="partial")))  # fmt: skip
     r, d = ask(riverside, "demo.manager", "Tell me about the structure")
-    assert r.status_code == 200 and d["usage"]["repairs"] == 1
+    assert r.status_code == 200 and d["usage"]["repairs"] == 1, d
     assert [isinstance(q["tool_choice"], dict) for q in p.requests] == [False] * 4 + [True, True]
     assert len(p.requests) == orchestrator.MAX_MODEL_CALLS
 
@@ -501,7 +503,7 @@ def test_status_endpoint(riverside, ai_on):  # noqa: F811
     ai_on.AI_ENABLED = False
     d = client.get(f"/api/projects/{riverside.project.pk}/assistant/").json()
     assert d == {"server": False, "enabled": False, "code": "ai_disabled", "tools": [], "provider": None,
-                 "available": False}  # fmt: skip
+                 "available": False, "proposal_tools": [], "proposal_minutes": 15}  # fmt: skip
     ai_on.AI_ENABLED = True
     Project.objects.filter(pk=riverside.project.pk).update(ai_mode=Project.AiMode.DISABLED)
     d = client.get(f"/api/projects/{riverside.project.pk}/assistant/").json()

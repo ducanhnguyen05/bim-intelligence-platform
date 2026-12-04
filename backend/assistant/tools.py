@@ -103,6 +103,11 @@ class RunContext:
     handles: Handles
     today: date
     _vocab: dict | None = field(default=None, repr=False)
+    # CP3: set by the orchestrator for one run
+    run_id: object = None
+    provider: object = None  # providers.Info of the run's provider
+    operations: bool = False  # the operation-intent gate (intent.py): proposal tools offered this turn
+    proposals: list = field(default_factory=list)  # ids of the proposals this run made
 
     def usable_versions(self) -> list[ModelVersion]:
         models = IfcModel.objects.filter(project=self.project).select_related("current_version").order_by("name")
@@ -819,6 +824,73 @@ def list_assignable_workers(ctx: RunContext, args: dict) -> Result:
     return _bounded(items, len(items), 0, {"scope": "members with the worker role (only workers can be assigned)"})
 
 
+# --- proposals (CP3): prepare only; the user confirms in the interface ---------------------------------------
+# The executors are in proposals.py (imported lazily: it imports this module). None of these tools changes business
+# data: each validates, computes a preview and stores a pending proposal, or asks for what is missing.
+
+DATE_OR_NONE = r"^([0-9]{4}-[0-9]{2}-[0-9]{2}|none)$"
+
+
+def propose_create_task_schema(ctx: RunContext) -> dict:
+    v = ctx.vocabulary()
+    return _object({
+        "element": {"type": "string", "pattern": pattern_for("E"),
+                    "description": "The element (E handle), e.g. the selected element or a search result."},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "What the task is, in the "
+                  "user's words."},
+        "instructions": {"type": "string", "maxLength": 2000, "description": "Only if the user gave any."},
+        "assignee": {**_enum_or_string([*v["workers"], "unassigned"]),
+                     "description": "Only if the user named a worker; omit otherwise (unassigned)."},
+        "deadline": {"type": "string", "format": "date", "description": "YYYY-MM-DD, only if the user gave one."},
+        "priority": {"type": "string", "enum": list(Task.Priority.values), "description": "Default normal."},
+        "additional_task": {"type": "boolean", "description": "true only when the user wants another task on an "
+                            "element that already has tasks."},
+    }, ["element", "title"])  # fmt: skip
+
+
+def propose_update_task_schema(ctx: RunContext) -> dict:
+    props = {
+        "task": {"type": "string", "pattern": pattern_for("T"), "description": "The task (T handle)."},
+        "status": {"type": "string", "enum": list(Task.Status.values)},
+        "comment": {"type": "string", "maxLength": 2000, "description": "Required for blocked (what blocks it) and "
+                    "for reopening a completed task; the user's words, never invented."},
+    }  # fmt: skip
+    if ctx.role in (Role.OWNER, Role.MANAGER):
+        v = ctx.vocabulary()
+        props |= {
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "instructions": {"type": "string", "maxLength": 2000},
+            "priority": {"type": "string", "enum": list(Task.Priority.values)},
+            "deadline": {"type": "string", "maxLength": 10, "pattern": DATE_OR_NONE,
+                         "description": "YYYY-MM-DD, or none to remove the deadline."},
+            "assignee": {**_enum_or_string([*v["workers"], "unassigned"]), "description": "A worker, or unassigned."},
+        }  # fmt: skip
+    return _object(props, ["task"])
+
+
+def propose_reservation_schema(ctx: RunContext) -> dict:
+    return _object({
+        "task": {"type": "string", "pattern": pattern_for("T"), "description": "The task whose approved material "
+                 "requirement is reserved (T handle from get_material_risks)."},
+        "material": {"type": "string", "pattern": pattern_for("M"), "description": "The material (M handle)."},
+        "material_code": {"type": "string", "maxLength": 64, "description": "Or the material code."},
+        "quantity": {"type": "number", "minimum": 0.001, "maximum": 1000000,
+                     "description": "The quantity the user asked for, in the material's unit."},
+    }, ["task"])  # fmt: skip
+
+
+def _propose(name: str) -> Callable[[RunContext, dict], Result]:
+    def run(ctx: RunContext, args: dict) -> Result:
+        from . import proposals
+
+        return getattr(proposals, name)(ctx, args)
+
+    return run
+
+
+PROPOSAL_NOTE = (" Prepares a proposal only: nothing changes until the user confirms it with the button on its card. "
+                 "Use only values the user gave; if something required is missing, ask.")  # fmt: skip
+
 # --- registry ------------------------------------------------------------------------------------------------
 
 
@@ -897,6 +969,25 @@ TOOLS = {
             list_assignable_workers_schema,
             list_assignable_workers,
         ),  # fmt: skip
+        Tool(
+            "propose_create_task",
+            "Propose a new task on one BIM element." + PROPOSAL_NOTE,
+            propose_create_task_schema,
+            _propose("prepare_create_task"),
+        ),  # fmt: skip
+        Tool(
+            "propose_update_task",
+            "Propose changes to one task: status (with a comment where required), or for managers also title, "
+            "instructions, priority, deadline, assignee." + PROPOSAL_NOTE,
+            propose_update_task_schema,
+            _propose("prepare_update_task"),
+        ),  # fmt: skip
+        Tool(
+            "propose_reservation",
+            "Propose reserving stock for one approved material requirement of a task." + PROPOSAL_NOTE,
+            propose_reservation_schema,
+            _propose("prepare_reservation"),
+        ),  # fmt: skip
     )
 }
 ROLE_TOOLS = {
@@ -911,15 +1002,25 @@ ROLE_TOOLS = {
 }  # fmt: skip
 
 
-def registry(role: str) -> list[str]:
-    return list(ROLE_TOOLS.get(role, ()))
+PROPOSAL_TOOLS = {
+    Role.OWNER: ("propose_create_task", "propose_update_task", "propose_reservation"),
+    Role.MANAGER: ("propose_create_task", "propose_update_task"),
+    Role.LOGISTICS: ("propose_reservation",),
+    Role.WORKER: ("propose_update_task",),
+    Role.VIEWER: (),
+}  # fmt: skip
+
+
+def registry(role: str, operations: bool = False) -> list[str]:
+    """The role's read tools, plus its proposal tools when the operation-intent gate is open (intent.py)."""
+    return list(ROLE_TOOLS.get(role, ())) + (list(PROPOSAL_TOOLS.get(role, ())) if operations else [])
 
 
 def specs(ctx: RunContext, final_answer_schema: dict) -> list[dict]:
     """Strict function definitions for this role (CP0: strict schemas keep arguments valid). The model gets the
     relaxed schemas (schema.relax); execute() and answer.check() enforce the full ones."""
     out = []
-    for name in registry(ctx.role):
+    for name in registry(ctx.role, ctx.operations):
         tool = TOOLS[name]
         desc = tool.description
         if name == "search_tasks" and ctx.role == Role.WORKER:
@@ -936,7 +1037,7 @@ def specs(ctx: RunContext, final_answer_schema: dict) -> list[dict]:
 def execute(ctx: RunContext, name: str, args: dict) -> tuple[Result, float]:
     """Validate against this role's schema and run. Unknown or unpermitted tools are never executed."""
     started = time.monotonic()
-    if name not in registry(ctx.role):
+    if name not in registry(ctx.role, ctx.operations):
         return Result("refused", {"detail": f"There is no tool named {name[:60]!r} available to you."}), 0.0
     errors = validate(TOOLS[name].schema(ctx), args)
     if errors:

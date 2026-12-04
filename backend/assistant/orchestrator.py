@@ -33,7 +33,7 @@ from bim.models import ElementSnapshot
 from projects import access
 from projects.models import ModelVersion
 
-from . import answer, context, conversation, limits, policy, semantics, tools
+from . import answer, context, conversation, intent, limits, policy, proposals, semantics, tools
 from .models import AiRun
 from .policy import AssistantError
 from .providers import ProviderError
@@ -132,6 +132,7 @@ def ask(req: Ask) -> dict:
         raise AssistantError(409, "conversation_reset", "Your access changed. The conversation was reset.",
                              reason="access_changed")  # fmt: skip
     viewer = viewer_context(ctx, req.viewer)
+    ctx.operations = intent.requested(question, conv.turns)  # proposal tools only when the user asks for a change
     limits.check_daily_tokens(req.user)
     run_id = _run_id(req.run_id)
     with limits.slot():
@@ -142,6 +143,7 @@ def ask(req: Ask) -> dict:
                                    language=req.language)  # fmt: skip
         started = time.monotonic()
         stats = Stats()
+        ctx.run_id, ctx.provider = run_id, provider.info
         try:
             final = _loop(ctx, provider, question, req.language, conv, run_id, started, stats, viewer)
             policy.recheck(req.user, project.pk, role)  # before anything is returned
@@ -159,16 +161,19 @@ def ask(req: Ask) -> dict:
                 "viewer_action": suggestion,
                 "viewer_targets": answer.offered_targets(question, suggestion, answer.cited(final), cards),
                 "uncertainty": final["uncertainty"],
+                "proposals": proposals.cards_for_run(req.user, run_id),  # from the database, never the model's text
                 "unavailable": semantics.merge(
                     final["unavailable"], semantics.server_entries(question, role, stats.signals, req.language), role
                 ),
             }  # fmt: skip
             conv.turns.append({"q": question, "a": final["answer"][: conversation.MAX_ANSWER_CHARS],
-                               "lang": req.language, "refs": [r for r in refs if r in cards]})  # fmt: skip
+                               "lang": req.language, "refs": [r for r in refs if r in cards],
+                               "op": ctx.operations, "st": final["status"]})  # fmt: skip
             conv.turns = conv.turns[-conversation.MAX_TURNS :]
             response["conversation"] = conversation.issue(conv, user_id=req.user.pk, session_key=req.session_key,
                                                           project_id=project.pk, role=role)  # fmt: skip
         except AssistantError as e:
+            proposals.abandon_run(run_id)  # never shown to the user: never confirmable
             _finish(
                 run, stats, started, AiRun.Status.CANCELLED if e.code == "ai_cancelled" else AiRun.Status.ERROR, e.code
             )
@@ -176,11 +181,16 @@ def ask(req: Ask) -> dict:
                 e.extra["trace"] = stats.trace
             raise
         except ProviderError as e:
+            proposals.abandon_run(run_id)
             code = {"timeout": "ai_timeout", "context_too_long": "ai_context_too_large"}.get(e.code, "ai_unavailable")
             _finish(run, stats, started, AiRun.Status.ERROR, code)
             log.warning("assistant run %s: provider error %s (%s)", run_id, e.code, e.detail)
             status = {"ai_timeout": 504, "ai_context_too_large": 422}.get(code, 503)
             raise AssistantError(status, code, "The assistant's model server could not answer. Try again later.") from e
+        except Exception:
+            proposals.abandon_run(run_id)
+            _finish(run, stats, started, AiRun.Status.ERROR, "internal_error")
+            raise
         _finish(run, stats, started, AiRun.Status.OK, "")
     response["provider"] = {"name": provider.info.name, "model": provider.info.model, "label": provider.info.label,
                             "is_ai": provider.info.is_ai}  # fmt: skip
@@ -276,7 +286,7 @@ def _finish(run: AiRun, stats: Stats, started: float, status: str, code: str) ->
 
 
 def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats, viewer=None) -> dict:
-    names = tools.registry(ctx.role)
+    names = tools.registry(ctx.role, ctx.operations)
     specs = tools.specs(ctx, answer.SCHEMA)
     system = context.system_message(ctx, language, names, viewer)
     history = context.history_messages(conv.turns)
@@ -405,7 +415,7 @@ def _tool_call(ctx, call, seen, stats: Stats, run_id, results_bytes) -> tuple[di
     policy.recheck(ctx.user, ctx.project.pk, ctx.role)  # before every tool execution
     result, ms = tools.execute(ctx, call.name, args)
     payload = result.payload()
-    if signal := semantics.from_tool(call.name, payload, call.name in tools.registry(ctx.role)):
+    if signal := semantics.from_tool(call.name, payload, call.name in tools.registry(ctx.role, ctx.operations)):
         stats.signals.append(signal)
     size = len(json.dumps(payload, ensure_ascii=False).encode())
     if results_bytes + size > MAX_RESULTS_BYTES:

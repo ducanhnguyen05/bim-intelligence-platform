@@ -5,12 +5,15 @@ test_every_api_route_is_in_the_matrix fails when a route is added without an ent
 ship untested. Strangers get 404 (never 403) so other users' resources do not reveal their existence.
 """
 
+import uuid
 from datetime import timedelta
 
 import pytest
 from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver
+from django.utils import timezone
 
+from assistant.models import AiProposal
 from bim.ingest import ingest
 from logistics import importer
 from logistics import services as logistics
@@ -32,6 +35,11 @@ RECEIPT_ID = "6f2d0a7e-3c51-4b8e-9a43-1d2e5f6a7b8c"
 def read(ok=200):
     """Readable by every member; anonymous 401, non-members 404."""
     return {ANON: 401, **dict.fromkeys(ROLES, ok), STRANGER: 404}
+
+
+def own(ok=200):
+    """Only the requesting user (the owner here); every other member gets 404, as a stranger does."""
+    return {ANON: 401, **dict.fromkeys(ROLES, 404), OWNER: ok, STRANGER: 404}
 
 
 def write(ok, *allowed):
@@ -210,6 +218,21 @@ MATRIX = {
         ("post", "/api/assistant/runs/" + RECEIPT_ID + "/cancel/", {}, {ANON: 401, **dict.fromkeys(ROLES, 202),
                                                                          STRANGER: 202}),
     ],
+    # CP3 proposals: each member lists only their own; a proposal is visible to and decided by its requester only.
+    # The assistant is off for this project, so even the requester cannot confirm (409 ai_disabled); rejecting
+    # changes nothing and stays possible.
+    "assistant-proposals": [
+        ("get", "/api/projects/{p}/assistant/proposals/", None, read()),
+    ],
+    "assistant-proposal": [
+        ("get", "/api/assistant/proposals/{prop}/", None, own()),
+    ],
+    "assistant-proposal-confirm": [
+        ("post", "/api/assistant/proposals/{prop}/confirm/", {}, own(409)),
+    ],
+    "assistant-proposal-reject": [
+        ("post", "/api/assistant/proposals/{prop}/reject/", {}, own(200)),
+    ],
 }  # fmt: skip
 
 
@@ -278,6 +301,14 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         {"material_id": str(hinge.pk), "ordered_quantity": "30", "expected_date": SOON.isoformat()}])  # fmt: skip
     requirement = logistics.add_requirement(alice, task.pk, material_id=str(hinge.pk), quantity="2")
     preview = importer.create_preview(alice, project, import_workbook("PRE-1"), "pre.xlsx")
+    now = timezone.now()
+    proposal = AiProposal.objects.create(
+        project=project, user=alice, role=OWNER, kind="update_task", run_ref=uuid.uuid4(), sequence=1,
+        args={"task_id": str(task.pk), "fields": {"priority": "high"}, "status": None, "comment": ""},
+        preview={"task": {"title": "Tile"}, "changes": [{"field": "priority", "from": "normal", "to": "high"}]},
+        expected={"task_row_version": task.row_version}, provider="fake", model="scripted",
+        created_at=now, expires_at=now + timedelta(minutes=15),
+    )  # fmt: skip
     return {
         "p": project.pk,
         "m": ifc_model.pk,
@@ -296,6 +327,7 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         "r": requirement.pk,
         "imp": preview.pk,
         "digest": preview.digest,
+        "prop": proposal.pk,
         "users": users,
     }
 

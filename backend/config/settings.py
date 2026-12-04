@@ -167,6 +167,14 @@ if AI_USER_DAILY_TOKENS < 0 or (AI_USER_DAILY_TOKENS == 0 and not (AI_EVALUATION
         "refused with BIM_ENV=prod"
     )
 AI_RUN_RETENTION_DAYS = env_int("AI_RUN_RETENTION_DAYS", 90)  # ai_run metadata; purged by manage.py ai_purge_runs
+# Assistant proposals (CP3): a pending proposal expires after AI_PROPOSAL_MINUTES; a user may have at most
+# AI_MAX_PENDING_PROPOSALS waiting per project; rejected and expired ones are deleted after
+# AI_PROPOSAL_CLOSED_RETENTION_DAYS, failed ones after AI_RUN_RETENTION_DAYS; confirmed ones are kept (audit).
+AI_PROPOSAL_MINUTES = env_int("AI_PROPOSAL_MINUTES", 15)
+AI_MAX_PENDING_PROPOSALS = env_int("AI_MAX_PENDING_PROPOSALS", 20)
+AI_PROPOSAL_CLOSED_RETENTION_DAYS = env_int("AI_PROPOSAL_CLOSED_RETENTION_DAYS", 7)
+if not 1 <= AI_PROPOSAL_MINUTES <= 60 or not 1 <= AI_MAX_PENDING_PROPOSALS <= 100:
+    raise RuntimeError("AI_PROPOSAL_MINUTES must be 1-60 and AI_MAX_PENDING_PROPOSALS 1-100")
 # Include each run's validated tool calls in the API response. For tests and evaluation only.
 AI_EVAL_TRACE = env_bool("AI_EVAL_TRACE", False)
 
@@ -198,6 +206,8 @@ REST_FRAMEWORK = {
         "import": env_str("THROTTLE_IMPORT", "30/hour"),  # Excel import uploads (parsing costs CPU)
         "assistant": env_str("THROTTLE_ASSISTANT", "30/hour"),  # assistant questions (each can take GPU seconds)
         "assistant_targets": env_str("THROTTLE_ASSISTANT_TARGETS", "600/hour"),  # Highlight/Isolate/Focus clicks
+        # Confirm/Reject/list of assistant proposals: no model involved; bounds clicking and polling
+        "assistant_proposals": env_str("THROTTLE_ASSISTANT_PROPOSALS", "600/hour"),
     },
 }
 
