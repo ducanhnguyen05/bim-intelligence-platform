@@ -15,7 +15,8 @@ IFC files) with construction management. It is built in milestones:
 | **Construction management** (v0.3.0) | **Implemented, tested and released.** Owner, manager, worker and viewer roles; tasks on individual building elements with full history; task status colours in 3D; manager and worker workspaces. |
 | **Deployment** (v0.3.0, extended in v0.4.0) | **Implemented and tested in CI.** Docker Compose with HTTPS, PostgreSQL 17, a separate ingestion worker, backup and restore, and an optional synthetic demo. |
 | **Logistics and material readiness** (v0.4.0) | **Implemented and tested.** A Logistics role; material catalog, deliveries and stock in an append-only inventory ledger; material requirements on tasks with review, reservation and issue; readiness and availability estimates for managers and workers; Excel import. |
-| AI features, service manuals | **Planned, not implemented.** AI integration is the next milestone. Nothing in this repository calls an AI model. |
+| AI assistant (v0.5.0) | **In development, not released.** A read-only project assistant that runs on a local model (Qwen3.5-9B on the operator's own GPU through vLLM; off unless configured). It answers from the data the user may see and offers 3D actions that the user applies. Design: [ADR-005](docs/adr/005-local-ai-assistant.md); status: [CP2 report](docs/ai/cp2-report.md). No hosted AI service is used. |
+| Service manuals | **Planned, not implemented.** |
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -504,9 +505,9 @@ v0.4.0 completes the platform's core flow: **IFC upload → verified element dat
 reviewed, reserved and issued for each task → each worker sees their elements in 3D and whether their materials
 are ready → the manager sees the progress.** The next milestones build on it:
 
-- **AI features (next)**, such as questions in natural language over the verified BIM, task and logistics data.
-  The logistics read functions (`backend/logistics/queries.py`) already take the acting user and enforce the
-  same permissions as the API, so an assistant could only see what its user can see.
+- **AI features (v0.5.0, in development):** the read-only assistant above is built on these permission-checked
+  read functions, so it sees only what its user can see. Proposals, a frozen-set evaluation and the release
+  documentation are still to come.
 - **Service:** operation and maintenance information for installed elements.
 - **A unified interface update** once these modules exist, and a geometry cache so saved models open faster.
 
