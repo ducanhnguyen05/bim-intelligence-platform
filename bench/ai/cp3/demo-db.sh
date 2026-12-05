@@ -13,6 +13,7 @@ unset STORAGE_ROOT HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_p
 export POSTGRES_DB=$DEMO_DB STORAGE_ROOT=/home/user/persistent/llm/cp3/storage-demo ALLOW_DEMO_DATA=true
 mkdir -p "$STORAGE_ROOT" "$(dirname "$CREDS")"
 .venv/bin/python manage.py e2e_reset_db
+rm -f "$CREDS"  # the passwords of the database just emptied; seed_demo writes new ones
 ( umask 077; .venv/bin/python manage.py seed_demo --credentials-file "$CREDS" > /dev/null )
 chmod 600 "$CREDS"
 .venv/bin/python manage.py ai_policy --project "Riverside Clinic (demo)" --mode local

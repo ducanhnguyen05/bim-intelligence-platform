@@ -26,6 +26,7 @@ MAX_SUFFIX = 6
 _ALIASES: list[tuple[tuple[str, ...], tuple[str, ...], bool]] = [
     (("ovi", "ovet", "oven", "ovea", "ovia", "ovien", "oviin", "oveen", "ovessa", "ovelle", "ovissa"), ("door",), True),
     (("palo",), ("fire",), True),
+    (("palokatkotehtäv", "palokatko"), ("fire-stop",), False),  # CP3 dev cp3-30: "palokatkotehtävä" found nothing
     (("ikkun",), ("window",), False),
     (("saran",), ("hinge",), False),
     (("ovenpainik", "painik", "ovenkahv", "kahv"), ("handle",), False),

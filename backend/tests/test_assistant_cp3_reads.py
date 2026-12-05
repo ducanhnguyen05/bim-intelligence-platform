@@ -91,6 +91,8 @@ def test_the_open_filter_excludes_completed_tasks(riverside):  # noqa: F811
         ("ovenpainikkeet", [("ovenpainikkeet", "handle")]),
         ("toimitukset", [("toimitukset", "delivery")]),
         ("varaukset", [("varaukset", "reservation")]),
+        ("palokatkotehtävä", [("palokatkotehtävä", "fire-stop")]),
+        ("palokatkojen", [("palokatkojen", "fire-stop")]),
     ],
 )
 def test_finnish_word_forms_get_english_aliases(query, groups):
