@@ -71,6 +71,7 @@ export const en = {
   "ai.unavailable": "Not in this answer",
   "ai.status.no_data": "No matching records were found among what you can see.",
   "ai.status.not_permitted": "Your role does not include this information.",
+  "ai.status.not_permitted_change": "Your role does not allow this change.",
   "ai.status.needs_clarification": "The assistant needs more information.",
   "ai.status.refused": "The assistant did not do this: it is not something it can prepare for your role.",
   "ai.reason.no_matching_records": "no matching records",

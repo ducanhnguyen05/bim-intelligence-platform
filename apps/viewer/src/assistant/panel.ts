@@ -453,7 +453,11 @@ export class AssistantPanel {
     const a = turn.answer!;
     const answer = el("div", undefined, "ai-a");
     answer.dataset.testid = "ai-answer";
-    if (a.status !== "answered") answer.append(el("p", t(`ai.status.${a.status}` as Key), "ai-status"));
+    if (a.status !== "answered") {
+      // A refused change request is about what the role may change, not about information it may see (CP3.1).
+      const key = a.operation && a.status === "not_permitted" ? "ai.status.not_permitted_change" : `ai.status.${a.status}`;
+      answer.append(el("p", t(key as Key), "ai-status"));
+    }
     answer.append(this.renderText(turn, a));
     const ops = this.drafts.render(a); // which changes are ready and which still need information (CP3.1)
     if (ops) answer.append(ops);

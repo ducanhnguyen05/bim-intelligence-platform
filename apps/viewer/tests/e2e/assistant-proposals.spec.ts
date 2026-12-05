@@ -545,6 +545,7 @@ test("worker in Finnish: a missing comment is asked for, never invented; a prior
   // A worker cannot change priorities: refused, and no other change (such as a status) is offered instead.
   const p = await asked(page, 'Change the priority of "Install window 1-01" to low');
   expect([p.status, p.operations.map((o) => o.state), p.proposals]).toEqual(["not_permitted", ["not_permitted"], []]);
+  await expect(lastTurn(page).locator(".ai-status")).toHaveText("Roolisi ei salli tätä muutosta."); // not "ei sisällä tätä tietoa"
   await expect(lastTurn(page).getByTestId("ai-proposal")).toHaveCount(0);
   await expect(lastTurn(page).getByTestId("ai-draft")).toHaveCount(0);
   expect((await task(page, "Install window 1-01")).row_version).toBe(window.row_version);

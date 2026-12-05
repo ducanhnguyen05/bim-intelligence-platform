@@ -73,6 +73,7 @@ export const fi: Record<keyof typeof en, string> = {
   "ai.unavailable": "Ei mukana vastauksessa",
   "ai.status.no_data": "Näkyvissäsi olevista tiedoista ei löytynyt vastaavia.",
   "ai.status.not_permitted": "Roolisi ei sisällä tätä tietoa.",
+  "ai.status.not_permitted_change": "Roolisi ei salli tätä muutosta.",
   "ai.status.needs_clarification": "Avustaja tarvitsee lisätietoja.",
   "ai.status.refused": "Avustaja ei tehnyt tätä: se ei voi valmistella sitä roolillesi.",
   "ai.reason.no_matching_records": "ei vastaavia tietoja",
