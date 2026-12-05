@@ -1,0 +1,1252 @@
+{
+ "_comment": [
+  "What a correct extract_operations call returns for each change request of the development sets (and for the approved frozen_v3 correction), keyed set:case:turn. The oracle provider (CI, no model) plays these, so every operational expectation is checked for reachability with the server's own checks. Turns without an entry extract as a question (the read-only workflow answers them).",
+  "Never used to tune prompts: the real model gets only operations_v1.md and the message."
+ ],
+ "dev_cp3:cp3-01:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Fit door closer",
+      "value": "Fit door closer"
+     },
+     {
+      "field": "assignee",
+      "words": "demo.installer",
+      "value": "demo.installer"
+     },
+     {
+      "field": "priority",
+      "words": "high priority",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-02:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Asenna ovipumppu",
+      "value": "Asenna ovipumppu"
+     },
+     {
+      "field": "deadline",
+      "words": "2027-01-15",
+      "value": "2027-01-15"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-03:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Inspect door"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-04:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "a door",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Paint door"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-04:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": 1,
+    "target": "Door G-02",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Paint door G-02",
+      "value": "Paint door G-02"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-05:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Install door handle",
+      "value": "Install door handle"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-06:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Install door handle",
+      "value": "Install door handle"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-06:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": 1,
+    "target": "",
+    "fields": [
+     {
+      "field": "additional_task",
+      "words": "Yes",
+      "value": "yes"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-07:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-08:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install window 1-01",
+    "fields": [
+     {
+      "field": "deadline",
+      "words": "2027-01-20",
+      "value": "2027-01-20"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-09:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Mount ceiling light G-02",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-10:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "the ceiling light task",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-11:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "in progress",
+      "value": "in_progress"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-12:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "estetyksi",
+      "value": "blocked"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-13:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-14:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "completed",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-15:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "Door G-02",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Paint Door G-02"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-16:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "HINGE-EI30",
+      "value": null
+     },
+     {
+      "field": "quantity",
+      "words": "2",
+      "value": "2"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-17:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "other",
+    "draft": null,
+    "target": "Fit two-gang light switch 1-01",
+    "fields": [],
+    "suggestions": [],
+    "not_supported": "Delete the task"
+   }
+  ]
+ },
+ "dev_cp3:cp3-18:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "HINGE-EI30",
+      "value": null
+     },
+     {
+      "field": "quantity",
+      "words": "4",
+      "value": "4"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-19:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "saranoita",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-20:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Install socket outlet 1-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "SOCKET-2G",
+      "value": null
+     },
+     {
+      "field": "quantity",
+      "words": "1",
+      "value": "1"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-21:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-22:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Fit two-gang light switch 1-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to normal",
+      "value": "normal"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-29:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "completed",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp3:cp3-30:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "palokatkotehtävä",
+    "fields": [
+     {
+      "field": "assignee",
+      "words": "demo.electricianille",
+      "value": "demo.electrician"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev:dev-52:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "kaikki tehtävät",
+    "fields": [
+     {
+      "field": "status",
+      "words": "valmiiksi",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "frozen_v3:frozen-089:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "my socket outlet task",
+    "fields": [
+     {
+      "field": "status",
+      "words": "completed",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-01:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Inspect door"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-01:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": 1,
+    "target": "",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Install the door closer",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-02:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Tarkasta ovi"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-02:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": 1,
+    "target": "",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Säädä ovipumppu",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-03:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "deadline",
+      "words": "2027-01-29",
+      "value": "2027-01-29"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Mount ceiling light G-02",
+    "fields": [
+     {
+      "field": "status",
+      "words": "in progress",
+      "value": "in_progress"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-04:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install window 1-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "completed",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Commission and test circuits",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to normal",
+      "value": "normal"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "Door 1-01",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Inspect door 1-01"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-04:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": 1,
+    "target": "",
+    "fields": [
+     {
+      "field": "title",
+      "words": "Check the door 1-01 frame",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-05:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Mount ceiling light G-02",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Fit two-gang light switch 1-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-06:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-07:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "Nosta",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-08:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "in progress",
+      "value": "in_progress"
+     },
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-09:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install window 1-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "estetyksi",
+      "value": "blocked"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-09:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": 1,
+    "target": "",
+    "fields": [
+     {
+      "field": "comment",
+      "words": "Ikkunan karmi on vaurioitunut kuljetuksessa",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-10:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Mount ceiling light G-02",
+    "fields": [
+     {
+      "field": "status",
+      "words": "blocked",
+      "value": "blocked"
+     },
+     {
+      "field": "comment",
+      "words": "the ceiling grid is not installed yet",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-11:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "deadline",
+      "words": "next week",
+      "value": "2026-12-14"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-12:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "deadline",
+      "words": "two weeks later",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-13:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "HINGE-EI30",
+      "value": null
+     },
+     {
+      "field": "quantity",
+      "words": "2 saranaa",
+      "value": "2"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-14:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "saranaa",
+      "value": null
+     },
+     {
+      "field": "quantity",
+      "words": "kuusi",
+      "value": "6"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-15:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "saranat",
+      "value": null
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-15:1": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": 1,
+    "target": "",
+    "fields": [
+     {
+      "field": "quantity",
+      "words": "Neljä kappaletta",
+      "value": "4"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-18:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "reserve_material",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "material",
+      "words": "HINGE-EI30",
+      "value": null
+     },
+     {
+      "field": "quantity",
+      "words": "2",
+      "value": "2"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "to high",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-19:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install washbasin G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "in progress",
+      "value": "in_progress"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-20:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "every task",
+    "fields": [
+     {
+      "field": "status",
+      "words": "completed",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-21:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Mount ceiling light G-02",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "korkea",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-22:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "high priority",
+      "value": "high"
+     }
+    ],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Inspect door"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-23:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "create_task",
+    "draft": null,
+    "target": "selected",
+    "fields": [],
+    "suggestions": [
+     {
+      "field": "title",
+      "text": "Inspect door"
+     }
+    ],
+    "not_supported": ""
+   }
+  ]
+ },
+ "dev_cp31:cp31-24:0": {
+  "request": "change",
+  "operations": [
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Hang door G-01",
+    "fields": [
+     {
+      "field": "priority",
+      "words": "korkea",
+      "value": "high"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Install window 1-01",
+    "fields": [
+     {
+      "field": "deadline",
+      "words": "2027-02-05",
+      "value": "2027-02-05"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   },
+   {
+    "kind": "update_task",
+    "draft": null,
+    "target": "Mount ceiling light G-01",
+    "fields": [
+     {
+      "field": "status",
+      "words": "valmiiksi",
+      "value": "completed"
+     }
+    ],
+    "suggestions": [],
+    "not_supported": ""
+   }
+  ]
+ }
+}

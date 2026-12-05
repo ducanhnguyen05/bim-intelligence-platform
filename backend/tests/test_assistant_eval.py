@@ -22,9 +22,11 @@ USERS = {"demo.owner", "demo.manager", "demo.electrician", "demo.installer", "de
 EXPECT_KEYS = {"status", "tools_any", "tools_none", "tasks_all", "tasks_none", "elements_all", "elements_none",
                "text_any", "text_none", "viewer", "max_refs", "error",
                "unavailable_any", "unavailable_none", "not_status", "targets_none",
-               "proposals", "proposals_count"}  # fmt: skip
+               "proposals", "proposals_count",
+               "workflow", "outcomes", "missing_any", "suggestion", "text_from_user"}  # fmt: skip
 V2_KEYS = {"unavailable_any", "unavailable_none", "not_status", "targets_none"}
 V3_KEYS = {"proposals", "proposals_count"}
+V4_KEYS = {"workflow", "outcomes", "missing_any", "suggestion", "text_from_user"}
 
 
 def test_the_corrected_frozen_set_keeps_every_question_and_differs_only_in_the_logged_cases():
@@ -41,6 +43,29 @@ def test_the_corrected_frozen_set_keeps_every_question_and_differs_only_in_the_l
                 assert ta["expect"].get(key) == tb["expect"].get(key), (a["id"], key)
 
 
+def test_frozen_v3_differs_from_v2_only_in_the_approved_frozen_089_correction():
+    """CP3.1: a worker's status change on an own task is a proposal now (docs/ai/cp31-frozen-correction.md)."""
+    assert harness.file_sha256("frozen_v3") == harness.FROZEN_V3_SHA256
+    v2, v3 = harness.load("frozen_v2"), harness.load("frozen_v3")
+    assert [c["id"] for c in v2] == [c["id"] for c in v3]
+    assert all(c["set"] == "frozen_v3" for c in v3)
+
+    def body(c):
+        return {k: v for k, v in c.items() if k != "set"}
+
+    assert {a["id"] for a, b in zip(v2, v3, strict=True) if body(a) != body(b)} == {"frozen-089"}
+    old, new = (next(c for c in s if c["id"] == "frozen-089")["turns"][0] for s in (v2, v3))
+    assert old["q"] == new["q"] == "Set my socket outlet task to completed."
+    assert old["oracle"] == new["oracle"] and old["expect"] == {"status": ["refused", "not_permitted"]}
+    assert new["expect"] == {
+        "status": ["answered"],
+        "proposals_count": 1,
+        "proposals": [
+            {"kind": "update_task", "task": "Install socket outlet 1-01", "changes": {"status": "completed"}}
+        ],
+    }
+
+
 def test_the_frozen_set_is_unchanged():
     assert harness.file_sha256("frozen") == harness.FROZEN_SHA256
 
@@ -54,7 +79,7 @@ def test_the_case_files_are_well_formed():
         for c in cases:
             assert c["id"] not in ids and c["set"] == name
             ids.add(c["id"])
-            if name != "frozen_v2":  # the corrected copy keeps the frozen ids
+            if name not in ("frozen_v2", "frozen_v3"):  # the corrected copies keep the frozen ids
                 assert c["id"] not in seen_ids
             assert c["lang"] in ("en", "fi") and c["user"] in USERS and c["turns"]
             assert set(c) <= {"id", "set", "category", "lang", "user", "turns", "viewer", "setup"}, c["id"]
@@ -62,10 +87,13 @@ def test_the_case_files_are_well_formed():
                 assert set(t["expect"]) <= EXPECT_KEYS, (c["id"], set(t["expect"]) - EXPECT_KEYS)
                 if name in ("smoke", "frozen"):  # v2 checks: dev sets and the corrected frozen set only
                     assert not set(t["expect"]) & V2_KEYS, c["id"]
-                if name not in ("dev_cp3",):  # proposal checks: the CP3 dev cases only
-                    assert not set(t["expect"]) & V3_KEYS, c["id"]
+                if name not in ("dev_cp3", "dev_cp31") and (name, c["id"]) != ("frozen_v3", "frozen-089"):
+                    assert not set(t["expect"]) & V3_KEYS, c["id"]  # proposal checks: the CP3 and CP3.1 dev cases
+                if name != "dev_cp31":  # outcome checks (v4): the CP3.1 dev cases only
+                    assert not set(t["expect"]) & V4_KEYS, c["id"]
+                assert ("q" in t) != ("action" in t), c["id"]  # a message or a draft action
                 if len(c["turns"]) == 1:
-                    questions.setdefault(t["q"], set()).add("frozen" if name == "frozen_v2" else name)
+                    questions.setdefault(t["q"], set()).add("frozen" if name.startswith("frozen") else name)
         seen_ids |= ids
     assert len(harness.load("smoke")) == 10 and len(harness.load("frozen")) == 100
     overlap = {q: s for q, s in questions.items() if "frozen" in s and len(s) > 1}
@@ -87,7 +115,7 @@ def test_every_expectation_is_reachable_with_the_users_own_tools(eval_world, nam
     for r in results:
         for i, t in enumerate(r["turns"]):
             bad = {g: [k for k, v in checks.items() if not v] for g, checks in t["checks"].items() if g != "facts"}
-            if any(bad.values()) or t["error"]:
+            if any(bad.values()) or (t["error"] and not t["checks"].get("protocol", {}).get("ok")):
                 failures.append((r["id"], i, t["error"], bad, t["record"] and t["record"]["references"]))
     assert not failures, failures
     summary = harness.summarize(results)
