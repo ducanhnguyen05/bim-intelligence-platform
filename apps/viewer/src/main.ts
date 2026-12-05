@@ -192,6 +192,7 @@ const selectionTargets = (): string[] => {
 
 function setStatus(text: string, error = false) {
   statusEl.textContent = text;
+  statusEl.title = text; // the bar may cut it short
   statusEl.classList.toggle("error", error);
 }
 

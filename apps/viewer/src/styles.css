@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
 .btn.primary:hover { background: #1d4ed8; }
 .btn.small { font-size: 12px; padding: 2px 8px; }
 .btn:focus-visible, summary:focus-visible, .node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.status { color: var(--muted); font-size: 13px; margin-left: auto; flex: 1 1 0; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* takes the free space and never wraps the bar */
+.status { color: var(--muted); font-size: 13px; margin-left: auto; flex: 1 1 160px; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* shares the row (wraps to its own line only below 160 px); the full text is its tooltip */
 .status.error { color: var(--err); }
 .privacy { font-size: 12px; color: #166534; background: #dcfce7; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 

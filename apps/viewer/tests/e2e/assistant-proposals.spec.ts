@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { call, manage, open3D, seedDemo, signIn, type Person } from "./team";
 
 // Assistant proposals (v0.5.0 CP3) and the collapsible panels, with the scripted test provider (AI_PROVIDER=fake in
@@ -10,6 +11,14 @@ import { call, manage, open3D, seedDemo, signIn, type Person } from "./team";
 test.skip(!!process.env.E2E_BASE_URL, "seeds the demo and sets the assistant policy through the local backend");
 
 const PROJECT = "Riverside Clinic (demo)";
+// SCREENSHOTS=1: the two CP3 documentation screenshots the real-model demo could not produce (docs/screenshots,
+// "-scripted": the scripted test provider, labelled "not AI" in the panel).
+const OUT = fileURLToPath(new URL("../../../../docs/screenshots/", import.meta.url));
+async function shot(page: Page, name: string) {
+  if (!process.env.SCREENSHOTS) return;
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}${name}.png` });
+}
 const panel = (page: Page) => page.getByTestId("assistant-panel");
 const lastTurn = (page: Page) => panel(page).getByTestId("ai-turn").last();
 const camera = (page: Page) => page.evaluate(async () => (await window.__bim1.engine!.captureView()).camera);
@@ -109,6 +118,7 @@ test("panels collapse independently; the 3D view resizes without reloading the m
   await openPanel(page);
   await ask(page, "Which tasks are overdue?");
   await expect(lastTurn(page).getByTestId("ai-prepared")).toHaveCount(0); // a question, not a change request
+  await expect(panel(page).locator(".ai-suggestions .chip-btn")).toHaveCount(0); // starters only while empty
   await panel(page).getByTestId("ai-input").fill("half-typed question");
   await panel(page).getByTestId("ai-collapse").click();
   await page.locator("#btn-assistant").click();
@@ -139,6 +149,7 @@ test("manager: two proposals, confirm one (once), reject the other, stale and re
   const cards = lastTurn(page).getByTestId("ai-proposal");
   await expect(cards).toHaveCount(2);
   await expect(lastTurn(page).getByTestId("ai-prepared")).toHaveText("Prepared in this answer: 2 proposal(s), shown above. Nothing changes until you confirm a card.");
+  await shot(page, "42-cp3-multiple-proposals-scripted");
   await expect(cards.first()).toContainText("Change task");
   await expect(cards.first()).toContainText("Mount ceiling light G-02");
   await expect(cards.first()).toContainText("normal → high");
@@ -243,6 +254,7 @@ test("worker in Finnish: a status change with the worker's comment", async ({ br
   await expect(card).toContainText("the frame is missing"); // the worker's own words, untranslated
   await expect(card).toContainText("Odottaa vahvistustasi");
   await expect(lastTurn(page).getByTestId("ai-prepared")).toContainText("Tässä vastauksessa valmisteltu: 1 ehdotus");
+  await shot(page, "47-cp3-finnish-proposal-scripted");
   await card.getByRole("button", { name: "Vahvista" }).click();
   await expect(card).toHaveAttribute("data-state", "confirmed");
   await expect(card.getByTestId("ai-proposal-result")).toContainText("Tallennettu: Install window 1-01 · Estetty");

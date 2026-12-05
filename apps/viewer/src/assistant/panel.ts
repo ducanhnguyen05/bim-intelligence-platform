@@ -349,7 +349,9 @@ export class AssistantPanel {
     const chips = el("div", undefined, "ai-suggestions");
     chips.setAttribute("aria-label", t("ai.suggestions"));
     const v = this.host.viewer();
-    const list = [...suggestions(this.project?.role ?? null, lang())];
+    // The starter questions only while the conversation is empty: afterwards their space goes to the answer and its
+    // proposal cards, whose Confirm button must stay in view (CP3 §23). "Explain the selected element" stays.
+    const list = this.turns.length ? [] : [...suggestions(this.project?.role ?? null, lang())];
     if (v.selected && v.projectId === this.project?.id) list.unshift(explainSelected(lang()));
     for (const q of list) {
       const b = el("button", q === explainSelected(lang()) ? t("ai.suggest.explain") : q, "chip-btn");
