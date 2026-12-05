@@ -169,6 +169,9 @@ def ask(req: Ask) -> dict:
                 "uncertainty": final["uncertainty"],
                 # From the database, never the model's text; none with a refusal (withdrawn above, never shown).
                 "proposals": [] if status in REFUSALS else proposals.cards_for_run(req.user, run_id),
+                # The question asked for a change (the operation-intent gate was open): the panel then states how many
+                # proposals the server stored, next to the model's text, which may claim otherwise (CP3 demo).
+                "operation": ctx.operations,
                 "unavailable": semantics.merge(
                     final["unavailable"], semantics.server_entries(question, role, stats.signals, req.language), role
                 ),

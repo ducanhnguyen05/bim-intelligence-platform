@@ -65,5 +65,9 @@ describe("proposal cards", () => {
   it("describes the assistant as preparing changes, not as read-only", () => {
     expect(t("ai.readOnly")).toContain("nothing changes until you press Confirm");
     expect(t("readiness.not_defined")).toBe("no material requirements defined");
+    expect(t("prop.prepared", { n: 2 })).toContain("2 proposal(s)");
+    expect(t("prop.none")).toBe("No proposal was prepared in this answer: nothing will change.");
+    setLang("fi");
+    expect(t("prop.none")).toContain("mikään ei muutu");
   });
 });

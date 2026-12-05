@@ -200,6 +200,8 @@ export const en = {
   "prop.expiresIn": "Expires in {time}",
   "prop.serverValues": "Values from the server. Nothing changes until you press Confirm.",
   "prop.finalChecks": "Preview: stock, versions and permissions are checked again when you confirm.",
+  "prop.prepared": "Prepared in this answer: {n} proposal(s), shown above. Nothing changes until you confirm a card.",
+  "prop.none": "No proposal was prepared in this answer: nothing will change.",
   "prop.pending.title": "Waiting for your confirmation ({n})",
   "prop.pending.hint": "Proposals prepared earlier in this project. Nothing has been carried out; each expires at the time shown.",
   "prop.f.title": "Title",

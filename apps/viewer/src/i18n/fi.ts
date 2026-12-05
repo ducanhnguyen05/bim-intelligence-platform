@@ -202,6 +202,8 @@ export const fi: Record<keyof typeof en, string> = {
   "prop.expiresIn": "Vanhenee {time} kuluttua",
   "prop.serverValues": "Arvot palvelimelta. Mikään ei muutu ennen kuin painat Vahvista.",
   "prop.finalChecks": "Esikatselu: varasto, versiot ja oikeudet tarkistetaan uudelleen vahvistettaessa.",
+  "prop.prepared": "Tässä vastauksessa valmisteltu: {n} ehdotus(ta), yllä. Mikään ei muutu ennen kuin vahvistat kortin.",
+  "prop.none": "Tässä vastauksessa ei valmisteltu ehdotusta: mikään ei muutu.",
   "prop.pending.title": "Odottaa vahvistustasi ({n})",
   "prop.pending.hint": "Aiemmin tässä projektissa valmistellut ehdotukset. Mitään ei ole toteutettu; kukin vanhenee näytettynä aikana.",
   "prop.f.title": "Otsikko",

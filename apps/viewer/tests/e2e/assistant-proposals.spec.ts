@@ -108,6 +108,7 @@ test("panels collapse independently; the 3D view resizes without reloading the m
   // Hiding the assistant keeps the conversation and the typed question.
   await openPanel(page);
   await ask(page, "Which tasks are overdue?");
+  await expect(lastTurn(page).getByTestId("ai-prepared")).toHaveCount(0); // a question, not a change request
   await panel(page).getByTestId("ai-input").fill("half-typed question");
   await panel(page).getByTestId("ai-collapse").click();
   await page.locator("#btn-assistant").click();
@@ -137,6 +138,7 @@ test("manager: two proposals, confirm one (once), reject the other, stale and re
   expect(a.proposals.map((p) => p.kind)).toEqual(["update_task", "update_task"]);
   const cards = lastTurn(page).getByTestId("ai-proposal");
   await expect(cards).toHaveCount(2);
+  await expect(lastTurn(page).getByTestId("ai-prepared")).toHaveText("Prepared in this answer: 2 proposal(s), shown above. Nothing changes until you confirm a card.");
   await expect(cards.first()).toContainText("Change task");
   await expect(cards.first()).toContainText("Mount ceiling light G-02");
   await expect(cards.first()).toContainText("normal → high");
@@ -240,6 +242,7 @@ test("worker in Finnish: a status change with the worker's comment", async ({ br
   await expect(card).toContainText("Käynnissä → Estetty");
   await expect(card).toContainText("the frame is missing"); // the worker's own words, untranslated
   await expect(card).toContainText("Odottaa vahvistustasi");
+  await expect(lastTurn(page).getByTestId("ai-prepared")).toContainText("Tässä vastauksessa valmisteltu: 1 ehdotus");
   await card.getByRole("button", { name: "Vahvista" }).click();
   await expect(card).toHaveAttribute("data-state", "confirmed");
   await expect(card.getByTestId("ai-proposal-result")).toContainText("Tallennettu: Install window 1-01 · Estetty");

@@ -203,6 +203,8 @@ export interface Answer {
   usage: Usage;
   /** The proposals this answer prepared (CP3), each to be confirmed or rejected on its own. */
   proposals?: ProposalCard[];
+  /** The question asked for a change (CP3): the panel states how many proposals the server stored. */
+  operation?: boolean;
 }
 
 export interface ViewerContext {

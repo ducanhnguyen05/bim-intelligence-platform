@@ -425,6 +425,13 @@ export class AssistantPanel {
       for (const card of a.proposals) list.append(this.proposals.render(card.id));
       answer.append(list);
     }
+    if (a.operation) {
+      // The server's count, not the model's words: the text may claim a proposal that does not exist, or deny one.
+      const n = a.proposals?.length ?? 0;
+      const fact = el("p", n ? t("prop.prepared", { n }) : t("prop.none"), "ai-prepared");
+      fact.dataset.testid = "ai-prepared";
+      answer.append(fact);
+    }
     if (a.unavailable.length) {
       const ul = el("ul", undefined, "ai-unavailable");
       ul.setAttribute("aria-label", t("ai.unavailable"));

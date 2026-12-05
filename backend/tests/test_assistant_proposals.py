@@ -795,12 +795,24 @@ def test_a_refusal_comes_without_cards(riverside, ai_on):  # noqa: F811
     r, d = ask(riverside, "demo.installer", "Change the priority of my task Hang door G-01 to high.")
     assert r.status_code == 200, d
     assert d["status"] == "not_permitted" and d["proposals"] == []
+    assert d["operation"] is True  # the panel says that nothing was prepared
     p = AiProposal.objects.get()
     assert (p.state, p.failure_code) == ("failed", "answer_refused")
     c = client(riverside.users["demo.installer"])
     assert c.get(f"/api/projects/{riverside.project.pk}/assistant/proposals/").json() == {"proposals": []}
     assert c.post(f"/api/assistant/proposals/{p.pk}/confirm/", content_type="application/json").status_code == 409
     assert snapshot_business() == before
+
+
+def test_the_response_says_whether_a_change_was_asked_for(riverside, ai_on):  # noqa: F811
+    """The panel states the server's proposal count under answers to change requests (CP3 demo: the model's text
+    claimed a reservation proposal that it never prepared)."""
+    script(turn(final("Two tasks are overdue.")))
+    r, d = ask(riverside, "demo.manager", "Which tasks are overdue?")
+    assert r.status_code == 200 and d["operation"] is False
+    script(turn(final("A proposal is waiting for your confirmation.")))  # a false claim: no proposal tool was called
+    r, d = ask(riverside, "demo.manager", "Change the priority of Hang door G-01 to high")
+    assert r.status_code == 200 and d["operation"] is True and d["proposals"] == []
 
 
 def test_a_clarification_follow_up_keeps_the_proposal_tools(riverside, ai_on):  # noqa: F811

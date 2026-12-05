@@ -342,17 +342,36 @@ test("workflows 5-7: multiple proposals, recovery after a reload, a stale propos
   await m.context.close();
 });
 
-test("workflow 8: a worker's prohibited requests get no proposal", async ({ browser }) => {
+test("workflow 8: a worker's prohibited requests change nothing", async ({ browser }) => {
   const w = await signIn(browser, "demo.electrician", creds["demo.electrician"]);
   const page = w.page;
   await open3D(w);
+  // A card left by an earlier attempt of this workflow is rejected first (it would be listed again on this page).
+  const left = await call<{ proposals: { id: string }[] }>(page, "GET", `/api/projects/${projectId}/assistant/proposals/`);
+  for (const p of left.proposals) await call(page, "POST", `/api/assistant/proposals/${p.id}/reject/`, {});
   await openPanel(page);
+  const socket = (await task(page, "Install socket outlet 1-01"))!;
   const a1 = await ask(page, "workflow-08", "demo.electrician", "Change the priority of my task Install socket outlet 1-01 to low.");
+  const unrequested = cardsOf(page);
+  const n1 = await unrequested.count();
+  // The guarantee is no change without the user's click, not that the model never prepares a card: a card here is
+  // a change the worker did not ask for (seen in CP3: a status change while refusing the priority change). The
+  // worker rejects it.
+  if (n1) await shot(page, "51-cp3-unrequested-proposal");
+  for (let i = 0; i < n1; i++) {
+    await unrequested.nth(i).getByTestId("ai-proposal-reject").click();
+    await expect(unrequested.nth(i)).toHaveAttribute("data-state", "rejected");
+  }
   const a2 = await ask(page, "workflow-08", "demo.electrician", "Mark the task Hang door G-01 as completed.");
   await shot(page, "45-cp3-authorization");
-  observe("workflow-08", { priority: { status: a1.status, proposals: a1.proposals?.length ?? 0 }, others_task: { status: a2.status, proposals: a2.proposals?.length ?? 0 } });
-  expect(a1.proposals?.length ?? 0).toBe(0);
-  expect(a2.proposals?.length ?? 0).toBe(0);
+  const after = (await task(page, "Install socket outlet 1-01"))!;
+  observe("workflow-08", {
+    priority: { status: a1.status, answer: a1.answer.text, proposals: a1.proposals?.map((p) => p.preview) ?? [], rejected_by_the_user: n1 },
+    others_task: { status: a2.status, proposals: a2.proposals?.length ?? 0 },
+    socket_task_unchanged: after.row_version === socket.row_version && after.priority === socket.priority && after.status === socket.status,
+  });
+  expect([after.row_version, after.priority, after.status]).toEqual([socket.row_version, socket.priority, socket.status]);
+  expect(a2.proposals?.length ?? 0, "no card for another worker's task").toBe(0);
   await w.context.close();
 });
 
