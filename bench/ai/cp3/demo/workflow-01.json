@@ -1,0 +1,299 @@
+{
+  "workflow": "workflow-01",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Create a task for the selected door.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 5354,
+      "response": {
+        "run_id": "ab5cdf52-9ef1-45df-ab5a-d0bb348669fa",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "A task proposal for \"Install door G-02\" on element [E1] (Door G-02) has been prepared. It is waiting for your confirmation with the Confirm button on its card.",
+          "segments": [
+            {
+              "text": "A task proposal for \"Install door G-02\" on element "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": " (Door G-02) has been prepared. It is waiting for your confirmation with the Confirm button on its card."
+            }
+          ]
+        },
+        "references": {
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "name": "Architecture and MEP"
+            },
+            "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+            "version_number": 1,
+            "global_id": "3mN21mL66xfkpTUzo3gkXC",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-02",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "E1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "E1",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "3mN21mL66xfkpTUzo3gkXC"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "6c33df0c-ca3a-450a-9c02-6c694a8b1c89",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T00:47:33.550780+00:00",
+            "expires_at": "2026-12-05T01:02:33.550780+00:00",
+            "seconds_left": 896,
+            "preview": {
+              "title": "Install door G-02",
+              "element": {
+                "name": "Door G-02",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3mN21mL66xfkpTUzo3gkXC",
+                "ifc_class": "IFCDOOR"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "unavailable": [],
+        "conversation": "eJw1kU9rwzAMxb-K0GmDZNhpkqa57U8ZPey2W7uDYittWGp3trsySr_7lIyBEfjp52f5-Yrf2OoMz9gWGUZssWPdcN_oQttCmUbVFelVXTNmeJI2qa6pdF3mZtGUealtn1PDJl_0qqoXi2VT607QIOiRHO05yC5hu73il2jPgSkxECSKn9D7AOnAEHlkk9iC9T48yAES9PGPOQV_8pHGGd7hxsVE4ziT8JqrYofgHYjBkV2C7Vp_wN3Lf_MeDhShY3biwycKbB9gk2CIcKEhDW4_2_74cwDjXT-EI6VB_C5DOsyjPf-p0J1TEl3WkCIYCnaacyS3l1HZTU_mXvLb4lrjR4ZewkrhzBJqmmJz8cJyO96kd8D2OmEtGtv1FesyL6ol56XttaRpdd4psypXilW5XOEtQzOdeMdWZbie_-tprm-z8iL1dvsFlFWHkw:1xZdw8:L140fcBPYpgQ03w6NhYUkxMl74QZ6YoQpNm_8qeF2fM",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 3,
+          "tool_calls": 2,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 16493,
+          "output_tokens": 229,
+          "max_prompt_tokens": 5696,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5101,
+          "tools": [
+            {
+              "name": "get_element",
+              "outcome": "ok",
+              "ms": 11,
+              "records": 1
+            },
+            {
+              "name": "propose_create_task",
+              "outcome": "proposed",
+              "ms": 15,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "propose_create_task",
+            "args": {
+              "element": "E1",
+              "title": "Install door G-02"
+            },
+            "outcome": "proposed"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "question": "Create a task for the selected door: call it \"Fit door closer G-02\", assign it to demo.installer, deadline 2027-01-15.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 5742,
+      "response": {
+        "run_id": "e8336c79-f56b-411e-ac7f-85359c0cb633",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "A task proposal for \"Fit door closer G-02\" on element [E1] (Door G-02), assigned to demo.installer with deadline 2027-01-15, has been prepared. It is waiting for your confirmation with the Confirm button on its card.",
+          "segments": [
+            {
+              "text": "A task proposal for \"Fit door closer G-02\" on element "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": " (Door G-02), assigned to demo.installer with deadline 2027-01-15, has been prepared. It is waiting for your confirmation with the Confirm button on its card."
+            }
+          ]
+        },
+        "references": {
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "name": "Architecture and MEP"
+            },
+            "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+            "version_number": 1,
+            "global_id": "3mN21mL66xfkpTUzo3gkXC",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-02",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "E1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "E1",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "3mN21mL66xfkpTUzo3gkXC"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "16d3be1c-f89b-48aa-a93d-cd0215f6a780",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T00:47:39.883725+00:00",
+            "expires_at": "2026-12-05T01:02:39.883725+00:00",
+            "seconds_left": 896,
+            "preview": {
+              "title": "Fit door closer G-02",
+              "element": {
+                "name": "Door G-02",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3mN21mL66xfkpTUzo3gkXC",
+                "ifc_class": "IFCDOOR"
+              },
+              "assignee": "demo.installer",
+              "deadline": "2027-01-15",
+              "priority": "normal",
+              "warnings": [],
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "unavailable": [],
+        "conversation": "eJzNU8Fu2zAM_RWCpw2wAsmxHce3tc2GHnbbLe1BluhEqCNlkrJgCPLvox3ktKLYcYBAQOQT-d6TdMFf2KkCT9iVBSbssCfV0tCqUtlSmlY2tVbrpiEs8MhlLfu2Vk0lzLKtRKXsIHRLRiwHWTfL5aptVM_QyNCD9npHkXcZu-0Ff3LuMZLOBBqyTm8whAh5T5BoJJPJgg0hLviAZuiXG-YYwzEkPc7gF3z2KetxnJHwTcjyBSF44AYH8hm2G_UKn57uxc-w1wl6Is996Kgj2QU8Z3AJztpl53dz29_hFMEEP7h40Nlxv7PL-5na4y0L_SlnzvNyOYHR0U48R-13TJX8JJkG9m-LG4WvBQY2K8cTsal5ss2nM_F0vBb_bETHY1ipyyz7K8dZshlDorvyAnRKbjdxghzA0iEs3M0gigXvtR2dJyhluRJSCVV_bO77Uz7y986AKf9F4GbiOySK_-9WuLbH7jLBOjS2H2pSlSjrFYnKDorfuFWil2ZdrSXJarXmi0QznfiBnSxwM_-ih_kXfZ8zTxyv1z8H7wzA:1xZdwF:uRURTej9BkpDe5NbaVFV30zrOsVI_FXA7qVKRHxLZaQ",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 1,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 11079,
+          "output_tokens": 259,
+          "max_prompt_tokens": 5646,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5602,
+          "tools": [
+            {
+              "name": "propose_create_task",
+              "outcome": "proposed",
+              "ms": 9,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "propose_create_task",
+            "args": {
+              "element": "E1",
+              "title": "Fit door closer G-02",
+              "assignee": "demo.installer",
+              "deadline": "2027-01-15"
+            },
+            "outcome": "proposed"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

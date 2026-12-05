@@ -1,0 +1,241 @@
+{
+  "workflow": "workflow-04",
+  "user": "demo.logistics",
+  "turns": [
+    {
+      "question": "Reserve 4 HINGE-EI30 hinges for the task Hang door G-01.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 8425,
+      "response": {
+        "run_id": "8acb5f2d-8894-4a2c-92bc-dae2eac3d9ca",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "A reservation proposal for 4 pcs of HINGE-EI30 hinges for task Hang door G-01 [T1] has been prepared and is waiting for your confirmation. The task requires 6 hinges total, and the proposal reserves 4 of them. Please confirm the proposal using the Confirm button on its card.",
+          "segments": [
+            {
+              "text": "A reservation proposal for 4 pcs of HINGE-EI30 hinges for task Hang door G-01 "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " has been prepared and is waiting for your confirmation. The task requires 6 hinges total, and the proposal reserves 4 of them. Please confirm the proposal using the Confirm button on its card."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-03",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_ready",
+              "missing_requirements": 1,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+                "name": "Architecture and MEP"
+              },
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "M1": {
+            "kind": "material",
+            "code": "HINGE-EI30",
+            "name": "Certified fire door hinge",
+            "unit": "pcs",
+            "category": "Door hardware",
+            "on_hand": "20",
+            "reserved": "0",
+            "available": "20",
+            "incoming": "10",
+            "overdue_incoming": "10",
+            "next_expected": null,
+            "shortage": "0"
+          }
+        },
+        "evidence": [
+          "T1",
+          "M1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "916a7106-0745-4fa2-b69d-9c4702ed4af7",
+            "kind": "reserve_material",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T00:48:20.170208+00:00",
+            "expires_at": "2026-12-05T01:03:20.170208+00:00",
+            "seconds_left": 894,
+            "preview": {
+              "note": "subject_to_final_checks",
+              "task": {
+                "title": "Hang door G-01",
+                "status": "not_started"
+              },
+              "stock": {
+                "on_hand": [
+                  "20",
+                  "20"
+                ],
+                "reserved": [
+                  "0",
+                  "4"
+                ],
+                "available": [
+                  "20",
+                  "16"
+                ]
+              },
+              "quantity": "4",
+              "warnings": [],
+              "readiness": [
+                "not_ready",
+                "partial"
+              ],
+              "requirement": {
+                "code": "HINGE-EI30",
+                "name": "Certified fire door hinge",
+                "unit": "pcs",
+                "issued": "0",
+                "missing": [
+                  "6",
+                  "2"
+                ],
+                "required": "6",
+                "reserved": [
+                  "0",
+                  "4"
+                ]
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "unavailable": [],
+        "conversation": "eJx1Uk1v2zAM_SsEz1Zg1ZIj-7Z1QdtDh2HILehBtqnEqGu5ktxiCPLfR7vLgGIYIBAQ-fj4-HHGN6xlhjPWOsOINWptSkd2qzspdWV0IVVRSakww4nDNm-MlqUSbWGUULJzwhpqReFyXRbF1pSyYWhg6OCPfUx9G_mfsD6c8ZW9PylSeCNQcP_w_W4ndg9FDqd-PFIE5wOkE0Gy8Rnu7XiEzrPrTuRywySW079AWAls6v0IU_CTj3ZYMxVMbQTv_kf8Lykc9vIJTjZCQ7Sw0WQDdWDHDvoI77ZPnL9m__JzgNaPrg8va-0N7K9KA73OPcuC8lov-WSHbOVZ-vkr80M7A9Sik0MvG_gxkI105f6Mn-NSf3Hd_gk3c0rcOL8-RWht6JbJDNwWD4fGZfTkeI8H3Ev-PEp8ytDz5lKYiTeclh2O8Z24T7xw7IT1ecHWmOekpMxJtCSNUIUhYUrSomlK16rSNVZ1H5Q1VpW2N8ZUYnvTNUJVjK1KTuVDcVSazua6wUuG7cq-nthutV9X-7jab1jnl8tvW1TB1Q:1xZdwv:v4RmL1VPMkgbXnJco7AQziRJQ988qP5iugIX8mIYhSk",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 5,
+          "tool_calls": 4,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 24420,
+          "output_tokens": 364,
+          "max_prompt_tokens": 5504,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 8233,
+          "tools": [
+            {
+              "name": "get_material_risks",
+              "outcome": "ok",
+              "ms": 16,
+              "records": 1
+            },
+            {
+              "name": "propose_reservation",
+              "outcome": "proposed",
+              "ms": 20,
+              "records": 0
+            },
+            {
+              "name": "get_material_risks",
+              "outcome": "ok",
+              "ms": 33,
+              "records": 1
+            },
+            {
+              "name": "get_task",
+              "outcome": "ok",
+              "ms": 30,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "get_material_risks",
+            "args": {
+              "material_code": "HINGE-EI30",
+              "missing_only": true
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "propose_reservation",
+            "args": {
+              "task": "T1",
+              "material_code": "HINGE-EI30",
+              "quantity": 4
+            },
+            "outcome": "proposed"
+          },
+          {
+            "name": "get_material_risks",
+            "args": {
+              "material_code": "HINGE-EI30",
+              "missing_only": false
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_task",
+            "args": {
+              "task": "T1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "workflow": "workflow-10",
+  "user": "demo.logistics",
+  "turns": [
+    {
+      "question": "Varaa 2 saranaa HINGE-EI30 tehtävälle Hang door G-01.",
+      "lang": "fi",
+      "http_status": 200,
+      "wall_ms": 12255,
+      "response": {
+        "run_id": "e7bfbd7b-8dc4-48ed-84e0-fd5c2d848dbb",
+        "status": "needs_clarification",
+        "language": "fi",
+        "answer": {
+          "text": "Etsin elementtiä \"Hang door G-01\", mutta en löytänyt tarkkaa vastaavaa. Löysin elementin \"Door G-01\" [E2], joka on IFCDOOR-luokan ovike. Ominaisuudet: FireRating EI 30, materiaali Oak.\n\nTehtävän nimi \"Hang door G-01\" ei täsmää mihinkään tehtävään, jota näen. Tarvitsen tehtävän T-käsittelemän (T handle) tai tehtävän tarkka nimi, jotta voin ehdottaa varauksen tekemistä. Myös varauksen määrä (2 saranaa) on mainittu, mutta en tiedä, onko materiaali HINGE-EI30 saatavilla ja onko tehtävässä hyväksytty vaatimus tälle materiaalille.\n\nVoin ehdottaa varauksen tekemistä, jos:\n1. Tehtävän T-käsittelemä on tiedossa\n2. Materiaali HINGE-EI30 on tehtävän hyväksytty vaatimus\n3. Varauksen määrä on 2 (sarana)\n\nKerro tehtävän nimi tai T-käsittelemä, jotta voin jatkaa.",
+          "segments": [
+            {
+              "text": "Etsin elementtiä \"Hang door G-01\", mutta en löytänyt tarkkaa vastaavaa. Löysin elementin \"Door G-01\" "
+            },
+            {
+              "ref": "E2"
+            },
+            {
+              "text": ", joka on IFCDOOR-luokan ovike. Ominaisuudet: FireRating EI 30, materiaali Oak.\n\nTehtävän nimi \"Hang door G-01\" ei täsmää mihinkään tehtävään, jota näen. Tarvitsen tehtävän T-käsittelemän (T handle) tai tehtävän tarkka nimi, jotta voin ehdottaa varauksen tekemistä. Myös varauksen määrä (2 saranaa) on mainittu, mutta en tiedä, onko materiaali HINGE-EI30 saatavilla ja onko tehtävässä hyväksytty vaatimus tälle materiaalille.\n\nVoin ehdottaa varauksen tekemistä, jos:\n1. Tehtävän T-käsittelemä on tiedossa\n2. Materiaali HINGE-EI30 on tehtävän hyväksytty vaatimus\n3. Varauksen määrä on 2 (sarana)\n\nKerro tehtävän nimi tai T-käsittelemä, jotta voin jatkaa."
+            }
+          ]
+        },
+        "references": {
+          "E2": {
+            "kind": "element",
+            "model": {
+              "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "name": "Architecture and MEP"
+            },
+            "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+            "version_number": 1,
+            "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-01",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "E2"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "E2",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "partial",
+        "proposals": [],
+        "operation": true,
+        "unavailable": [
+          {
+            "topic": "tehtävä Hang door G-01",
+            "reason": "not_retrieved",
+            "source": "model"
+          },
+          {
+            "topic": "tehtävän T-käsittelemä",
+            "reason": "not_retrieved",
+            "source": "model"
+          },
+          {
+            "topic": "elementin tehtävät",
+            "reason": "not_permitted",
+            "source": "server"
+          }
+        ],
+        "conversation": "eJyFVFFum0AQvcpovxIJLMAOJny2IYnVppYiKz8hqsYwxBtgadkFyYp8G58hF-BinbXVhLSp-gM7uzNv37yZ2WfRi9h3RCfiM0doEYtiHflFhkRhluPcWxNSGAVFIRzxg4_RW0dnfjhzs2k0c2d-XrgYUeZOC-8snE7nUeiv2bVl16p5lNrITLNtRHz_LH7y7h22iBCA5r_i1fXi21XiJoupB4Y2Ztj3w76qCK5RPULeNC1cuZ4_YQzk6MRoqYAqqkkZI4c9pOK9ZyocqDtjEEhBNbxsGVJtDRhsy5Lv61EbxB5xAl_5dATHq1RcvOHAfRI8OPDUlAiNgsXl54vl8tatOt5Q0PSypAksa6lQ6q7LycRwKVu6RUZ6hGQBU4-poKFWIlYSllhOUpWq1e80FShZyw8yAJLALroe9pxhLTdSlXap3iRiw1LjNNWwJzWBFba9NJpGPgpWLsdpaYxN0W6crGCDKq_olAWRY9ejPgdGB2BG7hsrzia3hhWuxa48XlBSzaUd9hO42Q4venR2oNwy65PXEp9a9WqUinl0o-IYSfmwd_i0bMY6jTpCIxrsZVUhPOHR8ZWy1nzLZsurUm-N2TIJVr7utJXOdtAbJFsH5e_-m5BNXcep8lnQf8po87HkG60xVQGL8CH55l0pPmKaqukE7v7WjiMDODnKd2qJf6G2bcZoh8axFfyD2rvSPaHhjrejU3GD2dmWdjSp4Dm_F0kgHhzR8FCbtiMefp5RoYhy_T2rsJWFzJhlo8SO3TYifrYRsTjnB4DCkNxoHZA7Q579dRBkbuCF0Xk4j_J5Phc7R2Q2YiVizxGJiOeO-HR4aG4OOxf83e1-Af6an7E:1xZdyE:wIw_Y8unUv7cQDS2cEyXlxLqBIo3Y-8EJEacBNcie68",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 5,
+          "tool_calls": 4,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 23727,
+          "output_tokens": 549,
+          "max_prompt_tokens": 5419,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 12016,
+          "tools": [
+            {
+              "name": "search_elements",
+              "outcome": "empty",
+              "ms": 4,
+              "records": 0
+            },
+            {
+              "name": "search_elements",
+              "outcome": "empty",
+              "ms": 7,
+              "records": 0
+            },
+            {
+              "name": "search_elements",
+              "outcome": "ok",
+              "ms": 10,
+              "records": 7
+            },
+            {
+              "name": "get_element",
+              "outcome": "ok",
+              "ms": 5,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_elements",
+            "args": {
+              "query": "Hang door G-01"
+            },
+            "outcome": "empty"
+          },
+          {
+            "name": "search_elements",
+            "args": {
+              "query": "Hang door"
+            },
+            "outcome": "empty"
+          },
+          {
+            "name": "search_elements",
+            "args": {
+              "query": "G-01"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E2"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

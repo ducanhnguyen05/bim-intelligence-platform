@@ -1,0 +1,172 @@
+{
+  "workflow": "workflow-07",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Change the priority of the task Mount ceiling light G-01 to high.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 5405,
+      "response": {
+        "run_id": "1d039f4a-e538-4fbf-aded-10ac1c03cae9",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "A proposal to change the priority of task [T1] \"Mount ceiling light G-01\" from normal to high has been prepared. It is waiting for your confirmation with the Confirm button on its card.",
+          "segments": [
+            {
+              "text": "A proposal to change the priority of task "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " \"Mount ceiling light G-01\" from normal to high has been prepared. It is waiting for your confirmation with the Confirm button on its card."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Mount ceiling light G-01",
+            "status": "in_progress",
+            "priority": "normal",
+            "deadline": "2026-12-08",
+            "overdue": false,
+            "assignee": "demo.electrician",
+            "material_readiness": {
+              "state": "ready",
+              "missing_requirements": 0,
+              "at_risk": false
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+                "name": "Architecture and MEP"
+              },
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "version_number": 1,
+              "global_id": "12EO0S7XL0CKjaIrWiTgsQ",
+              "ifc_class": "IFCLIGHTFIXTURE",
+              "name": "Ceiling light G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          }
+        },
+        "evidence": [
+          "T1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "12EO0S7XL0CKjaIrWiTgsQ"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "3e914228-fb13-4cae-8824-1967bc57fe50",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T00:48:51.231237+00:00",
+            "expires_at": "2026-12-05T01:03:51.231237+00:00",
+            "seconds_left": 896,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-01",
+                "status": "in_progress",
+                "element": "12EO0S7XL0CKjaIrWiTgsQ",
+                "element_name": "Ceiling light G-01"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": []
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "unavailable": [],
+        "conversation": "eJx1UU1vwjAM_SuWzw1KSb9vG5umHbhxAw5pk7bRStKl6RBC_Pe55YwUWbKf37P9csc_rOIIZ6y2EU5YYZaUucq1TMukyDRv2rzmolYZRjgSLHldpHGWsEYUCUti1TJZ6IaJlqeZEHmRxTW1emq9SCs77SkLWB3v-Eu1XS9tpyH0GkZvnDfhBq5d8yCnH9i72QZotBmM7WAwXR_gi_EYgoOesg2pSdJ5I7ob3SSHBWleqC6Kx0N8hhO-Ej4htN5dwDp_eYotY6CXE9RaW9LTo_RabeA7gJngKk1YFFrn4eZmD42zrSFuMM7C1YR-XWP3rEI9h0B1eiZM0EivlgsGWpeO0HZxSrdk-xEPMZ4jdORx8LOmvwiL23a6apqOD8J6rO5LW4WFSEqudMwyJThLRFmycrtNmEoJSbNa5JwoETYrY_3gzzW-r3GPFY_wg-Lj8Q-IlpuS:1xZdxO:rNPI48WL-4dumC8tSYM1K1geIFX6VwWwt-_rt_1D2DQ",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 3,
+          "tool_calls": 2,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 16432,
+          "output_tokens": 229,
+          "max_prompt_tokens": 5678,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5108,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 17,
+              "records": 1
+            },
+            {
+              "name": "propose_update_task",
+              "outcome": "proposed",
+              "ms": 20,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "text": "Mount ceiling light G-01"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "propose_update_task",
+            "args": {
+              "task": "T1",
+              "priority": "high"
+            },
+            "outcome": "proposed"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

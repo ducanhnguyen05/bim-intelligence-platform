@@ -1,0 +1,172 @@
+{
+  "workflow": "workflow-02",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Change the priority of the task Install window 1-01 to low.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 5390,
+      "response": {
+        "run_id": "e1e2d2e9-a3cc-430e-a601-db2bd8f55c5b",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "A proposal to change the priority of task [T1] \"Install window 1-01\" from high to low has been prepared. The change is waiting for your confirmation with the Confirm button on its card.",
+          "segments": [
+            {
+              "text": "A proposal to change the priority of task "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " \"Install window 1-01\" from high to low has been prepared. The change is waiting for your confirmation with the Confirm button on its card."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Install window 1-01",
+            "status": "in_progress",
+            "priority": "high",
+            "deadline": "2026-12-07",
+            "overdue": false,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "ready",
+              "missing_requirements": 0,
+              "at_risk": false
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+                "name": "Architecture and MEP"
+              },
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "version_number": 1,
+              "global_id": "3Ldot_HYIQ7k8ZXduB5DW9",
+              "ifc_class": "IFCWINDOW",
+              "name": "Window 1-01",
+              "storey": "First Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          }
+        },
+        "evidence": [
+          "T1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "3Ldot_HYIQ7k8ZXduB5DW9"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "2a6a441a-547a-4687-9779-471c25c831be",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T00:47:50.810780+00:00",
+            "expires_at": "2026-12-05T01:02:50.810780+00:00",
+            "seconds_left": 896,
+            "preview": {
+              "task": {
+                "title": "Install window 1-01",
+                "status": "in_progress",
+                "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+                "element_name": "Window 1-01"
+              },
+              "changes": [
+                {
+                  "to": "low",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": []
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "unavailable": [],
+        "conversation": "eJx1kT1vgzAQhv_K6WaIMBBw2Nq0Q4du2ZIMxthgldjUmKIo4r_3oB1byT7pvh7fvX7gF1YswgmrNMIRK2SKKZ7WtWYyL1OepUwfiiyXGOFAaZHUfM-KPJYZz-OcNToWXMk408m-yLKSF6ymUk-lN2FFqzx5AavzAz8pduyEbRWETsHgjfMm3MHpzQ9i_IA3OwbR9zAb27gZWJwwCA56N--II4jwRI1ucKPo14T8h7eyzid2hQv-gbwgaO9u0Jm2-8VDJ0aolbLEUYPwqtnBiai_D5gRZmGCsS1o5-HuJg_SWW38TQTjLNFDt41x_IlCPYVAcTomjCCFb9YNeqLREsquGilNgp_xxPAaoSN1g58U_UJYdbbjrGgKXCjXYfVYyypM2UHtuUrjktdFnJekPC-zMtaNZKxJ6ZYHXCKUW8f2ta-bfd7sO1ZJhC9kl-UbI8CZ4Q:1xZdwQ:o9Z3928tyDhohT7yjLH_Jblzy1f8fdDNMihAR1NOQKI",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 3,
+          "tool_calls": 2,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 16424,
+          "output_tokens": 230,
+          "max_prompt_tokens": 5674,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5147,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 17,
+              "records": 1
+            },
+            {
+              "name": "propose_update_task",
+              "outcome": "proposed",
+              "ms": 25,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "text": "Install window 1-01"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "propose_update_task",
+            "args": {
+              "task": "T1",
+              "priority": "low"
+            },
+            "outcome": "proposed"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

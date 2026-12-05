@@ -1,0 +1,172 @@
+{
+  "workflow": "workflow-06",
+  "user": "demo.manager",
+  "turns": [
+    {
+      "question": "Change the priority of Fit two-gang light switch 1-01 to normal.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 5266,
+      "response": {
+        "run_id": "2ff13ab2-3aa4-4cac-bcf5-ed1bee673d9d",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "Proposal prepared for task [T3] \"Fit two-gang light switch 1-01\": priority from low to normal. Waiting for your confirmation with the Confirm button on its card.",
+          "segments": [
+            {
+              "text": "Proposal prepared for task "
+            },
+            {
+              "ref": "T3"
+            },
+            {
+              "text": " \"Fit two-gang light switch 1-01\": priority from low to normal. Waiting for your confirmation with the Confirm button on its card."
+            }
+          ]
+        },
+        "references": {
+          "T3": {
+            "kind": "task",
+            "title": "Fit two-gang light switch 1-01",
+            "status": "not_started",
+            "priority": "low",
+            "deadline": "2026-12-17",
+            "overdue": false,
+            "assignee": "demo.electrician",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": false
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+                "name": "Architecture and MEP"
+              },
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "version_number": 1,
+              "global_id": "1FEjK7G69x7Y$jUDza0cCR",
+              "ifc_class": "IFCSWITCHINGDEVICE",
+              "name": "Light switch 1-01",
+              "storey": "First Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          }
+        },
+        "evidence": [
+          "T3"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T3",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "1FEjK7G69x7Y$jUDza0cCR"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "d8c72a43-c30e-44fd-bca2-b1933f21643d",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T00:48:42.344001+00:00",
+            "expires_at": "2026-12-05T01:03:42.344001+00:00",
+            "seconds_left": 896,
+            "preview": {
+              "task": {
+                "title": "Fit two-gang light switch 1-01",
+                "status": "not_started",
+                "element": "1FEjK7G69x7Y$jUDza0cCR",
+                "element_name": "Light switch 1-01"
+              },
+              "changes": [
+                {
+                  "to": "normal",
+                  "from": "low",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": []
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "unavailable": [],
+        "conversation": "eJytVMtu2zAQ_BViTy0gBqTe1LHpAz0ECFADPdg5UNTSEqqQrkTXCAz_e5d2XmgSH9oCAgFyR8PZ2ZH28AsamcAWmjSBGRooc1V1FepC5XWJwtiqFVnblZDAhspatHUhy5ybrM55LjvLdY2GZ1YUZZZVdSlbgk4EvdVOr3GiXYBmuYefdPYNAws9ss00-GkId8xb9tXNQY8j2-m5b_U8OPaFC8mCZ_2w7pMIufJbF5jBYRzcmo10HCIofQJp10Xg54H4d56v9SNu3g3B9Ezeczo_3erxglRp0nM9-Y2f9TiTItzoCTtm_XSUaP04-l2871Gs6YkWZ_Zup4cQKxF757cTM97ZgYjD4N37ZuU4W-j5B1su5A1bwesdrqB5oraTv2V030NHzyjSSPGWAy9JTg2-wpNFnvMGvSnpRLpyK3c9op7xoWGGml7d3LvIiKk_mnd5X263IXjH6BnCzIyeuuj8SJeT-ehiUtBS7JawkLRZpHHJ4CYBT2kL0xYplSHmzs07pPHAITkl6fI4ixdh-tsA_DH__-XYBft-Lir_ZNh5m6jWQ7OPvjaQSlGnrSp5gZXieSdLrnRZcbRpndaVajOTnewnigqFQFvyWuYdz5VUhNX0rdcqKzSissqcptSAygXKVChuurbluakLrmRlucxl0YouLWsUNDEwRyXQZAl8giZP4MPxf3MFjUjgI62Hw29YzXBp:1xZdxF:Ea5lsW1hkAZB5Rxeet-bGu8XZLL__QrTbE5R_zK6m_c",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 3,
+          "tool_calls": 2,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 17197,
+          "output_tokens": 229,
+          "max_prompt_tokens": 5945,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 5132,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 16,
+              "records": 1
+            },
+            {
+              "name": "propose_update_task",
+              "outcome": "proposed",
+              "ms": 22,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "text": "Fit two-gang light switch 1-01"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "propose_update_task",
+            "args": {
+              "task": "T3",
+              "priority": "normal"
+            },
+            "outcome": "proposed"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

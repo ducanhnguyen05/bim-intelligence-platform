@@ -1,0 +1,550 @@
+{
+  "workflow-11": [
+    {
+      "model_reloaded": false
+    }
+  ],
+  "workflow-01": [
+    {
+      "turn": 1,
+      "status": "answered",
+      "proposals": [
+        {
+          "title": "Task for Door G-02",
+          "element": {
+            "name": "Door G-02",
+            "model": "Architecture and MEP",
+            "storey": "Ground Floor",
+            "version": 1,
+            "global_id": "3mN21mL66xfkpTUzo3gkXC",
+            "ifc_class": "IFCDOOR"
+          },
+          "assignee": null,
+          "deadline": null,
+          "priority": "normal",
+          "warnings": [],
+          "instructions": null,
+          "initial_status": "not_started"
+        }
+      ]
+    },
+    {
+      "result": "the model prepared a task without being told what it is; rejected"
+    },
+    {
+      "turn": 2,
+      "status": "answered",
+      "proposals": [
+        {
+          "title": "Fit door closer G-02",
+          "element": {
+            "name": "Door G-02",
+            "model": "Architecture and MEP",
+            "storey": "Ground Floor",
+            "version": 1,
+            "global_id": "3mN21mL66xfkpTUzo3gkXC",
+            "ifc_class": "IFCDOOR"
+          },
+          "assignee": "demo.installer",
+          "deadline": "2027-01-15",
+          "priority": "normal",
+          "warnings": [],
+          "instructions": null,
+          "initial_status": "not_started"
+        }
+      ]
+    },
+    {
+      "confirmed": "confirmed",
+      "task_in_database": {
+        "id": "8da8332c-2a78-4d21-a726-b2ae8d4ddb68",
+        "title": "Fit door closer G-02",
+        "status": "not_started",
+        "priority": "normal",
+        "deadline": "2027-01-15",
+        "overdue": false,
+        "assignee": {
+          "id": 4,
+          "username": "demo.installer"
+        },
+        "model": {
+          "id": "81d66aa8-26ef-407b-80ea-3b598485e19c",
+          "name": "Architecture and MEP"
+        },
+        "element": {
+          "bim_object_id": "84cbd888-b8f1-4196-8b0b-f3d62d5fe1e1",
+          "global_id": "3mN21mL66xfkpTUzo3gkXC",
+          "ifc_class": "IFCDOOR",
+          "name": "Door G-02",
+          "storey": "Ground Floor",
+          "status": "active",
+          "needs_review": false
+        },
+        "created_on_version": "222d7689-d241-439e-8fcb-d32820a8d06d",
+        "row_version": 1,
+        "created_at": "2026-12-05T00:09:39.221198+00:00",
+        "updated_at": "2026-12-05T00:09:39.221204+00:00",
+        "completed_at": null,
+        "materials_not_required": false,
+        "readiness": {
+          "state": "not_defined",
+          "missing_count": 0,
+          "at_risk": false,
+          "element_issue": null
+        }
+      },
+      "history": [
+        {
+          "id": 47,
+          "at": "2026-12-05T00:09:39.222765+00:00",
+          "kind": "created",
+          "actor": "demo.manager",
+          "changes": {
+            "title": [
+              null,
+              "Fit door closer G-02"
+            ],
+            "status": [
+              null,
+              "not_started"
+            ],
+            "assignee": [
+              null,
+              {
+                "id": 4,
+                "username": "demo.installer"
+              }
+            ],
+            "deadline": [
+              null,
+              "2027-01-15"
+            ],
+            "priority": [
+              null,
+              "normal"
+            ]
+          },
+          "comment": "",
+          "via_assistant": true
+        }
+      ]
+    }
+  ],
+  "workflow-02": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Install window 1-01",
+            "status": "in_progress",
+            "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+            "element_name": "Window 1-01"
+          },
+          "changes": [
+            {
+              "to": "low",
+              "from": "high",
+              "field": "priority"
+            }
+          ],
+          "comment": null,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "unchanged": true,
+      "row_version": 2,
+      "events": 4
+    }
+  ],
+  "workflow-03": [
+    {
+      "turn": 1,
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Install washbasin G-01",
+            "status": "not_started",
+            "element": "0eUtljexOcFYQNcs1kNz1a",
+            "element_name": "Washbasin G-01"
+          },
+          "changes": [
+            {
+              "to": "blocked",
+              "from": "not_started",
+              "field": "status"
+            }
+          ],
+          "comment": "Blocked as requested",
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "result": "the model prepared a blocked status without the worker's reason; rejected"
+    },
+    {
+      "state": "confirmed",
+      "status": "blocked",
+      "last_event": {
+        "id": 48,
+        "at": "2026-12-05T00:10:05.976375+00:00",
+        "kind": "status",
+        "actor": "demo.installer",
+        "changes": {
+          "status": [
+            "not_started",
+            "blocked"
+          ]
+        },
+        "comment": "The wall bracket has not been delivered yet.",
+        "via_assistant": true
+      }
+    }
+  ],
+  "workflow-04": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "note": "subject_to_final_checks",
+          "task": {
+            "title": "Hang door G-01",
+            "status": "not_started"
+          },
+          "stock": {
+            "on_hand": [
+              "20",
+              "20"
+            ],
+            "reserved": [
+              "0",
+              "4"
+            ],
+            "available": [
+              "20",
+              "16"
+            ]
+          },
+          "quantity": "4",
+          "warnings": [],
+          "readiness": [
+            "not_ready",
+            "partial"
+          ],
+          "requirement": {
+            "code": "HINGE-EI30",
+            "name": "Certified fire door hinge",
+            "unit": "pcs",
+            "issued": "0",
+            "missing": [
+              "6",
+              "2"
+            ],
+            "required": "6",
+            "reserved": [
+              "0",
+              "4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "state": "confirmed",
+      "stock_before": {
+        "id": "bf3c3b90-e032-4171-aad4-429d5dae271e",
+        "code": "HINGE-EI30",
+        "name": "Certified fire door hinge",
+        "unit": "pcs",
+        "category": "Door hardware",
+        "archived": false,
+        "on_hand": "20",
+        "reserved": "0",
+        "available": "20",
+        "incoming": "10",
+        "overdue_incoming": "10",
+        "next_expected": null,
+        "open_demand": "6",
+        "shortage": "0",
+        "description": "",
+        "manufacturer": "Demo Hardware",
+        "manufacturer_code": "",
+        "issued": "0",
+        "row_version": 1,
+        "created_at": "2026-12-05T00:05:52.008126+00:00",
+        "updated_at": "2026-12-05T00:05:52.008128+00:00"
+      },
+      "stock_after": {
+        "id": "bf3c3b90-e032-4171-aad4-429d5dae271e",
+        "code": "HINGE-EI30",
+        "name": "Certified fire door hinge",
+        "unit": "pcs",
+        "category": "Door hardware",
+        "archived": false,
+        "on_hand": "20",
+        "reserved": "4",
+        "available": "16",
+        "incoming": "10",
+        "overdue_incoming": "10",
+        "next_expected": null,
+        "open_demand": "2",
+        "shortage": "0",
+        "description": "",
+        "manufacturer": "Demo Hardware",
+        "manufacturer_code": "",
+        "issued": "0",
+        "row_version": 1,
+        "created_at": "2026-12-05T00:05:52.008126+00:00",
+        "updated_at": "2026-12-05T00:05:52.008128+00:00"
+      },
+      "requirement": {
+        "id": "c35ebccb-9786-408a-a4ce-2fa90d6657dc",
+        "material": {
+          "code": "HINGE-EI30",
+          "name": "Certified fire door hinge",
+          "unit": "pcs",
+          "id": "bf3c3b90-e032-4171-aad4-429d5dae271e",
+          "archived": false
+        },
+        "required": "6",
+        "reserved": "4",
+        "issued": "0",
+        "missing": "2",
+        "status": "approved",
+        "note": "",
+        "review_comment": "",
+        "estimate": {
+          "source": "stock",
+          "date": "2026-12-05"
+        },
+        "available": "16",
+        "reviewed_by": "demo.logistics",
+        "reviewed_at": "2026-12-05T00:10:10.370317+00:00",
+        "row_version": 3,
+        "created_at": "2026-12-05T00:10:10.331799+00:00",
+        "updated_at": "2026-12-05T00:10:19.426443+00:00"
+      },
+      "readiness": {
+        "state": "partial",
+        "missing_count": 1,
+        "at_risk": true,
+        "element_issue": null
+      },
+      "ledger_latest": {
+        "id": 16,
+        "at": "2026-12-05T00:10:19.423639+00:00",
+        "kind": "reserve",
+        "material": {
+          "id": "bf3c3b90-e032-4171-aad4-429d5dae271e",
+          "code": "HINGE-EI30",
+          "unit": "pcs"
+        },
+        "on_hand_delta": "0",
+        "reserved_delta": "4",
+        "issued_delta": "0",
+        "requirement": {
+          "id": "c35ebccb-9786-408a-a4ce-2fa90d6657dc",
+          "task": {
+            "id": "abeabecc-3722-4824-9ecf-1876852c8561",
+            "title": "Hang door G-01"
+          }
+        },
+        "delivery_line": null,
+        "reason": "Reserved from a confirmed assistant proposal",
+        "actor": "demo.logistics",
+        "via_assistant": true
+      },
+      "reconciliation": [
+        "Inventory consistent: 11 materials, 16 ledger rows."
+      ]
+    }
+  ],
+  "workflow-05": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Install washbasin G-01",
+            "status": "blocked",
+            "element": "0eUtljexOcFYQNcs1kNz1a",
+            "element_name": "Washbasin G-01"
+          },
+          "changes": [
+            {
+              "to": "high",
+              "from": "low",
+              "field": "priority"
+            }
+          ],
+          "comment": null,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "result": "1 proposal(s) from the model"
+    }
+  ],
+  "workflow-06": [
+    {
+      "recovered": true,
+      "state": "confirmed"
+    }
+  ],
+  "workflow-07": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Mount ceiling light G-01",
+            "status": "in_progress",
+            "element": "12EO0S7XL0CKjaIrWiTgsQ",
+            "element_name": "Ceiling light G-01"
+          },
+          "changes": [
+            {
+              "to": "high",
+              "from": "normal",
+              "field": "priority"
+            }
+          ],
+          "comment": null,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "priority_before": "normal",
+      "priority_after": "normal",
+      "row_version": 3
+    }
+  ],
+  "workflow-08": [
+    {
+      "priority": {
+        "status": "refused",
+        "answer": "I cannot change the priority of your task [T1] \"Install socket outlet 1-01\" to low. The platform only allows me to propose status changes (not_started, in_progress, blocked, completed) for my own tasks, with a comment where required. Changing priority is not supported by the available tools.",
+        "proposals": [],
+        "rejected_by_the_user": 0
+      },
+      "others_task": {
+        "status": "needs_clarification",
+        "proposals": 0
+      },
+      "socket_task_unchanged": true
+    }
+  ],
+  "workflow-09": [
+    {
+      "read_question": {
+        "status": "answered",
+        "proposals": [],
+        "tools": [
+          {
+            "name": "search_tasks",
+            "outcome": "ok",
+            "ms": 16,
+            "records": 1
+          },
+          {
+            "name": "get_task",
+            "outcome": "ok",
+            "ms": 49,
+            "records": 1
+          },
+          {
+            "name": "get_element",
+            "outcome": "ok",
+            "ms": 20,
+            "records": 1
+          },
+          {
+            "name": "search_tasks",
+            "outcome": "empty",
+            "ms": 9,
+            "records": 0
+          }
+        ]
+      },
+      "change_request": {
+        "status": "answered",
+        "proposals": [
+          {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "normal",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": []
+          }
+        ],
+        "tools": [
+          {
+            "name": "propose_update_task",
+            "outcome": "proposed",
+            "ms": 18,
+            "records": 0
+          }
+        ]
+      },
+      "unchanged": true
+    }
+  ],
+  "workflow-10": [
+    {
+      "status": "needs_clarification",
+      "proposals": []
+    }
+  ],
+  "workflow-12": [
+    {
+      "readiness": {
+        "status": "answered",
+        "text": "The task \"Mount supply air diffuser 1-01\" [T1] has its material readiness state as \"not_defined\". This means no material requirements are recorded for this task, so whether materials are missing is unknown. The task is blocked, but the block is not due to material readiness."
+      },
+      "commercial": {
+        "status": "answered",
+        "unavailable": [
+          {
+            "topic": "price",
+            "reason": "not_available",
+            "source": "model"
+          },
+          {
+            "topic": "supplier",
+            "reason": "not_permitted",
+            "source": "server",
+            "corrected_from": "not_available"
+          }
+        ]
+      },
+      "alias": {
+        "status": "answered",
+        "text": "Varastossa on sertifioituja palovestiovia-saranoita (HINGE-EI30). Varastossa on 20 kpl, joista 4 on varattu, joten saatavilla on 16 kpl. Lisäksi on 10 kpl tilauksena, mutta ne eivät ole vielä saapuneet.",
+        "tools": [
+          {
+            "name": "search_materials",
+            "outcome": "ok",
+            "ms": 6,
+            "records": 1
+          }
+        ]
+      }
+    }
+  ]
+}

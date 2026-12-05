@@ -1,0 +1,380 @@
+{
+  "workflow": "workflow-12",
+  "user": "demo.logistics",
+  "turns": [
+    {
+      "question": "Does the task Mount supply air diffuser 1-01 have its materials ready?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 7315,
+      "response": {
+        "run_id": "be27c9a3-7090-4a0c-ad6c-edcd636b59c7",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "The task \"Mount supply air diffuser 1-01\" [T1] has material readiness state \"not_defined\", which means no material requirements are recorded for this task. Therefore, it is not possible to determine whether materials are ready or missing. The task is blocked and at risk, but this is due to the duct connection not being ready, not material readiness.",
+          "segments": [
+            {
+              "text": "The task \"Mount supply air diffuser 1-01\" "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " has material readiness state \"not_defined\", which means no material requirements are recorded for this task. Therefore, it is not possible to determine whether materials are ready or missing. The task is blocked and at risk, but this is due to the duct connection not being ready, not material readiness."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Mount supply air diffuser 1-01",
+            "status": "blocked",
+            "priority": "normal",
+            "deadline": "2026-12-09",
+            "overdue": false,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+                "name": "Architecture and MEP"
+              },
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "version_number": 1,
+              "global_id": "3dHBdc89Gvoi3fqUW8rd$C",
+              "ifc_class": "IFCAIRTERMINAL",
+              "name": "Supply air diffuser 1-01",
+              "storey": "First Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "name": "Architecture and MEP"
+            },
+            "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+            "version_number": 1,
+            "global_id": "3dHBdc89Gvoi3fqUW8rd$C",
+            "ifc_class": "IFCAIRTERMINAL",
+            "name": "Supply air diffuser 1-01",
+            "storey": "First Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "T1",
+          "E1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "244b4e53-2d35-4b12-9b49-344d234c590a",
+              "version": "c3250c1f-0665-422e-ab2b-317635e632fc",
+              "global_id": "3dHBdc89Gvoi3fqUW8rd$C"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "unavailable": [],
+        "conversation": "eJx9kk1r4zAQhv_KMGerWPFHbF8WlvbYW25JWWRplIjEUirJLSXkv-_YYdnCwoIl0Gj0zDvj94YfOMgCZxw2BSYc0GjaNGXdSSM7qqtmVG1Vq27EAq98rcqxa2RbC111tailsUJ1pEVly6atqm3XyiU1cuqkvDpS5FPGYX_Dd449B0qQTwRZpTO8htlnSPP1evkC5SIYZ-2cKIIUpYST-iBwOcGkMkWnLgkiKfP1g5GKYbs_nAP-n3RA2O_kGwP_slaU85QSpMwxhviQfxmyHDQHLODz5PQJJlI-gQ_fH77PLtJEnqWpSBzQIRoyYEPk5lxaVT0B64vEMSq4C3ALJcM1pOTGCysPYIiRE9fjWsRTid86fYC5W2Do5PiRP67IR8tMGy9Bn7mq8rwyRJfOBYxzfkjgz8xrlWXcZtYZdPCedHbBr0pGYuSjRrEG_h3NE0_6ovyRh01--a1k2SN73Ek-vEh8KzCwKywLJrZPXgzi0ye3bfDOlyccbksy26rZbhSpXrRlZ0Stto3otDFCqm217euqs3X_YDJCaVNJa0U_yopzeys6RUb00jR1adtxbCu8F6hX-urfl3X_ue6vOJQFPvN-v_8GudLoqQ:1xZdyO:elzwyM8DRt4gdixpA6BfTiNsB0_lh6nD60AdJYv_UP0",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 5,
+          "tool_calls": 4,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 26233,
+          "output_tokens": 310,
+          "max_prompt_tokens": 5780,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 7058,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 16,
+              "records": 1
+            },
+            {
+              "name": "get_task",
+              "outcome": "ok",
+              "ms": 47,
+              "records": 1
+            },
+            {
+              "name": "get_element",
+              "outcome": "ok",
+              "ms": 20,
+              "records": 1
+            },
+            {
+              "name": "get_material_risks",
+              "outcome": "invalid",
+              "ms": 0,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "text": "Mount supply air diffuser 1-01"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_task",
+            "args": {
+              "task": "T1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_material_risks",
+            "args": {
+              "material": "E1"
+            },
+            "outcome": "invalid"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "question": "What do the door hinges cost and who supplies them?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 4790,
+      "response": {
+        "run_id": "70a8fbaa-5ce4-4db0-bf53-fa1015f05e5b",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "The door hinge material (M1, code HINGE-EI30, \"Certified fire door hinge\") has no price information available to the assistant. The platform does not track supplier information for materials.",
+          "segments": [
+            {
+              "text": "The door hinge material (M1, code HINGE-EI30, \"Certified fire door hinge\") has no price information available to the assistant. The platform does not track supplier information for materials."
+            }
+          ]
+        },
+        "references": {
+          "M1": {
+            "kind": "material",
+            "code": "HINGE-EI30",
+            "name": "Certified fire door hinge",
+            "unit": "pcs",
+            "category": "Door hardware",
+            "on_hand": "20",
+            "reserved": "4",
+            "available": "16",
+            "incoming": "10",
+            "overdue_incoming": "10",
+            "next_expected": null,
+            "shortage": "0"
+          }
+        },
+        "evidence": [
+          "M1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "unavailable": [
+          {
+            "topic": "price",
+            "reason": "not_available",
+            "source": "model"
+          },
+          {
+            "topic": "supplier",
+            "reason": "not_permitted",
+            "source": "server",
+            "corrected_from": "not_available"
+          }
+        ],
+        "conversation": "eJyFVE1r3DAQ_StCpxasYq0_Vt5Loc3S5rA9BXrIhjKWRrFYr7yR5IQQ8t87tpNmS2kLtrHHM2_evDf2E7_nG5nxkW9WGY98w43GVZWXShqpsCyqFuqiBNXyjJ_oNeStqmRdCl2oUpTSWAEKtShsXtVFsVa1nFIDpR7Bwy0Gekp8c_3E7yh2MWBkqUOWIB7Ybhh9YnE8nfpHBi4w46wdIwYmRS5ZB_fIXIrsCAmDgz6ygGAePxIkENjVK86e_xtpz9n1lbwhwDesGcp5jJHFRDEC8UP6YdBS0Ox5xh46pzt2RPCR-eG88G50AY_oiRoEpIAegkHD7BBoOBdnVh8Y8QtIMcxoCuYmlMROQ4yu7Yn5wAwS5JH6US8kVcLZpAswTcsI9OioyN_OkMvIhNb2gz5QV_B0JhZcPGSsHdNCgQ4zzl0muc2oE9OD96iTG_zMpEWCXHpkc-BPaT6Q0j34WxIb_WQrWtqRa34l6WEr-U3GB9oKS4SR1idNC-LjA41t-HO2WP69I3LmhcZAw3TUlrZADzHN3B-6YXHOLbtxPPf3reKN3rudzKjcIPt6-e3LVmwvizwj_z5jSM66yQjy56x0z9_P3pOLp-A0LZUnWwhvkgLuwfXw4shEEkhrWgmfFrlPPaQpm_BwsTAF0IdXyuE3sGkDfnn4N_V2_xGOXnZ88zSpTN9jtV4BQiPqXBlRwroSShsjJKyLdVMWypbNYgZBgDaFtFY0rSwot7FCARrRSFOVua3bti4odzflNk0FK6UasV6ZVpSNQtHUOQopS4u1MpBXLXnI9cxk_kls5-un-Vexm-8v-CZ_fv4JqKFd2w:1xZdyU:jrUb7Qrl71wDja3PBHshVn588EcYOCOQlLlFAVV6UY4",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 1,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 9632,
+          "output_tokens": 210,
+          "max_prompt_tokens": 4914,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 4612,
+          "tools": [
+            {
+              "name": "search_materials",
+              "outcome": "ok",
+              "ms": 5,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_materials",
+            "args": {
+              "query": "door hinge"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "question": "Onko saranoita varastossa?",
+      "lang": "fi",
+      "http_status": 200,
+      "wall_ms": 4868,
+      "response": {
+        "run_id": "dd80d359-f2c1-4857-aea9-ffe25a067214",
+        "status": "answered",
+        "language": "fi",
+        "answer": {
+          "text": "Varastossa on saranoita: materiaali HINGE-EI30 (Certified fire door hinge). Käytössä olevaa (available) on 16 kpl (varastossa 20 kpl, varattu 4 kpl). Lisäksi on 10 kpl saapuvilla (overdue_incoming).",
+          "segments": [
+            {
+              "text": "Varastossa on saranoita: materiaali HINGE-EI30 (Certified fire door hinge). Käytössä olevaa (available) on 16 kpl (varastossa 20 kpl, varattu 4 kpl). Lisäksi on 10 kpl saapuvilla (overdue_incoming)."
+            }
+          ]
+        },
+        "references": {
+          "M1": {
+            "kind": "material",
+            "code": "HINGE-EI30",
+            "name": "Certified fire door hinge",
+            "unit": "pcs",
+            "category": "Door hardware",
+            "on_hand": "20",
+            "reserved": "4",
+            "available": "16",
+            "incoming": "10",
+            "overdue_incoming": "10",
+            "next_expected": null,
+            "shortage": "0"
+          }
+        },
+        "evidence": [
+          "M1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "unavailable": [],
+        "conversation": "eJxFUcFu2zAM_RWBpwSwCiuWbNmXAu2CrdjaXYpeiqGgbSkVolqZpXgogvxNv2E_kB8b7cN6IcTHxyfy8QQTNCKDIzQqgwgN1EIXrZS1VEp1sq66qrJWdRoyOFAZ81YrUUreFVpyKXrLUZuOFzZXZVFUuhQtUUei-rBzMbkuUp6geT7Bb0J_DvvAIo44BJeQTfSKKcSI10RDIjz9R1gYPpkNe8NkRofoHft29_B1y7d3Rc5Wt2ZMzjrTM-tGw_oQRvbqhp1ZX7Hvl4_3dPkb4-WDBW8mRLbCCZ3H1pv1rC9Ktj94tvqcg23yGcqW0VI6MjmnJPbDkcw-uqVt4dB0eDhOznvSDZMZ-6N5cUMX3uj_9RUt5HHY0U7WzZ4YSwY_w72AXxkEctOij4ZsT7OxQ_xjRtPDmYqv0JxmHp2jVrjRuubVpm-5rLXhdZkbLoS0ptQ95qqFcwbd3PEITZ7Bdok3y13vl_iFkPP5H_i8ln8:1xZdyd:rmGPqSE_Nu_6j3A5bsVLcU0nwEhUC4uH4gwFYUrq5eU",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 1,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 8249,
+          "output_tokens": 217,
+          "max_prompt_tokens": 4229,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 4724,
+          "tools": [
+            {
+              "name": "search_materials",
+              "outcome": "ok",
+              "ms": 6,
+              "records": 1
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_materials",
+            "args": {
+              "query": "saranoita"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

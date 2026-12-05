@@ -1,0 +1,10 @@
+logistics  total= 3990  without_tools= 1891  tools= 2099  n_tools=8
+logistics+ops total= 4282  without_tools= 1931  tools= 2351  n_tools=9
+manager    total= 4500  without_tools= 1865  tools= 2635  n_tools=9
+manager+ops total= 5195  without_tools= 1913  tools= 3282  n_tools=11
+owner      total= 4707  without_tools= 1869  tools= 2838  n_tools=10
+owner+ops  total= 5663  without_tools= 1926  tools= 3737  n_tools=13
+viewer     total= 3054  without_tools= 1843  tools= 1211  n_tools=4
+viewer+ops total= 3086  without_tools= 1875  tools= 1211  n_tools=4
+worker     total= 3887  without_tools= 1866  tools= 2021  n_tools=6
+worker+ops total= 4168  without_tools= 1914  tools= 2254  n_tools=7

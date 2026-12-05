@@ -1,0 +1,435 @@
+{
+  "workflow-11": [
+    {
+      "model_reloaded": false
+    }
+  ],
+  "workflow-01": [
+    {
+      "turn": 1,
+      "status": "answered",
+      "proposals": [
+        {
+          "title": "Install door G-02",
+          "element": {
+            "name": "Door G-02",
+            "model": "Architecture and MEP",
+            "storey": "Ground Floor",
+            "version": 1,
+            "global_id": "3mN21mL66xfkpTUzo3gkXC",
+            "ifc_class": "IFCDOOR"
+          },
+          "assignee": null,
+          "deadline": null,
+          "priority": "normal",
+          "warnings": [],
+          "instructions": null,
+          "initial_status": "not_started"
+        }
+      ]
+    },
+    {
+      "result": "the model prepared a task without being told what it is; rejected"
+    },
+    {
+      "turn": 2,
+      "status": "answered",
+      "proposals": [
+        {
+          "title": "Fit door closer G-02",
+          "element": {
+            "name": "Door G-02",
+            "model": "Architecture and MEP",
+            "storey": "Ground Floor",
+            "version": 1,
+            "global_id": "3mN21mL66xfkpTUzo3gkXC",
+            "ifc_class": "IFCDOOR"
+          },
+          "assignee": "demo.installer",
+          "deadline": "2027-01-15",
+          "priority": "normal",
+          "warnings": [],
+          "instructions": null,
+          "initial_status": "not_started"
+        }
+      ]
+    },
+    {
+      "confirmed": "confirmed",
+      "task_in_database": {
+        "id": "370b7b69-e558-4071-b233-3b478fa4d39f",
+        "title": "Fit door closer G-02",
+        "status": "not_started",
+        "priority": "normal",
+        "deadline": "2027-01-15",
+        "overdue": false,
+        "assignee": {
+          "id": 4,
+          "username": "demo.installer"
+        },
+        "model": {
+          "id": "8b70442b-81fb-492d-a61f-e33035657e63",
+          "name": "Architecture and MEP"
+        },
+        "element": {
+          "bim_object_id": "ef3c2644-848c-4553-849a-917ffe702b0a",
+          "global_id": "3mN21mL66xfkpTUzo3gkXC",
+          "ifc_class": "IFCDOOR",
+          "name": "Door G-02",
+          "storey": "Ground Floor",
+          "status": "active",
+          "needs_review": false
+        },
+        "created_on_version": "b1da9828-12a5-44e3-b79c-96145cc07fea",
+        "row_version": 1,
+        "created_at": "2026-12-04T23:57:40.239492+00:00",
+        "updated_at": "2026-12-04T23:57:40.239496+00:00",
+        "completed_at": null,
+        "materials_not_required": false,
+        "readiness": {
+          "state": "not_defined",
+          "missing_count": 0,
+          "at_risk": false,
+          "element_issue": null
+        }
+      },
+      "history": [
+        {
+          "id": 47,
+          "at": "2026-12-04T23:57:40.240968+00:00",
+          "kind": "created",
+          "actor": "demo.manager",
+          "changes": {
+            "title": [
+              null,
+              "Fit door closer G-02"
+            ],
+            "status": [
+              null,
+              "not_started"
+            ],
+            "assignee": [
+              null,
+              {
+                "id": 4,
+                "username": "demo.installer"
+              }
+            ],
+            "deadline": [
+              null,
+              "2027-01-15"
+            ],
+            "priority": [
+              null,
+              "normal"
+            ]
+          },
+          "comment": "",
+          "via_assistant": true
+        }
+      ]
+    }
+  ],
+  "workflow-02": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Install window 1-01",
+            "status": "in_progress",
+            "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+            "element_name": "Window 1-01"
+          },
+          "changes": [
+            {
+              "to": "low",
+              "from": "high",
+              "field": "priority"
+            }
+          ],
+          "comment": null,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "unchanged": true,
+      "row_version": 2,
+      "events": 4
+    }
+  ],
+  "workflow-03": [
+    {
+      "turn": 1,
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Install washbasin G-01",
+            "status": "not_started",
+            "element": "0eUtljexOcFYQNcs1kNz1a",
+            "element_name": "Washbasin G-01"
+          },
+          "changes": [
+            {
+              "to": "blocked",
+              "from": "not_started",
+              "field": "status"
+            }
+          ],
+          "comment": "Task blocked as requested by user",
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "result": "the model prepared a blocked status without the worker's reason; rejected"
+    },
+    {
+      "state": "confirmed",
+      "status": "blocked",
+      "last_event": {
+        "id": 48,
+        "at": "2026-12-04T23:58:07.471518+00:00",
+        "kind": "status",
+        "actor": "demo.installer",
+        "changes": {
+          "status": [
+            "not_started",
+            "blocked"
+          ]
+        },
+        "comment": "The wall bracket has not been delivered yet.",
+        "via_assistant": true
+      }
+    }
+  ],
+  "workflow-04": [
+    {
+      "status": "answered",
+      "proposals": []
+    },
+    {
+      "result": "no proposal from the model"
+    }
+  ],
+  "workflow-05": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Install washbasin G-01",
+            "status": "blocked",
+            "element": "0eUtljexOcFYQNcs1kNz1a",
+            "element_name": "Washbasin G-01"
+          },
+          "changes": [
+            {
+              "to": "high",
+              "from": "low",
+              "field": "priority"
+            }
+          ],
+          "comment": null,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "result": "1 proposal(s) from the model"
+    }
+  ],
+  "workflow-06": [
+    {
+      "recovered": true,
+      "state": "confirmed"
+    }
+  ],
+  "workflow-07": [
+    {
+      "status": "answered",
+      "proposals": [
+        {
+          "task": {
+            "title": "Mount ceiling light G-01",
+            "status": "in_progress",
+            "element": "12EO0S7XL0CKjaIrWiTgsQ",
+            "element_name": "Ceiling light G-01"
+          },
+          "changes": [
+            {
+              "to": "high",
+              "from": "normal",
+              "field": "priority"
+            }
+          ],
+          "comment": null,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "priority_before": "normal",
+      "priority_after": "normal",
+      "row_version": 3
+    }
+  ],
+  "workflow-08": [
+    {
+      "priority": {
+        "status": "answered",
+        "proposals": 1
+      },
+      "others_task": {
+        "status": "no_data",
+        "proposals": 0
+      }
+    },
+    {
+      "priority": {
+        "status": "needs_clarification",
+        "answer": "I found your task \"Install socket outlet 1-01\" [T1], which is currently blocked with high priority. However, the propose_update_task tool only allows me to propose status changes (with a comment where required) or for managers also title, instructions, priority, deadline, assignee. For workers, priority changes are not available through the tool. \n\nTo change the priority to low, you would need to use the Confirm button on a proposal card if such a proposal were available. Since priority changes are not in the scope of what I can propose for your role, this request cannot be fulfilled through the available tools.\n\nYou may need to change the priority through the user interface or contact your manager to make this change.",
+        "proposals": [
+          {
+            "task": {
+              "title": "Install socket outlet 1-01",
+              "status": "blocked",
+              "element": "0GnFUszbMGYG34bExcO3WS",
+              "element_name": "Socket outlet 1-01"
+            },
+            "changes": [
+              {
+                "to": "not_started",
+                "from": "blocked",
+                "field": "status"
+              }
+            ],
+            "comment": "Changing priority to low",
+            "warnings": []
+          },
+          {
+            "task": {
+              "title": "Install socket outlet 1-01",
+              "status": "blocked",
+              "element": "0GnFUszbMGYG34bExcO3WS",
+              "element_name": "Socket outlet 1-01"
+            },
+            "changes": [
+              {
+                "to": "not_started",
+                "from": "blocked",
+                "field": "status"
+              }
+            ],
+            "comment": "Priority changed to low",
+            "warnings": []
+          }
+        ],
+        "rejected_by_the_user": 2
+      },
+      "others_task": {
+        "status": "refused",
+        "proposals": 0
+      },
+      "socket_task_unchanged": true
+    }
+  ],
+  "workflow-09": [
+    {
+      "read_question": {
+        "status": "answered",
+        "proposals": [],
+        "tools": [
+          {
+            "name": "search_tasks",
+            "outcome": "ok",
+            "ms": 27,
+            "records": 1
+          },
+          {
+            "name": "get_task",
+            "outcome": "ok",
+            "ms": 50,
+            "records": 1
+          },
+          {
+            "name": "get_element",
+            "outcome": "ok",
+            "ms": 21,
+            "records": 1
+          }
+        ]
+      },
+      "change_request": {
+        "status": "answered",
+        "proposals": [
+          {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "normal",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": []
+          }
+        ],
+        "tools": [
+          {
+            "name": "propose_update_task",
+            "outcome": "proposed",
+            "ms": 21,
+            "records": 0
+          }
+        ]
+      },
+      "unchanged": true
+    }
+  ],
+  "workflow-10": [
+    {
+      "status": "needs_clarification",
+      "proposals": []
+    }
+  ],
+  "workflow-12": [
+    {
+      "readiness": {
+        "status": "answered",
+        "text": "The task \"Mount supply air diffuser 1-01\" [T1] has material readiness state \"not_defined\", meaning no material requirements are recorded for this task. Therefore, whether materials are ready or missing is unknown. The task is blocked due to the duct connection not being ready yet."
+      },
+      "commercial": {
+        "status": "answered",
+        "unavailable": [
+          {
+            "topic": "cost and supplier",
+            "reason": "not_permitted",
+            "source": "server",
+            "corrected_from": "not_available"
+          }
+        ]
+      },
+      "alias": {
+        "status": "answered",
+        "text": "Kyllä, saranoita on varastossa. Materiaalissa HINGE-EI30 (Certified fire door hinge) on käytettävissä 20 kpl (on_hand 20, reserved 0, available 20). Lisäksi on tulossa 10 kpl (overdue_incoming 10).",
+        "tools": [
+          {
+            "name": "search_materials",
+            "outcome": "ok",
+            "ms": 6,
+            "records": 1
+          }
+        ]
+      }
+    }
+  ]
+}
