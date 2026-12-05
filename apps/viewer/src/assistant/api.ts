@@ -205,7 +205,82 @@ export interface Answer {
   proposals?: ProposalCard[];
   /** The question asked for a change (CP3): the panel states how many proposals the server stored. */
   operation?: boolean;
+  /** Which workflow answered (CP3.1). */
+  workflow?: Workflow;
+  /** One outcome per requested operation, decided by the server (CP3.1). */
+  operations?: Outcome[];
+  /** The drafts of this conversation that still wait for information, after this answer (CP3.1). */
+  drafts?: DraftView[];
 }
+
+// ---- operations and drafts (CP3.1): the server's outcome per requested change ---------------------------------
+
+export type Workflow = "read_only" | "operational" | "operational_to_read" | "draft_action" | "chat_confirmation";
+export type OutcomeState =
+  | "prepared"
+  | "already_pending"
+  | "needs_input"
+  | "choose"
+  | "not_permitted"
+  | "not_found"
+  | "invalid"
+  | "unsupported"
+  | "too_many"
+  | "unclear"
+  | "cancelled";
+/** What a draft can still ask for: a field, the target ("target") or what to change ("change"). */
+export type DraftField =
+  | "title"
+  | "instructions"
+  | "status"
+  | "comment"
+  | "priority"
+  | "deadline"
+  | "assignee"
+  | "quantity"
+  | "material"
+  | "additional_task"
+  | "target"
+  | "change";
+
+export interface Outcome {
+  n: number;
+  kind: ProposalKind | "other";
+  state: OutcomeState;
+  /** The task or element as the server resolved it in the user's scope (never the model's words). */
+  target: string | null;
+  /** The user's words for the target, only while the operation waits for an answer. */
+  words: string | null;
+  /** The stored proposal (prepared, already_pending): its card is the only way to confirm. */
+  proposal: string | null;
+  /** The open draft that waits for the missing information (needs_input, choose). Never confirmable. */
+  draft: number | null;
+  missing: DraftField[];
+  /** Model-written proposals for a missing text field, applied only if the user accepts or edits them. */
+  suggestions: { field: DraftField; text: string; ai_generated: true }[];
+  candidates: { ref: string; label: string }[];
+  choice: "target" | "material" | "assignee" | null;
+  reason: string | null;
+  detail: Record<string, unknown>;
+  changes: { field: string; from: string | null; to: string | null }[];
+  summary: Record<string, string>;
+}
+
+export interface DraftView {
+  id: number;
+  kind: ProposalKind;
+  missing: DraftField[];
+  choice: "target" | "material" | "assignee" | null;
+  /** Seconds until the server drops the draft. */
+  expires_in: number;
+}
+
+/** A click on a draft's controls: no model is involved; the server checks the value like any other input. */
+export type DraftAction =
+  | { draft: number; action: "accept"; field: DraftField }
+  | { draft: number; action: "set"; field: DraftField; value: string | boolean }
+  | { draft: number; action: "choose"; choice: string }
+  | { draft: number; action: "cancel" };
 
 export interface ViewerContext {
   version: string;
@@ -218,6 +293,8 @@ export interface AskBody {
   conversation?: string | null;
   run_id: string;
   viewer?: ViewerContext;
+  /** CP3.1: a draft's controls instead of a question (question is then empty). */
+  draft_action?: DraftAction;
 }
 
 export const assistantApi = {

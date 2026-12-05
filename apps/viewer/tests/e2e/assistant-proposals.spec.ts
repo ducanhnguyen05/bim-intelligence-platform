@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { call, manage, open3D, seedDemo, signIn, type Person } from "./team";
 
-// Assistant proposals (v0.5.0 CP3) and the collapsible panels, with the scripted test provider (AI_PROVIDER=fake in
-// e2e-server.sh; its proposal rules take quoted task titles). Every outcome is checked against the API, not only on
-// the page: nothing changes until Confirm, and the card then shows what the server committed.
+// Assistant proposals (v0.5.0 CP3), the CP3.1 rows per requested change and drafts, and the collapsible panels, with
+// the scripted test provider (AI_PROVIDER=fake in e2e-server.sh; its extraction patterns take quoted task titles).
+// Every outcome is checked against the API, not only on the page: nothing changes until Confirm, and the card then
+// shows what the server committed.
 //
 // The demo is shared with the other specs of the run (one database), so this spec only changes tasks and materials
 // they do not check (ceiling light G-02, washbasin G-01, window 1-01, WIN-1200), and puts back what it changed.
@@ -15,7 +17,8 @@ const PROJECT = "Riverside Clinic (demo)";
 // "-scripted": the scripted test provider, labelled "not AI" in the panel).
 const OUT = fileURLToPath(new URL("../../../../docs/screenshots/", import.meta.url));
 async function shot(page: Page, name: string) {
-  if (!process.env.SCREENSHOTS) return;
+  // Evidence of an earlier checkpoint is never overwritten by a later run.
+  if (!process.env.SCREENSHOTS || existsSync(`${OUT}${name}.png`)) return;
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}${name}.png` });
 }
@@ -143,6 +146,11 @@ test("manager: two proposals, confirm one (once), reject the other, stale and re
   await openPanel(page);
   const light = await task(page, "Mount ceiling light G-02");
   const basin = await task(page, "Install washbasin G-01");
+  // A read-only answer with reference cards first (CP3.1: answers to change requests are composed by the server and
+  // carry no reference cards; the proposal cards show the server's values).
+  await ask(page, "Which tasks are overdue?");
+  const readTurn = panel(page).getByTestId("ai-turn").first();
+  await expect(readTurn.locator(".ai-cards")).toBeVisible();
 
   const a = await ask(page, 'Change the priority of "Mount ceiling light G-02" and "Install washbasin G-01" to high');
   expect(a.proposals.map((p) => p.kind)).toEqual(["update_task", "update_task"]);
@@ -175,7 +183,7 @@ test("manager: two proposals, confirm one (once), reject the other, stale and re
   const detail = await call<{ history: { actor: string; via_assistant: boolean }[] }>(page, "GET", `/api/tasks/${light.id}/`);
   expect(detail.history.some((e) => e.via_assistant && e.actor === "demo.manager")).toBeTruthy();
   // Older reference cards are marked as read before the change.
-  await expect(lastTurn(page).locator(".ai-cards")).toContainText("Read before a change you confirmed");
+  await expect(readTurn.locator(".ai-cards")).toContainText("Read before a change you confirmed");
 
   // Reject the second: nothing changes.
   await cards.nth(1).getByTestId("ai-proposal-reject").click();
@@ -334,4 +342,212 @@ test("a disabled assistant or a changed role refuses confirmation; nothing is ch
   }
   await m.context.close();
   await o.context.close();
+});
+
+// ---- CP3.1: one row per requested change, and drafts for changes that still need information. The scripted
+// provider's title suggestion stands in for a model's; the panel labels it "AI-generated" like any suggestion, and the
+// provider badge says "not AI". Nothing here confirms anything: every card is rejected again.
+
+interface Outcome {
+  state: string;
+  missing: string[];
+  suggestions: { field: string; text: string; ai_generated: boolean }[];
+  candidates: { ref: string; label: string }[];
+}
+interface Asked {
+  status: string;
+  workflow: string;
+  operations: Outcome[];
+  proposals: { id: string; kind: string }[];
+}
+
+/** The newest turn, pinned (lastTurn() follows the conversation as it grows). */
+async function pinned(page: Page) {
+  const turns = panel(page).getByTestId("ai-turn");
+  return turns.nth((await turns.count()) - 1);
+}
+
+async function asked(page: Page, question: string): Promise<Asked> {
+  return (await ask(page, question)) as unknown as Asked;
+}
+
+/** Clicks a draft control and returns the server's answer to the draft action (a new turn, no model call). */
+async function act(page: Page, click: () => Promise<void>): Promise<Asked> {
+  const response = page.waitForResponse((r) => r.url().includes("/assistant/ask/") && r.request().method() === "POST");
+  await click();
+  const r = await response;
+  expect(r.ok(), `draft action → ${r.status()}`).toBeTruthy();
+  const sent = r.request().postDataJSON() as { question: string; draft_action?: unknown };
+  expect(sent.question).toBe(""); // only the control's action is sent, never typed chat text
+  expect(sent.draft_action).toBeTruthy();
+  await expect(lastTurn(page).getByTestId("ai-answer")).toBeVisible();
+  return (await r.json()) as Asked;
+}
+
+const pendingIds = async (page: Page) =>
+  (await call<{ proposals: { id: string }[] }>(page, "GET", `/api/projects/${projectId}/assistant/proposals/`)).proposals.map((p) => p.id);
+
+async function rejectAll(page: Page) {
+  for (const id of await pendingIds(page)) await call(page, "POST", `/api/assistant/proposals/${id}/reject/`, {});
+}
+
+/** Selects a wall of the open version that has no task, so a new task needs no "add another task?" answer. */
+async function selectFreeWall(page: Page): Promise<string> {
+  const { versionId } = await page.evaluate(() => window.__bim1.source());
+  const walls = await call<{ results: { global_id: string }[] }>(page, "GET", `/api/versions/${versionId}/elements/?ifc_class=IFCWALL`);
+  for (const w of walls.results) {
+    const tasks = await call<{ results: unknown[] }>(page, "GET", `/api/projects/${projectId}/tasks/?global_id=${encodeURIComponent(w.global_id)}`);
+    if (!tasks.results.length) {
+      await page.evaluate((g) => window.__bim1.selectElement(g), w.global_id);
+      return w.global_id;
+    }
+  }
+  throw new Error("every wall has a task");
+}
+
+test("drafts: a missing title is asked for; the AI-generated suggestion is used only when accepted or edited", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const m = await signIn(browser, "demo.manager", demo["demo.manager"]);
+  const page = m.page;
+  await enter(m);
+  await rejectAll(page);
+  await openPanel(page);
+  await selectFreeWall(page);
+
+  // No title: a draft asks for it. The suggestion is labelled as AI-generated; no card, nothing stored.
+  const a = await asked(page, "Create a task for the selected wall");
+  expect([a.status, a.workflow]).toEqual(["needs_clarification", "operational"]);
+  expect(a.operations.map((o) => [o.state, o.missing])).toEqual([["needs_input", ["title"]]]);
+  expect(a.operations[0].suggestions).toEqual([{ field: "title", text: "Inspect the element", ai_generated: true }]);
+  expect(a.proposals).toEqual([]);
+  const first = await pinned(page);
+  const draft = first.getByTestId("ai-draft");
+  await expect(first.getByTestId("ai-op")).toHaveAttribute("data-state", "needs_input");
+  await expect(first.getByTestId("ai-op")).toContainText("Needs information");
+  await expect(draft).toContainText("Not a proposal: nothing can be confirmed until the missing information is given.");
+  await expect(draft.getByTestId("ai-suggestion")).toContainText("AI-generated suggestion “Inspect the element”");
+  await expect(draft.getByTestId("ai-suggestion")).toContainText("Check it before you use it.");
+  await expect(draft.getByTestId("ai-proposal-confirm")).toHaveCount(0);
+  await expect(first.getByTestId("ai-proposal")).toHaveCount(0);
+  await expect(first.getByTestId("ai-prepared")).toHaveText("No proposal was prepared in this answer: nothing will change.");
+  expect(await pendingIds(page)).toEqual([]);
+
+  // Edit the suggestion, then use it: the card has the user's edited title. The old draft closes.
+  await draft.getByTestId("ai-suggestion-edit").click();
+  const input = draft.getByTestId("ai-draft-input");
+  await expect(input).toHaveValue("Inspect the element");
+  await expect(input).toBeFocused();
+  await input.pressSequentially(" for cracks");
+  const edited = await act(page, () => draft.getByTestId("ai-draft-use").click());
+  expect([edited.workflow, edited.proposals.map((p) => p.kind)]).toEqual(["draft_action", ["create_task"]]);
+  const second = await pinned(page);
+  await expect(second.locator(".ai-q")).toContainText("Title: Inspect the element for cracks");
+  const card = second.getByTestId("ai-proposal");
+  await expect(card).toContainText("Inspect the element for cracks");
+  await expect(card).toHaveAttribute("data-state", "pending");
+  await expect(draft).toHaveAttribute("data-open", "false");
+  await expect(draft).toContainText("This draft is no longer open.");
+  await expect(draft.getByTestId("ai-draft-use")).toHaveCount(0);
+  await card.getByTestId("ai-proposal-reject").click();
+  await expect(card).toHaveAttribute("data-state", "rejected");
+
+  // Accept the suggestion as it is.
+  await asked(page, "Create a task for the selected wall");
+  const third = await pinned(page);
+  const accepted = await act(page, () => third.getByTestId("ai-suggestion-accept").click());
+  expect(accepted.proposals.map((p) => p.kind)).toEqual(["create_task"]);
+  const fourth = await pinned(page);
+  await expect(fourth.locator(".ai-q")).toContainText("Accept the AI-generated suggestion (title): “Inspect the element”");
+  await expect(fourth.getByTestId("ai-proposal")).toContainText("Inspect the element");
+  await fourth.getByTestId("ai-proposal-reject").click();
+  await expect(fourth.getByTestId("ai-proposal")).toHaveAttribute("data-state", "rejected");
+
+  // Cancel: nothing is prepared, and nothing waits.
+  await asked(page, "Create a task for the selected wall");
+  const fifth = await pinned(page);
+  const cancelled = await act(page, () => fifth.getByTestId("ai-draft-cancel").click());
+  expect([cancelled.operations.map((o) => o.state), cancelled.proposals]).toEqual([["cancelled"], []]);
+  await expect(lastTurn(page).getByTestId("ai-answer")).toContainText("The draft was cancelled. Nothing was prepared.");
+  expect(await pendingIds(page)).toEqual([]);
+  await m.context.close();
+});
+
+test("requested changes: one row per change, and a choice when a name matches several tasks", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const m = await signIn(browser, "demo.manager", demo["demo.manager"]);
+  const page = m.page;
+  await enter(m);
+  await rejectAll(page);
+  await openPanel(page);
+  const light = await task(page, "Mount ceiling light G-02");
+  const basin = await task(page, "Install washbasin G-01");
+  const to = ["low", "normal", "high"].find((p) => p !== light.priority && p !== basin.priority)!;
+
+  // Three changes: two proposals and one refusal, each with its own row; the cards stay the only way to confirm.
+  const a = await asked(page, `Change the priority of "Mount ceiling light G-02", "Install washbasin G-01" and "Paint the moon" to ${to}`);
+  expect(a.operations.map((o) => o.state)).toEqual(["prepared", "prepared", "not_found"]);
+  const turn = await pinned(page);
+  const rows = turn.getByTestId("ai-op");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Proposal ready");
+  await expect(rows.nth(0)).toContainText("Confirm or reject it on its card.");
+  await expect(rows.nth(2)).toHaveAttribute("data-state", "not_found");
+  await expect(rows.nth(2)).toContainText("Not found");
+  await expect(turn.getByTestId("ai-proposal")).toHaveCount(2);
+  await expect(turn.getByTestId("ai-draft")).toHaveCount(0);
+  for (const id of a.proposals.map((p) => p.id)) await call(page, "POST", `/api/assistant/proposals/${id}/reject/`, {});
+
+  // "Mount ceiling light" names two tasks: the user chooses; nothing is prepared before that.
+  const g02 = await task(page, "Mount ceiling light G-02");
+  const to2 = ["low", "normal", "high"].find((p) => p !== g02.priority)!;
+  const c = await asked(page, `Change the priority of "Mount ceiling light" to ${to2}`);
+  expect(c.operations[0].state).toBe("choose");
+  expect(c.operations[0].candidates.map((x) => x.label).sort()).toEqual(["Mount ceiling light G-01", "Mount ceiling light G-02"]);
+  expect(c.proposals).toEqual([]);
+  const choose = await pinned(page);
+  await expect(choose.getByTestId("ai-draft-choice")).toHaveCount(2);
+  const chosen = await act(page, () => choose.getByTestId("ai-draft-choice").filter({ hasText: "G-02" }).click());
+  expect(chosen.proposals.length).toBe(1);
+  const card = (await pinned(page)).getByTestId("ai-proposal");
+  await expect(card).toContainText("Mount ceiling light G-02");
+  await expect(card).toContainText(`→ ${to2}`);
+  await card.getByTestId("ai-proposal-reject").click();
+  await expect(card).toHaveAttribute("data-state", "rejected");
+  expect((await task(page, "Mount ceiling light G-02")).row_version).toBe(g02.row_version);
+  await m.context.close();
+});
+
+test("worker in Finnish: a missing comment is asked for, never invented; a priority change is refused alone", async ({ browser }) => {
+  const w = await signIn(browser, "demo.installer", demo["demo.installer"]);
+  const page = w.page;
+  await page.getByTestId("lang-switch").selectOption("fi");
+  await enter(w);
+  await openPanel(page);
+  const window = await task(page, "Install window 1-01");
+
+  const a = await asked(page, 'Mark "Install window 1-01" as blocked');
+  expect(a.operations.map((o) => [o.state, o.missing])).toEqual([["needs_input", ["comment"]]]);
+  expect(a.operations[0].suggestions).toEqual([]); // no reason is made up for the worker
+  const turn = await pinned(page);
+  const draft = turn.getByTestId("ai-draft");
+  await expect(draft).toContainText("Luonnos");
+  await expect(draft).toContainText("Ei ehdotus");
+  await expect(draft.getByTestId("ai-suggestion")).toHaveCount(0);
+  await draft.getByTestId("ai-draft-input").fill("Karmi puuttuu työmaalta");
+  const set = await act(page, () => draft.getByTestId("ai-draft-use").click());
+  expect(set.proposals.map((p) => p.kind)).toEqual(["update_task"]);
+  const card = (await pinned(page)).getByTestId("ai-proposal");
+  await expect(card).toContainText("Käynnissä → Estetty");
+  await expect(card).toContainText("Karmi puuttuu työmaalta");
+  await card.getByRole("button", { name: "Hylkää" }).click();
+  await expect(card).toHaveAttribute("data-state", "rejected");
+
+  // A worker cannot change priorities: refused, and no other change (such as a status) is offered instead.
+  const p = await asked(page, 'Change the priority of "Install window 1-01" to low');
+  expect([p.status, p.operations.map((o) => o.state), p.proposals]).toEqual(["not_permitted", ["not_permitted"], []]);
+  await expect(lastTurn(page).getByTestId("ai-proposal")).toHaveCount(0);
+  await expect(lastTurn(page).getByTestId("ai-draft")).toHaveCount(0);
+  expect((await task(page, "Install window 1-01")).row_version).toBe(window.row_version);
+  await page.getByTestId("lang-switch").selectOption("en");
+  await w.context.close();
 });

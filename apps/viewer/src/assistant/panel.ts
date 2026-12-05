@@ -5,6 +5,9 @@
  *   missing and why, and a details line (tokens, time, provider). Model output is never inserted as HTML.
  * - CP3: proposal cards (proposals.ts). The assistant prepares; only the user's Confirm click executes, and the card
  *   then shows the committed result. Pending proposals are listed again after a reload.
+ * - CP3.1: one row per requested change with the server's outcome, and drafts (drafts.ts) for changes that still
+ *   need information. A draft's controls (accept or edit an AI-generated suggestion, type a value, choose, cancel)
+ *   are sent as a draft action: no model call, and the server checks the value. A draft is never confirmable.
  * - Hiding the panel keeps the conversation, the proposals, the typed question and a running request.
  * - 3D actions (Highlight, Isolate, Focus) are offered as buttons and run only when the user clicks one; the targets
  *   are then re-resolved by the server (targets endpoint) and applied only if nothing changed meanwhile.
@@ -16,7 +19,8 @@ import { ApiError, type Project } from "../api/client";
 import { lang, t, tv, type Key } from "../i18n";
 import type { Workspace } from "../tasks/workspace";
 import { el } from "../ui/dom";
-import { assistantApi, type Answer, type AssistantStatus, type Card, type ProposalCard, type Skipped, type ViewerActionType } from "./api";
+import { assistantApi, type Answer, type AssistantStatus, type Card, type DraftAction, type ProposalCard, type Skipped, type ViewerActionType } from "./api";
+import { Drafts } from "./drafts";
 import { Proposals } from "./proposals";
 import { explainSelected, suggestions } from "./suggestions";
 import type { AiView } from "./viewerActions";
@@ -44,7 +48,9 @@ export interface PanelHost {
 }
 
 interface Turn {
+  /** The question, or for a draft action what the user did (built here, never sent to the server). */
   question: string;
+  action?: DraftAction;
   pending: boolean;
   started: number;
   runId: string;
@@ -71,6 +77,7 @@ export class AssistantPanel {
   private readonly cancel: HTMLButtonElement;
   private readonly working: HTMLElement;
   private readonly proposals: Proposals;
+  private readonly drafts: Drafts;
   /** When the user last confirmed a proposal: reference cards read before it may be out of date. */
   private changedAt = 0;
   /** Scroll to the latest turn at the next render (also when the answer arrived while the panel was hidden). */
@@ -108,6 +115,10 @@ export class AssistantPanel {
       },
       accessChanged: () => void host.ws.check(),
       redraw: () => this.render(),
+    });
+    this.drafts = new Drafts({
+      send: (action, label) => void this.run("", label, action),
+      busy: () => !!this.inflight,
     });
     host.aiView.subscribe(() => this.render());
   }
@@ -150,6 +161,7 @@ export class AssistantPanel {
     this.turns = [];
     this.conversation = null;
     this.proposals.clear();
+    this.drafts.clear(); // drafts live in the conversation token: they go with it
     this.changedAt = 0;
     this.render();
   }
@@ -178,13 +190,19 @@ export class AssistantPanel {
 
   async ask(raw: string): Promise<void> {
     const question = raw.trim();
+    if (!question || question.length > MAX_QUESTION) return;
+    await this.run(question, question);
+  }
+
+  /** Sends a question, or a draft action (question empty, shown: what the user did). One request at a time. */
+  private async run(question: string, shown: string, action?: DraftAction): Promise<void> {
     const project = this.project;
-    if (!question || !project || this.inflight || question.length > MAX_QUESTION) return;
+    if (!project || this.inflight) return;
     const gen = this.gen;
     const v = this.host.viewer();
-    const turn: Turn = { question, pending: true, started: Date.now(), runId: crypto.randomUUID() };
+    const turn: Turn = { question: shown, action, pending: true, started: Date.now(), runId: crypto.randomUUID() };
     this.turns.push(turn);
-    this.input.value = "";
+    if (!action) this.input.value = "";
     const ctrl = (this.inflight = new AbortController());
     this.timer = window.setInterval(() => this.renderWorking(), 1000);
     this.render(true);
@@ -196,16 +214,20 @@ export class AssistantPanel {
         conversation: this.conversation,
         run_id: turn.runId,
         viewer,
+        ...(action ? { draft_action: action } : {}),
       }, ctrl.signal);
       if (gen !== this.gen) return; // the project or access changed while waiting: never show it
       turn.answer = answer;
       this.conversation = answer.conversation;
       this.proposals.add(answer.proposals ?? [], true);
+      if (answer.drafts) this.drafts.update(answer.drafts);
     } catch (e) {
       if (gen !== this.gen) return;
       turn.error = this.errorText(e, ctrl.signal.aborted);
+      if (action && e instanceof ApiError && e.code === "draft_expired") this.drafts.drop(action.draft);
       if (e instanceof ApiError && (e.code === "conversation_reset" || e.code === "ai_access_changed")) {
         this.conversation = null;
+        this.drafts.clear();
         void this.host.ws.check(); // a role change or revocation then resets the panel
       }
     } finally {
@@ -337,6 +359,10 @@ export class AssistantPanel {
     const readOnly = el("p", t("ai.readOnly"), "muted small");
     const ctx = this.contextLine();
     const scrollTop = this.body.scrollTop;
+    // A draft field being typed into keeps its focus and caret across the redraw (its value is kept by drafts.ts).
+    const active = document.activeElement instanceof HTMLElement && this.body.contains(document.activeElement) ? document.activeElement : null;
+    const focusKey = active?.dataset.focusKey;
+    const caret = active instanceof HTMLInputElement ? [active.selectionStart, active.selectionEnd] : null;
     const recovered = this.proposals.renderRecovered();
     this.body.replaceChildren(...(recovered ? [recovered] : []), ...this.turns.map((x) => this.renderTurn(x)));
     if (!this.turns.length) this.body.append(el("p", t("ai.empty"), "muted"));
@@ -384,6 +410,13 @@ export class AssistantPanel {
       this.body.scrollTop = Math.max(0, last.offsetTop - this.body.offsetTop - 4);
       this.wantLatest = false;
     } else this.body.scrollTop = scrollTop;
+    if (focusKey && !this.root.hidden) {
+      const again = this.body.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(focusKey)}"]`);
+      again?.focus({ preventScroll: true });
+      if (again instanceof HTMLInputElement && caret?.[0] != null && again.type === "text") {
+        again.setSelectionRange(caret[0], caret[1] ?? caret[0]);
+      }
+    }
   }
 
   private contextLine(): HTMLElement {
@@ -422,6 +455,8 @@ export class AssistantPanel {
     answer.dataset.testid = "ai-answer";
     if (a.status !== "answered") answer.append(el("p", t(`ai.status.${a.status}` as Key), "ai-status"));
     answer.append(this.renderText(turn, a));
+    const ops = this.drafts.render(a); // which changes are ready and which still need information (CP3.1)
+    if (ops) answer.append(ops);
     if (a.proposals?.length) {
       const list = el("div", undefined, "ai-proposals");
       for (const card of a.proposals) list.append(this.proposals.render(card.id));
@@ -604,7 +639,7 @@ export class AssistantPanel {
 }
 
 const TEXT_KEYS = Object.fromEntries(
-  ["ai_disabled", "ai_unavailable", "ai_timeout", "ai_busy", "ai_quota", "ai_incomplete", "ai_context_too_large", "ai_access_changed", "conversation_reset", "ai_cancelled", "invalid_question"].map((c) => [`ai.err.${c}`, true]),
+  ["ai_disabled", "ai_unavailable", "ai_timeout", "ai_busy", "ai_quota", "ai_incomplete", "ai_context_too_large", "ai_access_changed", "conversation_reset", "ai_cancelled", "invalid_question", "draft_expired", "invalid_value", "invalid_action"].map((c) => [`ai.err.${c}`, true]),
 );
 
 function cardTitle(c: Card): string {

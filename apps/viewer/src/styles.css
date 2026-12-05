@@ -338,6 +338,31 @@ body.assistant-open .app-overlay { right: var(--ai-w); }
 .proposal-result { margin-top: 4px; padding: 4px 6px; border-radius: 6px; background: #f0fdf4; }
 .proposal-result p { margin: 2px 0; }
 .ai-prepared { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+/* CP3.1: one row per requested change, and drafts (never confirmable: dashed, no Confirm button) */
+.ai-ops { margin: 6px 0; padding-left: 20px; font-size: 13px; }
+.ai-op { margin: 4px 0; }
+.ai-op-head { margin: 0; overflow-wrap: anywhere; }
+.ai-op > p.muted { margin: 2px 0; }
+.ai-op-state { font-size: 11px; padding: 1px 8px; border-radius: 999px; margin-right: 2px; white-space: nowrap; }
+.ai-op-state.ready { background: #eef2ff; color: #3730a3; }
+.ai-op-state.waiting { background: #fef3c7; color: #92400e; }
+.ai-op-state.refused { background: #fee2e2; color: var(--err); }
+.ai-op-state.neutral { background: #f1f5f9; color: var(--muted); }
+.ai-draft { border: 1px dashed #d97706; border-radius: 8px; padding: 6px 8px; margin: 4px 0 6px; background: #fffbeb; }
+.ai-draft[data-open="false"] { border-color: #cbd5e1; background: #f8fafc; }
+.ai-draft-head { margin: 0 0 4px; }
+.ai-draft-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #92400e; }
+.ai-draft-field { margin: 6px 0; }
+.ai-draft-field p { margin: 2px 0; }
+.ai-draft-line { display: flex; gap: 6px; align-items: flex-end; }
+.ai-draft-line.wrap { flex-wrap: wrap; }
+.ai-draft-input { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ai-draft-input input, .ai-draft-input select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; }
+.ai-draft-foot { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin-top: 6px; }
+.ai-suggestion { border-left: 3px solid #a78bfa; padding: 2px 6px 4px; margin: 4px 0; background: #faf5ff; border-radius: 4px; }
+.ai-suggestion p { margin: 2px 0; }
+.ai-badge { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: #ede9fe; color: #5b21b6; }
+.ai-suggestion-text { font-style: italic; overflow-wrap: anywhere; }
 .proposal[data-state="confirmed"], .proposal[data-state="rejected"], .proposal[data-state="expired"] { border-left-color: #94a3b8; }
 .ai-legend { position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #fff; border: 1px solid #c7d2fe; font-size: 13px; box-shadow: 0 4px 12px rgba(15, 23, 42, .08); }
 .ai-legend .swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--ai); display: inline-block; }
