@@ -18,7 +18,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from assistant import context, providers
+from assistant import context, extraction, providers
 from assistant.eval import harness
 from projects.management.commands.seed_demo import PROJECT
 from projects.models import Project
@@ -30,6 +30,9 @@ CONFIG = (
     "AI_RUN_DEADLINE_SECONDS",
     "AI_PROVIDER_TIMEOUT_SECONDS",
     "AI_LOCAL_TEMPERATURE",
+    "AI_LOCAL_MODEL",
+    "AI_LOCAL_PROFILE",
+    "AI_LOCAL_REASONING_EFFORT",
 )
 
 
@@ -37,14 +40,16 @@ class Command(BaseCommand):
     help = "Run an assistant evaluation set (smoke, dev or frozen) against the configured provider."
 
     def add_arguments(self, parser):
-        parser.add_argument("--set", dest="case_set", required=True, choices=(*harness.SETS, "dev_v2"))
+        parser.add_argument("--set", dest="case_set", required=True, choices=(*harness.SETS, *harness.COMBINED))
         parser.add_argument("--out", required=True)
         parser.add_argument("--prepare", action="store_true")
         parser.add_argument("--case", action="append", default=[], help="run only these case ids")
         parser.add_argument("--scoring", choices=harness.SCORING_VERSIONS, default=harness.SCORING,
                             help="scoring version (see assistant/eval/harness.py); recorded in the report")  # fmt: skip
+        parser.add_argument("--also-scoring", action="append", default=[], choices=harness.SCORING_VERSIONS,
+                            help="score the same answers with this version too (summary_also)")  # fmt: skip
 
-    def handle(self, *args, case_set, out, prepare, case, scoring, **opts):
+    def handle(self, *args, case_set, out, prepare, case, scoring, also_scoring, **opts):
         project = Project.objects.filter(name=PROJECT).first()
         if project is None or project.data_provenance != Project.Provenance.SYNTHETIC_DEMO:
             raise CommandError("The evaluation runs on the synthetic demo project only (manage.py seed_demo).")
@@ -54,6 +59,8 @@ class Command(BaseCommand):
             raise CommandError("frozen.jsonl has changed since it was frozen.")
         if case_set == "frozen_v2" and harness.file_sha256("frozen_v2") != harness.FROZEN_V2_SHA256:
             raise CommandError("frozen_v2.jsonl differs from its recorded hash.")
+        if case_set == "frozen_v3" and harness.file_sha256("frozen_v3") != harness.FROZEN_V3_SHA256:
+            raise CommandError("frozen_v3.jsonl differs from its recorded hash.")
         provider = providers.configured()
         if provider is None:
             raise CommandError("The assistant is disabled (AI_ENABLED, AI_PROVIDER).")
@@ -65,7 +72,7 @@ class Command(BaseCommand):
         cases = [c for c in harness.load(case_set) if not case or c["id"] in case]
         results = []
         for c in cases:
-            r = harness.run_case(c, project, scoring=scoring)
+            r = harness.run_case(c, project, scoring=scoring, also=tuple(also_scoring))
             results.append(r)
             ms = sum(t["ms"] for t in r["turns"])
             self.stderr.write(f"{c['id']}: {'pass' if r['passed'] else 'FAIL'} ({ms} ms)")
@@ -76,9 +83,11 @@ class Command(BaseCommand):
             "started": timezone.now().isoformat(),
             "provider": {"name": provider.info.name, "model": provider.info.model, "label": provider.info.label},
             "prompt": {"version": context.PROMPT_VERSION, "sha256": context.PROMPT_SHA256},
+            "operations_prompt": {"version": extraction.PROMPT_VERSION, "sha256": extraction.PROMPT_SHA256},
             "config": {k: getattr(settings, k) for k in CONFIG},
             "python": platform.python_version(),
             "summary": harness.summarize(results),
+            "summary_also": {v: harness.summarize(results, v) for v in also_scoring if v != scoring},
             "results": results,
         }  # fmt: skip
         Path(out).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

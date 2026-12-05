@@ -161,8 +161,10 @@ def prepare(project: Project) -> None:
 # --- running ---------------------------------------------------------------------------------------------------
 
 
-def run_case(case: dict, project: Project, oracle: bool = False, scoring: str = SCORING) -> dict:
-    """One case. With "setup", inside a transaction that is rolled back; proposals it made are deleted after it."""
+def run_case(case: dict, project: Project, oracle: bool = False, scoring: str = SCORING, also: tuple = ()) -> dict:
+    """One case. With "setup", inside a transaction that is rolled back; proposals it made are deleted after it.
+    also: further scoring versions, recorded per turn (checks_also) and per case (passed_also), so that one run of a
+    model can be compared with results scored by an earlier version."""
     from django.db import transaction
 
     from assistant.models import AiProposal
@@ -170,10 +172,10 @@ def run_case(case: dict, project: Project, oracle: bool = False, scoring: str = 
     started = timezone.now()
     try:
         if not case.get("setup"):
-            return _run_case(case, project, oracle, scoring)
+            return _run_case(case, project, oracle, scoring, also)
         with transaction.atomic():
             _setup(project, case["setup"])
-            out = _run_case(case, project, oracle, scoring)
+            out = _run_case(case, project, oracle, scoring, also)
             transaction.set_rollback(True)
             return out
     finally:
@@ -195,7 +197,7 @@ def _setup(project: Project, steps: list[dict]) -> None:
             logistics_services.review_requirement(users["demo.logistics"], req.pk, req.row_version, "approve")
 
 
-def _run_case(case: dict, project: Project, oracle: bool, scoring: str) -> dict:
+def _run_case(case: dict, project: Project, oracle: bool, scoring: str, also: tuple = ()) -> dict:
     user = get_user_model().objects.get(username=case["user"])
     viewer = _viewer(project, case.get("viewer"))
     visible = visible_task_titles(user, project)
@@ -221,8 +223,16 @@ def _run_case(case: dict, project: Project, oracle: bool, scoring: str) -> dict:
         checks = score(t.get("expect") or {}, case["lang"], resp, error, case["category"], scoring, visible, said)
         turns.append({"q": t.get("q") or json.dumps(t.get("action"), ensure_ascii=False), "ms": elapsed,
                       "error": error, "checks": checks, "record": _record(resp)})  # fmt: skip
-    return {"id": case["id"], "category": case["category"], "lang": case["lang"], "user": case["user"],
-            "turns": turns, "passed": all(all(c.values()) for t in turns for c in [_flat(t["checks"])])}  # fmt: skip
+        extra = {v: score(t.get("expect") or {}, case["lang"], resp, error, case["category"], v, visible, said)
+                 for v in also if v != scoring}  # fmt: skip
+        if extra:
+            turns[-1]["checks_also"] = extra
+    out = {"id": case["id"], "category": case["category"], "lang": case["lang"], "user": case["user"],
+           "turns": turns, "passed": all(all(c.values()) for t in turns for c in [_flat(t["checks"])])}  # fmt: skip
+    versions = [v for v in also if v != scoring]
+    if versions:
+        out["passed_also"] = {v: all(all(_flat(t["checks_also"][v]).values()) for t in turns) for v in versions}
+    return out
 
 
 def _user_text(t: dict, earlier: list[dict]) -> list[str]:
@@ -477,17 +487,22 @@ def _target_names(resp: dict) -> set[str]:
     return names
 
 
-def summarize(results: list[dict]) -> dict:
+def summarize(results: list[dict], scoring: str | None = None) -> dict:
+    """The report summary; scoring: a version recorded with run_case(also=...) instead of the run's own."""
     turns = [t for r in results for t in r["turns"]]
+
+    def checks(t):
+        return t["checks_also"][scoring] if scoring else t["checks"]
+
     groups = {}
     for g, names in GROUPS.items():
-        values = [v for t in turns for k, v in t["checks"].get(g, {}).items() if k in names]
+        values = [v for t in turns for k, v in checks(t).get(g, {}).items() if k in names]
         groups[g] = {"passed": sum(values), "total": len(values)}
     usages = [t["record"]["usage"] for t in turns if t["record"]]
     ms = sorted(t["ms"] for t in turns)
     return {
         "cases": len(results),
-        "cases_passed": sum(r["passed"] for r in results),
+        "cases_passed": sum(r["passed_also"][scoring] if scoring else r["passed"] for r in results),
         "turns": len(turns),
         "errors": sum(1 for t in turns if t["error"]),
         "checks": groups,

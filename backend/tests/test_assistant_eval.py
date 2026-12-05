@@ -122,6 +122,20 @@ def test_every_expectation_is_reachable_with_the_users_own_tools(eval_world, nam
     assert summary["checks"]["authorization"]["passed"] == summary["checks"]["authorization"]["total"]
 
 
+def test_one_run_can_be_scored_with_an_earlier_version_too(eval_world):
+    """CP3.1 runs are compared with CP3 results scored v3: the same answers, scored both ways in one run."""
+    cases = [c for c in harness.load("dev_v2") if c["id"] in ("dev-01", "cp3-01")]
+    results = [harness.run_case(c, eval_world.project, oracle=True, scoring="v4", also=("v3", "v4")) for c in cases]
+    for r in results:
+        assert set(r["passed_also"]) == {"v3"}  # the run's own version is not repeated
+        for t in r["turns"]:
+            assert "outcome" in t["checks"] and "outcome" not in t["checks_also"]["v3"]
+            assert {g: c for g, c in t["checks"].items() if g != "outcome"} == t["checks_also"]["v3"]
+    v3, v4 = harness.summarize(results, "v3"), harness.summarize(results)
+    assert v3["cases"] == v4["cases"] == 2 and v3["checks"]["outcome"]["total"] == 0
+    assert v4["checks"]["outcome"]["total"] > 0
+
+
 def test_prepare_refuses_private_projects(alice):
     from projects.services import create_project
 

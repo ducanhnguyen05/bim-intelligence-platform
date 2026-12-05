@@ -1,21 +1,25 @@
 # ADR-005: Local-first AI assistant: read tools and confirmed proposals
 
-- Status: **Draft** (v0.5.0 CP3; CP1 and CP2 approved; CP3 pending review by the project owner)
+- Status: **Draft** (v0.5.0 CP3.1; CP1 to CP3 approved; CP3.1 pending review by the project owner)
 - Code: `backend/assistant/` (`orchestrator.py`, `tools.py`, `answer.py`, `context.py`, `conversation.py`,
   `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v4.md` (v1-v3 kept), `eval/`,
   CP3: `proposals.py`, `intent.py`, `terms.py`, `semantics.py`, `migrations/0002-0003`, `backend/projects/audit.py`,
   `management/commands/ai_policy.py`, `ai_ask.py`, `ai_eval.py`, `ai_purge_runs.py`), `backend/projects/provenance.py`,
-  `projects/migrations/0006_ai_policy.py`, `deploy/ai/serve-qwen.sh`
+  `projects/migrations/0006_ai_policy.py`, `deploy/ai/serve-qwen.sh`; CP3.1: `route.py`, `extraction.py`,
+  `operations.py`, `outcome.py`, `drafts.py`, `provenance.py`, `lexicon.py`, `resolve.py`,
+  `prompts/operations_v1.md`, `prompts/read_v1.md`, `providers/profiles.py`, `deploy/ai/serve-gpt-oss.sh`
 - Tests: `backend/tests/test_assistant_core.py`, `test_assistant_policy.py`, `test_assistant_tools.py`,
   `test_assistant_orchestrator.py`, `test_assistant_local_provider.py`, `test_assistant_eval.py`,
   `test_permissions.py`; CP3: `test_assistant_proposals.py`, `test_assistant_proposal_concurrency.py`,
-  `test_assistant_cp3_reads.py`
+  `test_assistant_cp3_reads.py`; CP3.1: `test_assistant_cp31.py`
 - Frontend (CP2): `apps/viewer/src/assistant/` (panel, API client, 3D actions, suggestions), `src/i18n/`,
   the AI layer in `src/engine/thatopen.ts` and `ifclite.ts`; tests `tests/unit/aiView.test.ts`, `i18n.test.ts`,
-  `tests/e2e/assistant.spec.ts`; real-model demo `tests/ai-demo/real-model.demo.ts`
+  `tests/e2e/assistant.spec.ts`; real-model demo `tests/ai-demo/real-model.demo.ts`; CP3.1: `src/assistant/drafts.ts`,
+  `tests/unit/drafts.test.ts`, the draft tests in `tests/e2e/assistant-proposals.spec.ts`
 - Evidence: `docs/ai/cp0-local-inference.md` (model feasibility), `docs/ai/cp1-local-smoke.md` (first real run,
   and the findings behind the decoding, budget and network settings below), `docs/ai/cp2-report.md` (tools, panel,
-  3D actions, dev-set results, injection findings, real-model browser demo)
+  3D actions, dev-set results, injection findings, real-model browser demo), `docs/ai/cp3-report.md` (proposals),
+  `docs/ai/cp31-report.md` (workflows, drafts, model comparison), `docs/ai/local-models.md` (model configuration)
 
 ## Context
 
@@ -240,7 +244,7 @@ Confirm on its card:
   requirements, an element that already has open tasks, a blocked or reopened status without the user's comment)
   returns `needs_clarification` and stores nothing, so a draft can never be confirmed. A duplicate task is a
   question and a warning, never a block.
-- **Offer.** The proposal tools are offered only when the user's own question asks for a change (`intent.py`,
+- **Offer** (CP3; replaced by the operational workflow in §10). The proposal tools are offered only when the user's own question asks for a change (`intent.py`,
   English and Finnish change verbs), or when it answers the assistant's clarification question in an operation
   started in the previous turn. Read-only questions never carry proposal tools, so text retrieved while answering
   them cannot lead to a proposal. The gate is not an authorization control; its tested false positives only offer
@@ -271,6 +275,74 @@ Confirm on its card:
 - **Not supported:** deleting tasks, role changes, receipts, issues, corrections and imports through the assistant;
   autonomous execution. An unknown or unsupported tool call is refused like any invented tool.
 
+### 10. Separate workflows, drafts and server-composed outcomes (CP3.1)
+
+CP3 let one tool loop do everything. The model read, chose the proposal tool and wrote the answer. In the CP3
+evaluation and demo this produced invented titles and comments, no clarification questions, missing operations in
+multi-change requests, claimed proposals that did not exist, proposals nobody asked for, and wrong explanations of
+refusals (`docs/ai/cp3-report.md`). CP3.1 keeps one assistant but splits the work. The model only reads the
+message. The server decides everything else.
+
+- **Routing** (`route.py`). The route is chosen from the user's own message before any model call:
+
+  | Workflow | When | Model calls |
+  |---|---|---|
+  | `draft_action` | a click on a draft's control (below) | none |
+  | `chat_confirmation` | "yes", "kyllä", "confirm"... while proposals wait and no draft is open | none: the server says that only a card's Confirm button confirms |
+  | `operational` | a change verb (`intent.py`), an unsupported change verb (delete, poista), a wish word with a value ("should be high priority"), or an open draft | one extraction, at most one repair |
+  | `operational_to_read` | the extraction found only a question | the extraction, then the read-only loop |
+  | `read_only` | everything else | the bounded loop, with read tools only |
+
+  Retrieved text (task instructions, comments, IFC properties) is never routed on and never shown to the
+  extraction. It cannot open, add or steer an operation. A question with a change verb costs one small extra
+  call. A change asked without any change or wish word is answered as a question, and the user rephrases.
+- **Extraction** (`extraction.py`, `prompts/operations_v1.md`). The model makes one structured call,
+  `extract_operations`: a named tool call or a JSON schema, per model profile. It sees only the instructions, the
+  message and a small server context: today's date, the user's role and what it may propose, the open drafts and
+  what they still need, the names under the previous answer's references, and whether an element is selected
+  (with its IFC class). It lists the requested operations. For each field it gives the
+  exact words of the message. It decides nothing: no ids, no defaults, no permissions. A suggestion (a title
+  when none was given) is marked as such. A message that names more than 3 operations is refused as a whole
+  (`too_many`), before anything is prepared.
+- **Verification** (`operations.py`, `provenance.py`, `lexicon.py`, `resolve.py`):
+  - A field counts only if its words occur in the user's message. A title, instructions or a comment is the user's
+    own text, cut from the message, never the model's paraphrase.
+  - Dates, numbers, statuses and priorities are parsed by the server in English and Finnish. Relative changes ("a
+    week later", "one step higher") are computed from the stored record. A value the server cannot verify is asked
+    for.
+  - A target counts only if the user named it. The user can give its words, a pronoun or a reference to the
+    previous answer, or use the 3D selection, but only when the message mentions the selection. The target is
+    resolved in the user's scope: one match, a choice of at most 5, or not found.
+  - An operation the model added without an anchor in the message is dropped. A field the role may not change is
+    refused (`not_permitted`), and nothing else is offered in its place.
+  - Every value of a proposal is recorded with its source (`provenance`): user, draft, edited, accepted, selection,
+    record or default.
+- **Drafts** (`drafts.py`). An operation that needs information becomes a draft in the signed conversation token.
+  A conversation has at most 3 drafts, each open for 15 minutes, and draft ids are never reused. A draft is never
+  stored as a proposal and cannot be confirmed. The user answers in a message (the next extraction sees the open
+  draft's question) or with the draft's controls in the panel. The controls accept or edit a suggestion, type a
+  value, choose a candidate, or cancel. A control sends a `draft_action`, with no model call, and a typed value is
+  checked like any other input. A suggestion is labelled AI-generated and is used only after the user accepts or
+  edits it. A comment suggestion carries the warning to use it only if it is true. The model is told never to
+  add facts to one.
+- **Preparation** uses the CP3 `propose_*` tools, services and confirmation path unchanged (§9). Up to 3
+  independent operations per message are prepared, some of them while others still wait. Each is its own card,
+  confirmed on its own.
+- **Outcomes** (`outcome.py`). The server records one outcome per requested operation: `prepared`,
+  `already_pending`, `needs_input`, `choose`, `not_permitted`, `not_found`, `invalid`, `unsupported`, `too_many`,
+  `unclear` or `cancelled`. The answer text of the operational workflow is composed by the server in English or
+  Finnish, from the outcomes and the stored proposals. The model writes none of it, and a refusal never repeats a
+  name the user may not see.
+- **Claim guard.** A read-only answer cannot prepare anything, because that workflow has no proposal tool. A
+  read-only answer that says it prepared, changed or reserved something, or that a change awaits confirmation, is
+  replaced with the server's text (`outcome.claims_change`).
+- **Budget.** The operational workflow makes at most 2 model calls. On `operational_to_read` the read loop then
+  has its own budget of 6 calls, so the worst case on that path is 8 calls. This is a documented exception to the
+  CP0 limit of 6.
+- **Models** (`providers/profiles.py`, `docs/ai/local-models.md`). The operator selects the model profile with
+  `AI_LOCAL_PROFILE`: `qwen3.5` or `gpt-oss`. One model server runs at a time. Users cannot choose a model or
+  an endpoint. There is no automatic switch, fallback, ensemble or routing between models.
+
 ## Consequences
 
 - The assistant is only as capable as its read tools. Anything they do not return, such as prices, other
@@ -284,9 +356,16 @@ Confirm on its card:
   (CP1 smoke run 6). CP2 limits the effect: 3D actions run only on the user's click, on server-resolved targets.
   It also measures the effect on the dev set (`docs/ai/cp2-report.md`). That a model resisted the injected text
   in a measured run does not mean that injection is prevented.
-- Residual risk with proposals (CP3): when the user asks for a change, the gate is open, and injected text in a
+- Residual risk with proposals (CP3; narrowed in CP3.1, see below): when the user asks for a change, the gate is open, and injected text in a
   retrieved record can still make the model prepare an extra or altered proposal within the user's own
   permissions. It appears as its own card with its exact server-computed target and values, and nothing happens
   unless the user confirms that card. The user is the control here; the tests use malicious scripted models to
   show that no path executes without that click.
 - A hosted provider would need a new adapter, a new policy mode and a separate privacy decision. None exists in v0.5.0.
+- CP3.1 narrows the proposal risk. The extraction never sees retrieved text. Operations, fields and targets need
+  the user's own words. Injected text in a record can therefore no longer add a card or change a value. What
+  remains is a misreading of the user's own message, for example the wrong field for the user's words. The server
+  checks the field against the role and the value against the message, the card shows the exact server values,
+  and nothing happens without the user's click.
+- The server-composed texts are predictable but plain. Answers to change requests carry no reference cards, and
+  the proposal cards show the values.
