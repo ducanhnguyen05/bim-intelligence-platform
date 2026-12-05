@@ -1,4 +1,9 @@
-"""The operation-intent gate (v0.5.0 CP3, ADR-005 §9): offer the propose_* tools only when the user asks for a change.
+"""The change-request patterns (v0.5.0 CP3, ADR-005 §9; since CP3.1 used by route.py to choose the workflow).
+
+CP3.1 note: CP3 used these patterns to offer the propose_* tools inside the model loop. Since CP3.1 no model loop
+offers them: a matching message goes to the operational workflow (route.py, extraction.py, operations.py), where
+the server prepares proposals itself; an open draft, not the previous answer's status, keeps follow-ups there.
+The rest of this note describes the CP3 gate and stays true of the patterns.
 
 Why: CP1 showed that an instruction inside retrieved task text could steer the model's choice of actions. With
 proposal tools that would mean an unsolicited pending proposal. The gate keeps the proposal tools out of the model's
@@ -41,12 +46,3 @@ FI = (
     r"|\b(varaa|varata|varaisitko|varaatko|varataan)\b|\bkohdista materiaali"
 )
 OPERATION = re.compile(f"{EN}|{FI}", re.IGNORECASE)
-
-
-def requested(question: str, turns: list[dict]) -> bool:
-    """Whether this turn offers the proposal tools: the question asks for a change, or it answers the assistant's
-    clarification question in an operation started in the previous turn."""
-    if OPERATION.search(question or ""):
-        return True
-    last = turns[-1] if turns else None
-    return bool(last and last.get("op") and last.get("st") == "needs_clarification")

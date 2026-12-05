@@ -1,7 +1,7 @@
 """Assistant endpoints (ADR-005).
 
 GET  /api/projects/<id>/assistant/       whether the assistant can be used here, by whom, with which provider
-POST /api/projects/<id>/assistant/ask/   one question -> one validated answer (synchronous, bounded)
+POST /api/projects/<id>/assistant/ask/   one question (or one draft action) -> one answer (synchronous, bounded)
 POST /api/assistant/runs/<run_id>/cancel/  stop the caller's own run at its next check
 GET  /api/projects/<id>/assistant/proposals/        the caller's own pending proposals here (page reload, CP3)
 GET  /api/assistant/proposals/<id>/                 one of the caller's own proposals
@@ -66,6 +66,7 @@ class AssistantAskView(APIView):
             run_id=data.get("run_id"),
             session_key=request.session.session_key,
             viewer=data.get("viewer"),
+            draft_action=data.get("draft_action"),  # CP3.1: a draft's controls; then no question is needed
         )
         try:
             return Response(orchestrator.ask(req))

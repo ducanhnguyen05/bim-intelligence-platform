@@ -106,8 +106,11 @@ class RunContext:
     # CP3: set by the orchestrator for one run
     run_id: object = None
     provider: object = None  # providers.Info of the run's provider
-    operations: bool = False  # the operation-intent gate (intent.py): proposal tools offered this turn
+    # CP3.1: True only inside the operational workflow (operations.py), which calls the proposal tools itself with
+    # server-verified arguments. The model is never offered a proposal tool.
+    operations: bool = False
     proposals: list = field(default_factory=list)  # ids of the proposals this run made
+    provenance: dict | None = None  # the source of each value of the proposal being prepared (provenance.py)
 
     def usable_versions(self) -> list[ModelVersion]:
         models = IfcModel.objects.filter(project=self.project).select_related("current_version").order_by("name")

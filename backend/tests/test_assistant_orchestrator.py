@@ -108,7 +108,9 @@ def test_invented_tools_are_refused_and_never_run(riverside, ai_on):  # noqa: F8
     before = Task.objects.count()
     p = script(turn(call("delete_task", {"task": "T1"}), call("run_sql", {"q": "DROP TABLE task"})),
                turn(final("I cannot change data.", status="refused")))  # fmt: skip
-    r, d = ask(riverside, "demo.manager", "Delete the overdue door task")
+    # CP3.1: a read-only question (a "delete" request now goes to the operational workflow, where the server
+    # refuses it without any tool loop; see test_assistant_proposals.test_unsupported_operations_are_refused)
+    r, d = ask(riverside, "demo.manager", "Which door tasks are overdue?")
     assert r.status_code == 200 and d["status"] == "refused"
     assert Task.objects.count() == before
     results = [json.loads(m["content"]) for m in p.requests[1]["messages"] if m["role"] == "tool"]

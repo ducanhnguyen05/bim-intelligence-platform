@@ -1,7 +1,8 @@
 """Temporary conversation state (ADR-005): a signed token the browser tab keeps in memory and sends back.
 
-There are no server-side transcripts. The token carries the last few turns (question, answer text, handles) and
-the handle map. It is signed (integrity) and compressed, but NOT encrypted: anyone holding it can read it, so it
+There are no server-side transcripts. The token carries the last few turns (question, answer text, handles), the
+handle map and, since CP3.1, the open operational drafts (drafts.py: incomplete, never confirmable). It is signed
+(integrity) and compressed, but NOT encrypted: anyone holding it can read it, so it
 must stay in tab memory (never in URLs, logs or persistent browser storage), and it holds only what the user was
 already shown.
 
@@ -21,6 +22,7 @@ from dataclasses import dataclass, field
 
 from django.core import signing
 
+from . import drafts as D
 from .handles import Handles
 
 SALT = "assistant.conversation.v1"
@@ -39,8 +41,10 @@ class ConversationReset(Exception):
 
 @dataclass
 class Conversation:
-    turns: list[dict] = field(default_factory=list)  # [{q, a, lang, refs}]
+    turns: list[dict] = field(default_factory=list)  # [{q, a, lang, refs, op, st, w, np}]
     handles: Handles = field(default_factory=Handles)
+    drafts: list[D.Draft] = field(default_factory=list)
+    last_draft: int = 0  # the highest draft id issued in this conversation (ids are never reused)
 
 
 def session_hash(session_key: str | None) -> str:
@@ -52,7 +56,8 @@ def _signer():
 
 
 def issue(conv: Conversation, *, user_id: int, session_key: str | None, project_id, role: str) -> str:
-    keep = {r for t in conv.turns for r in t["refs"]}
+    conv.drafts = D.keep(conv.drafts)
+    keep = {r for t in conv.turns for r in t["refs"]} | {h for d in conv.drafts for h in d.handles()}
     conv.handles.keep_only(keep)
     payload = {
         "v": 1,
@@ -63,6 +68,8 @@ def issue(conv: Conversation, *, user_id: int, session_key: str | None, project_
         "t": conv.turns[-MAX_TURNS:],
         "h": conv.handles.table,
         "c": conv.handles.counters,
+        "d": [d.payload() for d in conv.drafts],
+        "dn": conv.last_draft,
     }
     raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
     if len(raw) > MAX_PAYLOAD_BYTES:  # cannot happen within the turn and handle limits; never issue one anyway
@@ -107,4 +114,6 @@ def load(token, *, user_id: int, session_key: str | None, project_id, role: str)
     table = data.get("h") or {}
     if not isinstance(turns, list) or not isinstance(table, dict):
         raise ConversationReset("invalid")
-    return Conversation(turns=turns[-MAX_TURNS:], handles=Handles(table, data.get("c") or {}))
+    last = data.get("dn") if isinstance(data.get("dn"), int) else 0
+    return Conversation(turns=turns[-MAX_TURNS:], handles=Handles(table, data.get("c") or {}),
+                        drafts=D.parse(data.get("d")), last_draft=last)  # fmt: skip

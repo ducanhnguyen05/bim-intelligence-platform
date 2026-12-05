@@ -8,8 +8,9 @@ Network rules, enforced on every request:
 - plain HTTP only (loopback or a private model host), no TLS;
 - the key is read from AI_LOCAL_API_KEY_FILE when needed and sent only in the Authorization header.
 
-Model settings (CP0): tool_choice "required" or a named tool, strict tool schemas, thinking off, the CP0 sampling
-reference; one tool call per turn (CP1: without it the model sometimes emitted many calls in one turn).
+Model settings: tool_choice "required" or a named tool, strict tool schemas, one tool call per turn (CP1: without it
+the model sometimes emitted many calls in one turn). What differs per model (thinking switch, sampling, reasoning
+effort, how a schema-bound output is requested) comes from the profile in AI_LOCAL_PROFILE (profiles.py, CP3.1).
 Reasoning text, if a server returns any, is discarded.
 """
 
@@ -25,10 +26,9 @@ from pathlib import Path
 
 from django.conf import settings
 
+from . import profiles
 from .base import Info, Provider, ProviderError, ToolCall, Turn, Usage
 
-SAMPLING = {"top_p": 0.8, "top_k": 20, "presence_penalty": 0.0}  # the CP0 reference; temperature: AI_LOCAL_TEMPERATURE
-NO_THINKING = {"enable_thinking": False}
 _KEY = re.compile(r"[\x21-\x7e]{8,512}")
 
 
@@ -57,6 +57,17 @@ def resolve_endpoint(base_url: str) -> tuple[str, int, str, str]:
 class LocalProvider(Provider):
     def __init__(self):
         self.info = Info("local", settings.AI_LOCAL_MODEL, f"Local model ({settings.AI_LOCAL_MODEL_LABEL})", True)
+        self.profile = profiles.get(settings.AI_LOCAL_PROFILE)
+
+    def _options(self, max_tokens: int) -> dict:
+        p = self.profile
+        body = {"model": self.info.model, "max_tokens": max_tokens, **p.sampling,
+                "temperature": settings.AI_LOCAL_TEMPERATURE}  # fmt: skip
+        if p.chat_template_kwargs:
+            body["chat_template_kwargs"] = p.chat_template_kwargs
+        if p.reasoning_effort:  # only for a model that takes it (gpt-oss); the setting overrides the profile
+            body["reasoning_effort"] = settings.AI_LOCAL_REASONING_EFFORT or p.reasoning_effort
+        return body
 
     # --- transport ------------------------------------------------------------------------------------------
     def _key(self) -> str:
@@ -116,18 +127,26 @@ class LocalProvider(Provider):
 
     # --- interface ------------------------------------------------------------------------------------------
     def generate(self, messages, tools, tool_choice, max_tokens, timeout) -> Turn:
-        body = {
-            "model": self.info.model,
-            "messages": messages,
-            "tools": tools,
-            "tool_choice": tool_choice,
-            "parallel_tool_calls": False,  # one call per turn, enforced in the grammar (vLLM: maxItems 1)
-            "max_tokens": max_tokens,
-            "chat_template_kwargs": NO_THINKING,
-            **SAMPLING,
-            "temperature": settings.AI_LOCAL_TEMPERATURE,
-        }
-        data = self._request("POST", "/chat/completions", body, timeout)
+        body = {**self._options(max_tokens), "messages": messages, "tools": tools, "tool_choice": tool_choice}
+        if self.profile.parallel_tool_calls is not None:
+            body["parallel_tool_calls"] = self.profile.parallel_tool_calls  # vLLM: maxItems 1 in the grammar
+        return self._turn(self._request("POST", "/chat/completions", body, timeout))
+
+    def structured(self, messages, tool, max_tokens, timeout) -> Turn:
+        if self.profile.structured != "json_schema":
+            return super().structured(messages, tool, max_tokens, timeout)
+        fn = tool["function"]
+        schema = {"name": fn["name"], "schema": fn["parameters"], "strict": True}
+        body = {**self._options(max_tokens), "messages": messages,
+                "response_format": {"type": "json_schema", "json_schema": schema}}  # fmt: skip
+        turn = self._turn(self._request("POST", "/chat/completions", body, timeout))
+        if turn.text and not turn.tool_calls:  # the JSON answer, as a call of the requested tool
+            turn.tool_calls = [ToolCall("structured_0", fn["name"], turn.text)]
+            turn.text = ""
+        return turn
+
+    @staticmethod
+    def _turn(data: dict) -> Turn:
         try:
             choice = data["choices"][0]
             msg = choice.get("message") or {}
@@ -140,7 +159,7 @@ class LocalProvider(Provider):
             usage = data.get("usage") or {}
             return Turn(
                 tool_calls=calls,
-                text=(msg.get("content") or "")[:4000],
+                text=(msg.get("content") or "")[:8000],
                 finish=str(choice.get("finish_reason") or "stop"),
                 usage=Usage(int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)),
             )
@@ -149,8 +168,9 @@ class LocalProvider(Provider):
 
     def count_tokens(self, messages, tools) -> tuple[int, str]:
         """Exact prompt size with the model's chat template and tool formatting (vLLM /tokenize)."""
-        body = {"model": self.info.model, "messages": messages, "tools": tools, "add_generation_prompt": True,
-                "chat_template_kwargs": NO_THINKING}  # fmt: skip
+        body = {"model": self.info.model, "messages": messages, "tools": tools, "add_generation_prompt": True}
+        if self.profile.chat_template_kwargs:
+            body["chat_template_kwargs"] = self.profile.chat_template_kwargs
         data = self._request("POST", "/tokenize", body, 10, root=True)
         count = data.get("count")
         if not isinstance(count, int):

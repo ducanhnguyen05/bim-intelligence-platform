@@ -27,6 +27,9 @@ class AiRun(models.Model):
     provider = models.CharField(max_length=16)
     model = models.CharField(max_length=100)
     prompt_version = models.CharField(max_length=40)
+    # CP3.1: read_only, operational, operational_to_read (the extraction found only a question), draft_action,
+    # chat_confirmation (route.py). Empty for runs before CP3.1.
+    workflow = models.CharField(max_length=24, blank=True, default="")
     language = models.CharField(max_length=2)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.RUNNING)
     error_code = models.CharField(max_length=40, blank=True, default="")

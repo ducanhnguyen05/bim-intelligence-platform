@@ -50,6 +50,12 @@ class Provider:
     def generate(self, messages: list[dict], tools: list[dict], tool_choice, max_tokens: int, timeout: float) -> Turn:
         raise NotImplementedError
 
+    def structured(self, messages: list[dict], tool: dict, max_tokens: int, timeout: float) -> Turn:
+        """One call whose output must follow `tool`'s parameter schema (CP3.1 extraction). By default a named
+        function call; a provider may instead ask for a JSON-schema response and return it as a call of that tool."""
+        return self.generate(messages, [tool], {"type": "function", "function": {"name": tool["function"]["name"]}},
+                             max_tokens, timeout)  # fmt: skip
+
     def count_tokens(self, messages: list[dict], tools: list[dict]) -> tuple[int, str]:
         """(tokens, method): "tokenizer" when the model's own tokenizer and chat template were used."""
         raise NotImplementedError

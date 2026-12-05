@@ -427,6 +427,8 @@ def _record(ctx: RunContext, kind: str, stored: dict, preview: dict, expected: d
         return Result("refused", {"reason": "proposal_limit", "detail": f"At most {MAX_PER_RUN} proposals per "
                                   "question. Tell the user which ones you prepared and ask them to send the rest in "
                                   "another message."})  # fmt: skip
+    if ctx.provenance:  # CP3.1: where each value came from, shown on the card and kept with the proposal
+        preview = {**preview, "provenance": dict(ctx.provenance)}
     now = timezone.now()
     with transaction.atomic():
         with connection.cursor() as c:  # serializes the limit check of one user in one project
@@ -483,6 +485,12 @@ def card(p: AiProposal, now=None) -> dict:
         "stale": p.failure_code in STALE_CODES,
         "decided_at": p.decided_at.isoformat() if p.decided_at else None,
     }
+
+
+def has_pending(user, project: Project) -> bool:
+    """Whether the user has a proposal here waiting for a decision (routing a chat "yes", CP3.1)."""
+    return AiProposal.objects.filter(project=project, user=user, state=State.PENDING,
+                                     expires_at__gt=timezone.now()).exists()  # fmt: skip
 
 
 def cards_for_run(user, run_id) -> list[dict]:

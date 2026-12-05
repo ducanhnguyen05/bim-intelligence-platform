@@ -21,7 +21,7 @@ from django.conf import settings
 
 from .tools import RunContext
 
-PROMPT_VERSION = "system_v4"
+PROMPT_VERSION = "read_v1"  # CP3.1: the read-only workflow (system_v4 without the proposal rule)
 _PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 PROMPT = _PROMPT_PATH.read_text(encoding="utf-8")
 PROMPT_SHA256 = hashlib.sha256(PROMPT.encode()).hexdigest()

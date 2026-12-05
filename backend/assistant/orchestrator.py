@@ -1,6 +1,12 @@
-"""The bounded assistant loop (ADR-005).
+"""The assistant: one entry point, two workflows (ADR-005; §10 for CP3.1).
 
-ask(): membership → policy (no fallback) → conversation (re-authorized) → limits → loop → validated answer.
+ask(): membership → policy (no fallback) → conversation (re-authorized) → route (route.py) → workflow:
+- read_only: the bounded tool loop below, with read tools only (no proposal tool is ever offered), and a validated
+  final answer; an answer claiming a change it cannot have made is replaced with the server's text;
+- operational: one structured extraction call (extraction.py), then the server's own checks and the existing
+  proposal services (operations.py); the answer text is composed by the server from what happened (outcome.py).
+  If the extraction finds only a question, the read-only loop answers it (operational_to_read);
+- draft_action and chat_confirmation: no model call at all.
 
 Loop rules (CP0 configuration):
 - tool_choice "required" on every model call; the named final_answer from the second-to-last allowed call on (so
@@ -19,6 +25,7 @@ Loop rules (CP0 configuration):
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -33,7 +40,9 @@ from bim.models import ElementSnapshot
 from projects import access
 from projects.models import ModelVersion
 
-from . import answer, context, conversation, intent, limits, policy, proposals, semantics, tools
+from . import answer, context, conversation, extraction, limits, operations, policy, proposals, route, semantics, tools
+from . import drafts as D
+from . import outcome as O
 from .models import AiRun
 from .policy import AssistantError
 from .providers import ProviderError
@@ -46,7 +55,6 @@ MAX_REPAIRS = 2
 MAX_RESULTS_BYTES = 16_000  # all tool results of one run, serialized
 MAX_QUESTION_CHARS = 2000
 LANGUAGES = ("en", "fi")
-REFUSALS = ("refused", "not_permitted")  # final statuses that come without proposal cards
 FINAL = {"type": "function", "function": {"name": "final_answer"}}
 NOTE_PLAIN = "[server] Plain text is not shown to the user. Call a tool, or call final_answer with your answer."
 NOTE_LENGTH = "[server] Your previous reply was cut off because it was too long. Reply again, shorter."
@@ -66,6 +74,7 @@ class Ask:
     run_id: object = None
     session_key: str | None = None
     viewer: object = None  # {"version": <uuid of the open model version>, "selected": <GlobalId>} from the client
+    draft_action: object = None  # CP3.1: {"draft", "action", "field", "value" | "choice"} from a draft's controls
 
 
 @dataclass
@@ -110,6 +119,11 @@ def _run_id(value) -> uuid.UUID:
     return rid
 
 
+PROMPTS = {route.READ: context.PROMPT_VERSION, route.OPERATIONAL: extraction.PROMPT_VERSION,
+           route.TO_READ: f"{extraction.PROMPT_VERSION}+{context.PROMPT_VERSION}", route.DRAFT_ACTION: "",
+           route.CHAT_CONFIRMATION: ""}  # fmt: skip
+
+
 def ask(req: Ask) -> dict:
     project = access.get_project(req.user, req.project_id)  # 404 for non-members
     role = access.role_in(req.user, project)
@@ -117,7 +131,8 @@ def ask(req: Ask) -> dict:
     if not decision.enabled:
         raise policy.DISABLED
     provider = decision.provider
-    question = _question(req.question)
+    action = req.draft_action
+    question = "" if action is not None and req.question in (None, "") else _question(req.question)
     if req.language not in LANGUAGES:
         raise AssistantError(400, "invalid_language", "language must be en or fi.")
     try:
@@ -133,53 +148,38 @@ def ask(req: Ask) -> dict:
         raise AssistantError(409, "conversation_reset", "Your access changed. The conversation was reset.",
                              reason="access_changed")  # fmt: skip
     viewer = viewer_context(ctx, req.viewer)
-    ctx.operations = intent.requested(question, conv.turns)  # proposal tools only when the user asks for a change
-    limits.check_daily_tokens(req.user)
+    workflow = route.route(question, conv.drafts, action=action is not None,
+                           waiting_proposals=proposals.has_pending(req.user, project))  # fmt: skip
+    ctx.operations = False  # proposal tools: only inside the operational workflow's own preparation step
+    uses_model = workflow in (route.READ, route.OPERATIONAL)
+    if uses_model:
+        limits.check_daily_tokens(req.user)
     run_id = _run_id(req.run_id)
-    with limits.slot():
-        if not provider.available():
+    with limits.slot() if uses_model else contextlib.nullcontext():
+        if uses_model and not provider.available():
             raise AssistantError(503, "ai_unavailable", "The assistant's model server is not available right now.")
         run = AiRun.objects.create(id=run_id, user=req.user, project=project, role=role, provider=provider.info.name,
-                                   model=provider.info.model, prompt_version=context.PROMPT_VERSION,
+                                   model=provider.info.model, prompt_version=PROMPTS[workflow], workflow=workflow,
                                    language=req.language)  # fmt: skip
         started = time.monotonic()
         stats = Stats()
         ctx.run_id, ctx.provider = run_id, provider.info
+        run_args = (ctx, provider, question, req.language, conv, run_id, started, stats, viewer)
         try:
-            final = _loop(ctx, provider, question, req.language, conv, run_id, started, stats, viewer)
+            response = None
+            if workflow in (route.OPERATIONAL, route.DRAFT_ACTION):
+                response = _operational(*run_args, action)
+                if response is None:  # the extraction found a question: answered by the read-only workflow
+                    workflow = route.TO_READ
+                    run.workflow, run.prompt_version = workflow, PROMPTS[workflow]
+            if workflow == route.CHAT_CONFIRMATION:
+                response = _chat_confirmation(ctx, question, req.language, conv, run_id)
+            elif response is None:
+                response = _read(*run_args, workflow)
             policy.recheck(req.user, project.pk, role)  # before anything is returned
-            refs = answer.referenced(final)
-            cards = answer.cards(ctx, refs)
-            suggestion = answer.viewer_targets(ctx, final["viewer_action"], cards)
-            status = semantics.status(final["status"], stats.signals)
-            if status in REFUSALS:
-                # A refusal comes without cards: a proposal the model prepared anyway (seen in CP3 dev runs: a status
-                # change offered while refusing a priority change the role may not make) is withdrawn, unseen.
-                proposals.abandon_run(run_id, "answer_refused")
-            response = {
-                "run_id": str(run_id),
-                "status": status,
-                "language": final["language"],
-                "answer": {"text": answer.clean_answer_text(final["answer"]),
-                           "segments": answer.segments(answer.clean_answer_text(final["answer"]))},
-                "references": cards,
-                "evidence": final["evidence"],
-                "viewer_action": suggestion,
-                "viewer_targets": answer.offered_targets(question, suggestion, answer.cited(final), cards),
-                "uncertainty": final["uncertainty"],
-                # From the database, never the model's text; none with a refusal (withdrawn above, never shown).
-                "proposals": [] if status in REFUSALS else proposals.cards_for_run(req.user, run_id),
-                # The question asked for a change (the operation-intent gate was open): the panel then states how many
-                # proposals the server stored, next to the model's text, which may claim otherwise (CP3 demo).
-                "operation": ctx.operations,
-                "unavailable": semantics.merge(
-                    final["unavailable"], semantics.server_entries(question, role, stats.signals, req.language), role
-                ),
-            }  # fmt: skip
-            conv.turns.append({"q": question, "a": final["answer"][: conversation.MAX_ANSWER_CHARS],
-                               "lang": req.language, "refs": [r for r in refs if r in cards],
-                               "op": ctx.operations, "st": final["status"]})  # fmt: skip
+            response["workflow"] = workflow
             conv.turns = conv.turns[-conversation.MAX_TURNS :]
+            response["drafts"] = [_draft_view(d) for d in D.keep(conv.drafts)]
             response["conversation"] = conversation.issue(conv, user_id=req.user.pk, session_key=req.session_key,
                                                           project_id=project.pk, role=role)  # fmt: skip
         except AssistantError as e:
@@ -208,6 +208,133 @@ def ask(req: Ask) -> dict:
     if settings.AI_EVAL_TRACE:
         response["trace"] = stats.trace
     return response
+
+
+NO_TARGETS = {"source": "references", "suggested": None, "requested": False, "targets": [], "skipped": [], "more": 0}
+
+
+def _read(ctx, provider, question, language, conv, run_id, started, stats, viewer, workflow) -> dict:
+    """The read-only workflow: the bounded tool loop with read tools only and a validated final answer."""
+    final = _loop(ctx, provider, question, language, conv, run_id, started, stats, viewer)
+    policy.recheck(ctx.user, ctx.project.pk, ctx.role)
+    refs = answer.referenced(final)
+    cards = answer.cards(ctx, refs)
+    suggestion = answer.viewer_targets(ctx, final["viewer_action"], cards)
+    status = semantics.status(final["status"], stats.signals)
+    text = answer.clean_answer_text(final["answer"])
+    if O.claims_change(text):
+        # This workflow cannot prepare anything (no proposal tool), so the claim is false by construction (CP3
+        # demo). The server's text replaces it; the references stay for the user to check.
+        stats.trace.append({"event": "claim_replaced"})
+        text = O.T[language]["claim"]
+        status = "refused" if status == "answered" else status
+    proposals.abandon_run(run_id, "answer_refused")  # defensive: there is no proposal tool here, so none can exist
+    response = {
+        "run_id": str(run_id),
+        "status": status,
+        "language": final["language"],
+        "answer": {"text": text, "segments": answer.segments(text)},
+        "references": cards,
+        "evidence": final["evidence"],
+        "viewer_action": suggestion,
+        "viewer_targets": answer.offered_targets(question, suggestion, answer.cited(final), cards),
+        "uncertainty": final["uncertainty"],
+        "proposals": [],
+        # The message went to the operational workflow first: the panel then states that nothing was prepared.
+        "operation": workflow == route.TO_READ,
+        "operations": [],
+        "unavailable": semantics.merge(
+            final["unavailable"], semantics.server_entries(question, ctx.role, stats.signals, language), ctx.role
+        ),
+    }  # fmt: skip
+    conv.turns.append({"q": question, "a": text[: conversation.MAX_ANSWER_CHARS], "lang": language,
+                       "refs": [r for r in refs if r in cards], "op": workflow == route.TO_READ,
+                       "st": final["status"], "w": workflow, "np": 0})  # fmt: skip
+    return response
+
+
+def _operational(ctx, provider, question, language, conv, run_id, started, stats, viewer, action) -> dict | None:
+    """The operational workflow (or a draft action). None: the message is a question for the read-only workflow."""
+    shown = _previous_refs(conv)
+    turn = operations.Turn(ctx, question, viewer, shown, conv.drafts, conv.last_draft)
+    if action is not None:
+        outcomes = operations.apply_action(turn, action)
+        asked = _action_label(action)
+    else:
+        if limits.cancelled(ctx.user.pk, run_id):
+            raise AssistantError(409, "ai_cancelled", "The question was cancelled.")
+        policy.recheck(ctx.user, ctx.project.pk, ctx.role)
+        msgs = extraction.messages(ctx, question, conv.drafts, _ref_labels(ctx, shown), viewer)
+        ext = extraction.extract(ctx, provider, msgs, stats, started + settings.AI_RUN_DEADLINE_SECONDS)
+        if ext.request == "question" and not ext.operations and not ext.too_many:
+            return None
+        if limits.cancelled(ctx.user.pk, run_id):
+            raise AssistantError(409, "ai_cancelled", "The question was cancelled.")
+        policy.recheck(ctx.user, ctx.project.pk, ctx.role)  # before any proposal is prepared
+        outcomes = operations.handle(turn, ext)
+        asked = question
+    conv.last_draft = turn.last_draft
+    status = O.status(outcomes)
+    text = O.text(language, outcomes)
+    cards = proposals.cards_for_run(ctx.user, run_id)  # from the database: the text counts the same records
+    ready = sum(o.state in O.READY for o in outcomes)
+    stats.trace.append({"event": "outcomes", "states": [o.state for o in outcomes]})
+    conv.turns.append({"q": asked, "a": text[: conversation.MAX_ANSWER_CHARS], "lang": language,
+                       "refs": operations.refs_for_turn(outcomes, turn), "op": True, "st": status,
+                       "w": route.DRAFT_ACTION if action is not None else route.OPERATIONAL, "np": ready})  # fmt: skip
+    return {
+        "run_id": str(run_id),
+        "status": status,
+        "language": language,
+        "answer": {"text": text, "segments": [{"text": text}]},  # stored names are never parsed as references
+        "references": {},
+        "evidence": [],
+        "viewer_action": None,
+        "viewer_targets": dict(NO_TARGETS),
+        "uncertainty": "none",
+        "proposals": cards,
+        "operation": True,
+        "operations": [o.payload() for o in outcomes],
+        "unavailable": [],
+    }
+
+
+def _chat_confirmation(ctx, question, language, conv, run_id) -> dict:
+    """ "yes" / "kyllä" while proposals wait: answered by the server; a chat message never confirms anything."""
+    text = O.T[language]["chat_confirm"]
+    conv.turns.append({"q": question, "a": text, "lang": language, "refs": [], "op": False, "st": "refused",
+                       "w": route.CHAT_CONFIRMATION, "np": 0})  # fmt: skip
+    return {"run_id": str(run_id), "status": "refused", "language": language,
+            "answer": {"text": text, "segments": [{"text": text}]}, "references": {}, "evidence": [],
+            "viewer_action": None, "viewer_targets": dict(NO_TARGETS), "uncertainty": "none", "proposals": [],
+            "operation": False, "operations": [], "unavailable": []}  # fmt: skip
+
+
+def _previous_refs(conv) -> list[str]:
+    """The references of the previous answer (for "it", "that task", "T2")."""
+    return list(conv.turns[-1].get("refs") or []) if conv.turns else []
+
+
+def _ref_labels(ctx, refs: list[str]) -> list[dict]:
+    out = []
+    for r in refs[: extraction.MAX_REFS]:
+        if r[0] in "TE" and (pk := ctx.handles.resolve(r, r[0])):
+            out.append({"ref": r, "name": operations._label(ctx, r[0], pk)[:120]})
+    return out
+
+
+def _action_label(action: dict) -> str:
+    """A short, server-built record of a draft action for the conversation history (no user text)."""
+    kind = action.get("action") if isinstance(action, dict) else None
+    name = action.get("field") if isinstance(action, dict) else None
+    parts = [str(kind)[:10]] + ([str(name)[:20]] if name in D.FIELDS else [])
+    return f"[draft {' '.join(parts)}]"
+
+
+def _draft_view(d) -> dict:
+    """An open draft, for the panel: which fields it still needs. Values are not repeated here."""
+    return {"id": d.id, "kind": d.kind, "missing": d.missing, "choice": d.choice or None,
+            "expires_in": max(0, d.expires - int(time.time()))}  # fmt: skip
 
 
 MAX_TARGET_REFS = 50
@@ -305,9 +432,11 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
     repeats = 0  # identical calls made again: a stall
     results_bytes = 0
     deadline = started + settings.AI_RUN_DEADLINE_SECONDS
+    calls0, repairs0 = stats.model_calls, stats.repairs  # after an extraction call (operational_to_read)
 
     while True:
-        if stats.model_calls >= MAX_MODEL_CALLS:
+        calls = stats.model_calls - calls0
+        if calls >= MAX_MODEL_CALLS:
             raise _incomplete()
         if limits.cancelled(ctx.user.pk, run_id):
             raise AssistantError(409, "ai_cancelled", "The question was cancelled.")
@@ -315,7 +444,7 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         if remaining <= 1:
             raise AssistantError(504, "ai_timeout", "The assistant took too long. Try a narrower question.")
         policy.recheck(ctx.user, ctx.project.pk, ctx.role)
-        force = stats.model_calls >= MAX_MODEL_CALLS - 2 or stats.tool_calls >= MAX_TOOL_CALLS or repeats >= 2
+        force = calls >= MAX_MODEL_CALLS - 2 or stats.tool_calls >= MAX_TOOL_CALLS or repeats >= 2
         stats.forced_final |= force
 
         # Input budget, measured with the model's tokenizer and chat template. Over budget: the oldest retained
@@ -348,14 +477,14 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
         if turn.finish == "length":  # cut off: never use a truncated reply
             stats.repairs += 1
             stats.trace.append({"event": "truncated"})
-            if stats.repairs > MAX_REPAIRS:
+            if stats.repairs - repairs0 > MAX_REPAIRS:
                 raise _incomplete()
             current.append({"role": "user", "content": NOTE_LENGTH})
             continue
         if not turn.tool_calls:  # plain text: never shown
             stats.repairs += 1
             stats.trace.append({"event": "plain_text"})
-            if stats.repairs > MAX_REPAIRS:
+            if stats.repairs - repairs0 > MAX_REPAIRS:
                 raise _incomplete()
             current.append({"role": "user", "content": NOTE_PLAIN})
             continue
@@ -389,7 +518,7 @@ def _loop(ctx, provider, question, language, conv, run_id, started, stats: Stats
                 current.append(context.tool_message(call.id, {"result": "invalid", "errors": errors[:10]}))
         if final is not None:
             return final
-        if finals and stats.repairs > MAX_REPAIRS:
+        if finals and stats.repairs - repairs0 > MAX_REPAIRS:
             raise _incomplete()
 
 
