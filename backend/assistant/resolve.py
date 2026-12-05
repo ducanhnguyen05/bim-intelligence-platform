@@ -25,7 +25,7 @@ from projects.models import ProjectMembership
 from tasks.api import scope_for
 from tasks.models import Task
 
-from . import terms
+from . import lexicon, terms
 from .lexicon import norm
 from .tools import RunContext
 
@@ -105,8 +105,22 @@ def _exact(words: str, items: list[tuple[str, str]]) -> list[str]:
     return [pk for pk, n in hits if len(n.split()) == longest]
 
 
-def _search_words(words: str, drop: set[str]) -> str:
-    return " ".join(w for w in words.split() if w not in drop)
+# How many, not which: the extraction may give the material with its quantity ("kuusi saranaa", "6 hinges").
+QUANTITY_WORDS = {w for w in lexicon.NUMBER_WORDS if " " not in w} | {
+    "pcs", "pc", "piece", "pieces", "kpl", "kappale", "kappaletta", "kappaleen", "x"}  # fmt: skip
+_AMOUNT = re.compile(r"\d+(?:[.,]\d+)?(?:kpl|pcs|x)?")
+
+
+def _singular(word: str) -> tuple[str, ...]:
+    """An English plural also matches its singular here ("hinges" a "Certified fire door hinge")."""
+    w = word.lower()
+    if len(w) < 4 or not w.endswith("s") or w.endswith("ss"):
+        return ()
+    return (w[:-1], w[:-2]) if w.endswith("es") else (w[:-1],)
+
+
+def _search_words(words: str, drop: set[str], numbers: bool = False) -> str:
+    return " ".join(w for w in words.split() if w not in drop and not (numbers and _AMOUNT.fullmatch(w)))
 
 
 def _pick(pks: list[str], source: str = "user") -> Resolution:
@@ -218,7 +232,9 @@ def resolve_requirement(task_pk, words: str | None) -> Resolution:
             norm(r.material.code), w)]  # fmt: skip
         if by_code:
             return _pick(by_code)
-        groups = terms.word_groups(_search_words(w, NOISE))
+        groups = [
+            (*g, *_singular(g[0])) for g in terms.word_groups(_search_words(w, NOISE | QUANTITY_WORDS, numbers=True))
+        ]
         if groups:
             named = [str(r.pk) for r in reqs if terms.matches(groups, r.material.name, r.material.code,
                                                                 r.material.category)]  # fmt: skip

@@ -758,3 +758,16 @@ def test_a_new_request_with_its_own_target_is_not_taken_as_the_answer(riverside,
     script(extracted(op("create_task", "")))
     r, d = ask(riverside, "demo.manager", "Also create a task.", conversation=d["conversation"], viewer=sel)
     assert d["proposals"] == [] and [o["missing"] for o in d["operations"]] == [["title"]]
+
+
+@pytest.mark.parametrize("words", ["kuusi saranaa", "6 saranaa", "6kpl saranoita", "two hinges"])
+def test_the_quantity_in_the_material_words_does_not_hide_the_material(riverside, ai_on, words):  # noqa: F811
+    # gpt-oss, cp31-14: "Varaa tehtävälle Hang door G-01 kuusi saranaa." with the material words "kuusi saranaa".
+    _hinges_for_hang_door(riverside)
+    q = f"Varaa tehtävälle Hang door G-01 {words}."
+    qty = "6" if words[0] in "6k" else "2"
+    script(extracted(op("reserve_material", "Hang door G-01", ("material", words, None), ("quantity", words, qty))))
+    r, d = ask(riverside, "demo.logistics", q, language="fi" if "saran" in words else "en")
+    assert r.status_code == 200, d
+    (card,) = d["proposals"]
+    assert (card["kind"], card["preview"]["quantity"]) == ("reserve_material", qty)
