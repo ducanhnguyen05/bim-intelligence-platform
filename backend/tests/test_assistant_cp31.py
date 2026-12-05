@@ -574,3 +574,66 @@ def test_a_money_amount_in_a_read_only_answer_is_removed(riverside, ai_on):  # n
     script(turn(final("Hang door G-01 is due on 18.12.2026; 4 pcs are reserved.")))
     r, d = ask(riverside, "demo.manager", "When is Hang door G-01 due?")
     assert d["answer"]["text"] == "Hang door G-01 is due on 18.12.2026; 4 pcs are reserved."
+
+
+def test_a_statement_answering_the_only_draft_is_not_sent_to_the_read_loop(riverside, ai_on):  # noqa: F811
+    # Qwen called the worker's reason a question; a statement is still the reply the draft asked for.
+    script(extracted(op("update_task", "Install window 1-01", ("status", "estetyksi", "blocked"))))
+    r, d = ask(riverside, "demo.installer", "Merkitse tehtävä Install window 1-01 estetyksi.", language="fi")
+    assert d["operations"][0]["missing"] == ["comment"]
+    p = script(extracted(request="question"))
+    r, d = ask(riverside, "demo.installer", "Ikkunan karmi on vaurioitunut kuljetuksessa.",
+               conversation=d["conversation"], language="fi")  # fmt: skip
+    assert (r.status_code, d["workflow"], len(p.requests)) == (200, "operational", 1)  # no read loop
+    (card,) = d["proposals"]
+    assert card["preview"]["comment"] == "Ikkunan karmi on vaurioitunut kuljetuksessa"
+
+
+@pytest.mark.parametrize("q", ["Onko ikkuna jo toimitettu?", "Mikä ikkunassa on vialla", "Show me the task first"])
+def test_a_question_with_an_open_draft_still_goes_to_the_read_loop(riverside, ai_on, q):  # noqa: F811
+    script(extracted(op("update_task", "Install window 1-01", ("status", "estetyksi", "blocked"))))
+    r, d = ask(riverside, "demo.installer", "Merkitse tehtävä Install window 1-01 estetyksi.", language="fi")
+    script(extracted(request="question"), turn(final("Ei tietoa.", language="fi")))
+    r, d = ask(riverside, "demo.installer", q, conversation=d["conversation"], language="fi")
+    assert r.status_code == 200, d
+    assert d["workflow"] == "operational_to_read" and d["proposals"] == [] and not AiProposal.objects.exists()
+
+
+def test_an_answer_with_the_wrong_kind_reaches_the_draft_only_with_values_of_the_drafts_kind(riverside, ai_on):  # noqa: F811
+    gid_view = viewer(riverside, "Door G-01")  # has the open task "Hang door G-01"
+    script(extracted(op("create_task", "selected", ("title", "Install door handle", None))))
+    r, d = ask(riverside, "demo.manager", 'Create a task "Install door handle" for the selected door.', viewer=gid_view)
+    assert d["operations"][0]["missing"] == ["additional_task"]
+    # Qwen answered draft 1 as an update_task; "add another task" exists only for a new task.
+    script(extracted(op("update_task", "", ("additional_task", "additional task", None), draft=1)))
+    r, d = ask(riverside, "demo.manager", "Yes, add it as an additional task.", conversation=d["conversation"],
+               viewer=gid_view)  # fmt: skip
+    (card,) = d["proposals"]
+    assert (card["kind"], card["preview"]["title"]) == ("create_task", "Install door handle")
+
+
+def test_an_elided_quote_counts_only_in_order_and_close_together():
+    msg = "Mark Install window 1-01 as completed, lower the priority of Commission and test circuits to normal."
+    assert P.contains(msg, "lower the priority... to normal")
+    assert P.contains(msg, "lower the priority … to normal")
+    assert not P.contains(msg, "to normal ... lower the priority")  # not in order
+    assert not P.contains(msg, "Mark ... normal")  # too far apart: never across operations
+    assert P.user_text("Call it Check the frame of door 1-01 now.", "Check ... door 1-01", "title") == \
+        "Check the frame of door 1-01"  # fmt: skip
+
+
+def test_an_elided_priority_in_a_three_operation_message_is_verified(riverside, ai_on):  # noqa: F811
+    script(extracted(
+        op("update_task", "Install window 1-01", ("status", "completed", "completed")),
+        op("update_task", "Commission and test circuits", ("priority", "lower the priority... to normal", "normal")),
+        op("create_task", "Door 1-01"),
+    ))  # fmt: skip
+    q = "Mark Install window 1-01 as completed, lower the priority of Commission and test circuits to normal, and " \
+        "create a task for Door 1-01."  # fmt: skip
+    r, d = ask(riverside, "demo.manager", q)
+    assert states(d) == ["prepared", "prepared", "needs_input"]
+    # The title for the new task, without a draft number, while it is the only draft of its kind waiting for one.
+    script(extracted(op("create_task", "", ("title", "Check the door 1-01 frame", None))))
+    r, d = ask(riverside, "demo.manager", 'Call it "Check the door 1-01 frame".', conversation=d["conversation"])
+    (card,) = d["proposals"]
+    assert (card["preview"]["title"], card["preview"]["element"]["name"]) == ("Check the door 1-01 frame", "Door 1-01")

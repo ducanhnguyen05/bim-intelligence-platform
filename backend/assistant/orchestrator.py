@@ -269,7 +269,9 @@ def _operational(ctx, provider, question, language, conv, run_id, started, stats
         policy.recheck(ctx.user, ctx.project.pk, ctx.role)
         msgs = extraction.messages(ctx, question, conv.drafts, _ref_labels(ctx, shown), viewer)
         ext = extraction.extract(ctx, provider, msgs, stats, started + settings.AI_RUN_DEADLINE_SECONDS)
-        if ext.request == "question" and not ext.operations and not ext.too_many:
+        # A question goes to the read-only workflow; a statement answering the only open draft stays here.
+        question_only = ext.request == "question" and not ext.operations and not ext.too_many
+        if question_only and not operations.answers_draft(turn, ext):
             return None
         if limits.cancelled(ctx.user.pk, run_id):
             raise AssistantError(409, "ai_cancelled", "The question was cancelled.")

@@ -309,7 +309,10 @@ message. The server decides everything else.
     own text, cut from the message, never the model's paraphrase.
   - Dates, numbers, statuses and priorities are parsed by the server in English and Finnish. Relative changes ("a
     week later", "one step higher") are computed from the stored record. A value the server cannot verify is asked
-    for.
+    for. In a message with one operation, a status or priority whose words the model copied inexactly ("estyksi"
+    for the user's "estetyksi") is read from the message itself, if the message names exactly that one value. An
+    elided quote ("lower the priority... to normal") counts if its parts occur in that order, at most 3 parts and
+    at most 8 words apart, so it never reaches into another operation of the message.
   - A target counts only if the user named it. The user can give its words, a pronoun or a reference to the
     previous answer, or use the 3D selection, but only when the message mentions the selection. The target is
     resolved in the user's scope: one match, a choice of at most 5, or not found.
@@ -320,7 +323,15 @@ message. The server decides everything else.
 - **Drafts** (`drafts.py`). An operation that needs information becomes a draft in the signed conversation token.
   A conversation has at most 3 drafts, each open for 15 minutes, and draft ids are never reused. A draft is never
   stored as a proposal and cannot be confirmed. The user answers in a message (the next extraction sees the open
-  draft's question) or with the draft's controls in the panel. The controls accept or edit a suggestion, type a
+  draft's question) or with the draft's controls in the panel. The server resolves a reply against the active
+  draft itself. One operation of the draft's kind that names no target of the user's own answers the only open
+  draft, or, with several open, the only draft of that kind waiting for one of its values. An answer that names a
+  draft but the wrong kind reaches it only with values that exist only for the draft's kind ("add another task").
+  When the extraction finds no operation (unclear, or a statement it called a question) and the only open draft
+  waits for exactly one value, the message is that value: one quantity, date, status or priority, yes or no, or,
+  for a title, comment or instructions, the message text. It is verified like any other value. A message phrased
+  as a question or a request to read (a question mark, a question word, a reading verb, a Finnish -ko/-kö first
+  word) still goes to the read-only workflow, and a bare yes, no, ok or cancel is never taken as text. The controls accept or edit a suggestion, type a
   value, choose a candidate, or cancel. A control sends a `draft_action`, with no model call, and a typed value is
   checked like any other input. A suggestion is labelled AI-generated and is used only after the user accepts or
   edits it. A comment suggestion carries the warning to use it only if it is true. The model is told never to
@@ -335,7 +346,9 @@ message. The server decides everything else.
   name the user may not see.
 - **Claim guard.** A read-only answer cannot prepare anything, because that workflow has no proposal tool. A
   read-only answer that says it prepared, changed or reserved something, or that a change awaits confirmation, is
-  replaced with the server's text (`outcome.claims_change`).
+  replaced with the server's text (`outcome.claims_change`). No read tool returns a price or another money
+  amount to any role, so the server also removes the sentences of a read-only answer that state one
+  (`outcome.without_amounts`).
 - **Budget.** The operational workflow makes at most 2 model calls. On `operational_to_read` the read loop then
   has its own budget of 6 calls, so the worst case on that path is 8 calls. This is a documented exception to the
   CP0 limit of 6.

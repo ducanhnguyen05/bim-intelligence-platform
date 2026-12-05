@@ -48,16 +48,38 @@ def _tokens_with_spans(text: str) -> list[tuple[str, int, int]]:
     return out
 
 
+def _at(have: list[tuple[str, int, int]], want: list[str], start: int, stop: int) -> int | None:
+    """The first index i in [start, stop] where the tokens `want` begin in `have`, or None."""
+    for i in range(start, min(stop, len(have) - len(want)) + 1):
+        if [t for t, _, _ in have[i : i + len(want)]] == want:
+            return i
+    return None
+
+
+# An elided quote ("lower the priority... to normal"): its parts must occur in this order, each within MAX_GAP tokens
+# of the previous one, so an elision never reaches into another operation of a long message.
+_ELLIPSIS = re.compile(r"\s*(?:\.{3}|…)\s*")
+MAX_PARTS, MAX_GAP = 3, 8
+
+
 def _find(message: str, words: str) -> tuple[int, int] | None:
-    """The original-text span of the message whose tokens are exactly the tokens of `words`, or None."""
-    want = norm(words).split()
-    if not want:
+    """The original-text span of the message whose tokens are exactly the tokens of `words`, or None. With an
+    ellipsis, the span from the first part to the last."""
+    parts = [norm(p).split() for p in _ELLIPSIS.split(words or "")]
+    parts = [p for p in parts if p]
+    if not parts or len(parts) > MAX_PARTS:
         return None
     have = _tokens_with_spans(message)
-    for i in range(len(have) - len(want) + 1):
-        if [t for t, _, _ in have[i : i + len(want)]] == want:
-            return have[i][1], have[i + len(want) - 1][2]
-    return None
+    i = _at(have, parts[0], 0, len(have))
+    if i is None:
+        return None
+    first, end = i, i + len(parts[0])
+    for part in parts[1:]:
+        j = _at(have, part, end, end + MAX_GAP)
+        if j is None:
+            return None
+        end = j + len(part)
+    return have[first][1], have[end - 1][2]
 
 
 def contains(message: str, words: str | None) -> bool:

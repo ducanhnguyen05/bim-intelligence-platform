@@ -110,18 +110,38 @@ def _reply(t: Turn, ext: Extraction) -> Requested | None:
     answer against the active draft"). The value is then verified like any other (a single quantity, date, status or
     priority word, yes or no; for a title, comment or instructions the whole message is the user's text), so a
     message that does not state it leaves the draft waiting. Never for a question, a choice between candidates, or
-    a bare yes, no or cancel as text."""
-    if ext.request == "question" or len(t.drafts) != 1 or not t.message.strip():
+    a bare yes, no or cancel as text.
+
+    The extraction may also call such a statement a question ("Ikkunan karmi on vaurioitunut kuljetuksessa."): a
+    message that is not phrased as a question or a request to read something (ASKS) is still taken as the reply."""
+    if len(t.drafts) != 1 or not t.message.strip() or ext.too_many:
         return None
     d = t.drafts[0]
     if d.choice or len(d.missing) != 1 or d.missing[0] not in REPLY_FIELDS:
         return None
     name, msg = d.missing[0], t.message.strip()
+    if ASKS.search(msg):
+        return None
     if name in P.TEXT_FIELDS:
         rest = [w for w in lexicon.tokens(msg) if not lexicon.find(lexicon.YES_NO, w) and w not in _NOT_TEXT]
-        if msg.endswith("?") or not rest:
+        if not rest:
             return None
     return Requested(kind=d.kind, draft=d.id, fields={name: {"words": msg, "value": None}})
+
+
+# A question or a request to read something: a question mark, a question word or a reading verb first, or a Finnish
+# first word with the question suffix -ko/-kö ("Onko", "Tarvitaanko").
+ASKS = re.compile(
+    r"\?\s*$|^\W*(what|which|who|whom|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|"
+    r"will|has|have|show|list|find|tell|give|explain|describe|mitä|mikä|mitkä|kuka|ketkä|milloin|missä|mistä|mihin|"
+    r"miksi|miten|kuinka|paljonko|montako|näytä|listaa|etsi|kerro|selitä)\b|^\W*\w+(ko|kö)\b",
+    re.IGNORECASE,
+)
+
+
+def answers_draft(t: Turn, ext: Extraction) -> bool:
+    """The message answers the only open draft although the extraction found no operation (see _reply)."""
+    return not ext.operations and _reply(t, ext) is not None
 
 
 ENUM_TABLES = {"status": lexicon.STATUS, "priority": lexicon.PRIORITY}
@@ -154,11 +174,22 @@ def _unanchored(t: Turn, op: Requested) -> bool:
 def _draft_for(op: Requested, drafts: list[D.Draft], count: int) -> D.Draft | None:
     if isinstance(op.draft, int):
         found = next((d for d in drafts if d.id == op.draft), None)
-        if found is not None and op.kind in (found.kind, "other"):
+        if found is not None and (op.kind in (found.kind, "other") or _only_of(op, found.kind)):
             return found
-    if count == 1 and len(drafts) == 1 and not op.target and op.kind in (drafts[0].kind, "other") and op.fields:
+    if count != 1 or op.target or not op.fields:
+        return None
+    if len(drafts) == 1 and op.kind in (drafts[0].kind, "other"):
         return drafts[0]  # an answer to the only open question, without the draft number
-    return None
+    # Several drafts open: the only one of this kind that waits for one of the values given.
+    waiting = [d for d in drafts if d.kind == op.kind and set(d.missing) & set(op.fields)]
+    return waiting[0] if len(waiting) == 1 else None
+
+
+def _only_of(op: Requested, kind: str) -> bool:
+    """Every value given belongs only to the draft's kind (e.g. "add another task" only to a new task), so the
+    extraction mislabelled the kind of its answer; a value both kinds have never moves to the draft."""
+    others = set().union(*(ALLOWED[k] for k in KINDS if k != kind))
+    return bool(op.fields) and all(f in ALLOWED[kind] and f not in others for f in op.fields)
 
 
 def apply_action(t: Turn, action: dict) -> list[O.Outcome]:
