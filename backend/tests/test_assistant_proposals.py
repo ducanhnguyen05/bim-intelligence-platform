@@ -329,7 +329,7 @@ def test_a_worker_proposes_only_status_changes_on_own_tasks(px):
     other = new_task(px, "Paint", WALL_EAST, assignee=px.walt)
     ctx = run_ctx(px, px.wendy)
     schema = tools.TOOLS["propose_update_task"].schema(ctx)["properties"]
-    assert set(schema) == {"task", "status", "comment"}  # no title, priority, deadline, assignee
+    assert set(schema) == {"task", "task_title", "status", "comment"}  # no title, priority, deadline, assignee
     for field, value in (("priority", "high"), ("title", "x"), ("deadline", "2027-01-01"), ("assignee", "wendy")):
         assert prepare(ctx, "propose_update_task", {"task": task_handle(ctx, own), field: value}).status == "invalid"
     # the server also refuses them, whatever the schema said
@@ -369,6 +369,48 @@ def test_logistics_and_viewers_cannot_propose_task_changes(px):
             "refused")  # fmt: skip
         assert prepare(ctx, "propose_create_task", {"element": element(ctx), "title": "x"}).status == "refused"
     assert not AiProposal.objects.exists()
+
+
+def test_a_task_can_be_named_by_its_exact_title_within_the_users_own_scope(px):
+    """CP3 demo: looking up three tasks used the call budget before the third proposal. The proposal tools accept
+    the exact title the user gave, resolved only among the tasks the user's role may list."""
+    door = new_task(px, "Hang door")
+    ctx = run_ctx(px, px.maria)
+    r = prepare(ctx, "propose_update_task", {"task_title": "hang DOOR", "priority": "high"})  # exact, any case
+    assert r.status == "proposed", r.data
+    assert only_proposal().args["task_id"] == str(door.pk)
+    assert prepare(ctx, "propose_update_task", {"task_title": "Hang", "priority": "low"}).status == "not_found"
+    # Two tasks with that title: the user is asked, nothing is chosen.
+    new_task(px, "Hang door", WALL_EAST)
+    r = prepare(ctx, "propose_update_task", {"task_title": "Hang door", "priority": "low"})
+    assert r.status == "ambiguous" and len(r.data["tasks"]) == 2
+    # A worker: own tasks only; another worker's task is "not visible", the same answer as a task that does not exist.
+    walts = new_task(px, "Seal joints", WALL_NORTH, assignee=px.walt)
+    wctx = run_ctx(px, px.wendy)
+    r = prepare(wctx, "propose_update_task", {"task_title": "Seal joints", "status": "in_progress"})
+    assert r.status == "not_found" and "Seal joints" in r.data["detail"]
+    assert prepare(wctx, "propose_update_task", {"task_title": "Nope", "status": "in_progress"}).data["detail"] == (
+        "No task titled 'Nope' is visible to you. Search for it, or ask the user which task they mean.")  # fmt: skip
+    assert not AiProposal.objects.filter(user=px.wendy).exists() and walts.status == "not_started"
+    # Logistics, Viewer: no task scope at all.
+    for user in (px.lena, px.carol):
+        assert prepare(run_ctx(px, user), "propose_update_task", {"task_title": "Hang door", "status": "blocked"}
+                       ).status == "refused"  # fmt: skip
+    assert AiProposal.objects.count() == 1
+
+
+def test_a_reservation_can_name_its_task_by_title_among_tasks_with_requirements(px):
+    t = new_task(px, "Hang door")
+    requirement(px, t, px.hinge, "3")
+    new_task(px, "Paint wall", WALL_EAST)  # no requirement: not a task Logistics works with
+    ctx = run_ctx(px, px.lena)
+    r = prepare(ctx, "propose_reservation", {"task_title": "Hang door", "material_code": "HINGE-01", "quantity": 2})
+    assert r.status == "proposed", r.data
+    assert only_proposal().preview["task"]["title"] == "Hang door"
+    r = prepare(ctx, "propose_reservation", {"task_title": "Paint wall", "material_code": "HINGE-01", "quantity": 1})
+    assert r.status == "not_found"
+    assert prepare(ctx, "propose_reservation", {"material_code": "HINGE-01", "quantity": 1}).status == "not_found"
+    assert AiProposal.objects.count() == 1
 
 
 # --- reservations ---------------------------------------------------------------------------------------------------

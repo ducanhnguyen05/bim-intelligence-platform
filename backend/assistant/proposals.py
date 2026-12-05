@@ -45,6 +45,7 @@ from logistics.models import Material, StockBalance, TaskMaterialRequirement
 from projects import access, audit, locks
 from projects.models import Project, ProjectMembership
 from tasks import services as task_services
+from tasks.api import scope_for
 from tasks.models import Task
 
 from . import policy
@@ -198,10 +199,38 @@ def prepare_create_task(ctx: RunContext, args: dict) -> Result:
 FIELDS = ("title", "instructions", "priority", "deadline", "assignee")
 
 
+def task_by_title(ctx: RunContext, title, scope) -> tuple[str | None, Result | None]:
+    """The one task in `scope` (an authorized queryset) whose title is exactly `title` (case-insensitive).
+
+    Lets the model name the task the user named instead of searching for its handle first (CP3 demo: three searches
+    used the call budget before the third proposal). Exact match only, never a search; two tasks with that title
+    are ambiguous: the user is asked."""
+    title = (clean(title, 200) or "").strip()
+    if not title:
+        return None, Result("not_found", {"detail": "Give the task: its T handle, or its exact title."})
+    found = list(scope.filter(title__iexact=title).order_by("created_at").values_list("pk", flat=True)[:6])
+    if not found:
+        return None, Result("not_found", {"detail": f"No task titled {title!r} is visible to you. Search for it, or "
+                                          "ask the user which task they mean."})  # fmt: skip
+    if len(found) > 1:
+        return None, Result("ambiguous", {"detail": "Several tasks have this title: ask the user which one.",
+                                          "tasks": [ctx.handles.handle("T", pk) for pk in found]})  # fmt: skip
+    ctx.handles.handle("T", found[0])
+    return found[0], None
+
+
 def prepare_update_task(ctx: RunContext, args: dict) -> Result:
     pk = ctx.handles.resolve(args.get("task"), "T")
+    if pk is None and args.get("task_title"):
+        try:
+            _, scope = scope_for(ctx.user, ctx.project)  # a worker: own tasks only
+        except PermissionDenied:
+            return Result("refused", {"reason": "not_permitted", "detail": "Your role does not include tasks."})
+        pk, problem = task_by_title(ctx, args["task_title"], scope)
+        if problem:
+            return problem
     if pk is None:
-        return Result("not_found", {"detail": "Unknown task handle: find the task first."})
+        return Result("not_found", {"detail": "Unknown task handle: find the task first, or give its exact title."})
     try:
         task, role = task_services.visible_task(ctx.user, pk)  # a worker: own tasks only (404 otherwise)
     except Http404:
@@ -297,8 +326,18 @@ def _readiness_after(task_id, requirement_id, add: Decimal) -> str:
 def prepare_reservation(ctx: RunContext, args: dict) -> Result:
     access.require(ctx.user, ctx.project, "inventory.manage")
     task_pk = ctx.handles.resolve(args.get("task"), "T")
+    if task_pk is None and args.get("task_title"):
+        # The tasks Logistics works with: those with an active material requirement (as in get_material_risks).
+        with_requirements = Task.objects.filter(
+            project=ctx.project,
+            pk__in=TaskMaterialRequirement.objects.exclude(status=RS.CANCELLED).values("task_id"),
+        )
+        task_pk, problem = task_by_title(ctx, args["task_title"], with_requirements)
+        if problem:
+            return problem
     if task_pk is None:
-        return Result("not_found", {"detail": "Unknown task handle: find the task first (get_material_risks)."})
+        return Result("not_found", {"detail": "Unknown task handle: find the task first (get_material_risks), or "
+                                    "give its exact title."})  # fmt: skip
     tasks = Task.objects.select_related("bim_object__model__current_version")
     task = tasks.filter(pk=task_pk, project=ctx.project).first()
     if task is None:

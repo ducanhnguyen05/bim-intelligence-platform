@@ -848,9 +848,14 @@ def propose_create_task_schema(ctx: RunContext) -> dict:
     }, ["element", "title"])  # fmt: skip
 
 
+TASK_TITLE = {"type": "string", "maxLength": 200, "description": "Instead of task: the task's exact title as the user "
+              "wrote it (no search needed)."}  # fmt: skip
+
+
 def propose_update_task_schema(ctx: RunContext) -> dict:
     props = {
         "task": {"type": "string", "pattern": pattern_for("T"), "description": "The task (T handle)."},
+        "task_title": TASK_TITLE,
         "status": {"type": "string", "enum": list(Task.Status.values)},
         "comment": {"type": "string", "maxLength": 2000, "description": "Required for blocked (what blocks it) and "
                     "for reopening a completed task; the user's words, never invented."},
@@ -865,18 +870,19 @@ def propose_update_task_schema(ctx: RunContext) -> dict:
                          "description": "YYYY-MM-DD, or none to remove the deadline."},
             "assignee": {**_enum_or_string([*v["workers"], "unassigned"]), "description": "A worker, or unassigned."},
         }  # fmt: skip
-    return _object(props, ["task"])
+    return _object(props, [])
 
 
 def propose_reservation_schema(ctx: RunContext) -> dict:
     return _object({
         "task": {"type": "string", "pattern": pattern_for("T"), "description": "The task whose approved material "
                  "requirement is reserved (T handle from get_material_risks)."},
+        "task_title": TASK_TITLE,
         "material": {"type": "string", "pattern": pattern_for("M"), "description": "The material (M handle)."},
         "material_code": {"type": "string", "maxLength": 64, "description": "Or the material code."},
         "quantity": {"type": "number", "minimum": 0.001, "maximum": 1000000,
                      "description": "The quantity the user asked for, in the material's unit."},
-    }, ["task"])  # fmt: skip
+    }, [])  # fmt: skip
 
 
 def _propose(name: str) -> Callable[[RunContext, dict], Result]:
