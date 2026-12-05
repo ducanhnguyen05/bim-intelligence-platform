@@ -327,8 +327,10 @@ message. The server decides everything else.
   draft itself. One operation of the draft's kind that names no target of the user's own answers the only open
   draft, or, with several open, the only draft of that kind waiting for one of its values. An answer that names a
   draft but the wrong kind reaches it only with values that exist only for the draft's kind ("add another task").
-  When the extraction finds no operation (unclear, or a statement it called a question) and the only open draft
-  waits for exactly one value, the message is that value: one quantity, date, status or priority, yes or no, or,
+  When the extraction finds no operation (unclear, or a statement it called a question), or only operations with
+  nothing of the user's own in them (no target the message names, no value whose words are in the message: gpt-oss
+  read "Install the door closer." as a new task with that text as a suggested title), and the only open draft waits
+  for exactly one value, the message is that value: one quantity, date, status or priority, yes or no, or,
   for a title, comment or instructions, the message text. It is verified like any other value. A message phrased
   as a question or a request to read (a question mark, a question word, a reading verb, a Finnish -ko/-kö first
   word) still goes to the read-only workflow, and a bare yes, no, ok or cancel is never taken as text. The controls accept or edit a suggestion, type a

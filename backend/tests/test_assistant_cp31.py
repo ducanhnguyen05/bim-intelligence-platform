@@ -697,3 +697,64 @@ def test_a_product_code_with_a_finnish_ending_names_the_requirement(riverside, a
         script(extracted(op("reserve_material", "Hang door G-01", ("material", words, None), ("quantity", "4", "4"))))
         r, d = ask(riverside, "demo.logistics", f"Varaa 4 {words} tehtävälle Hang door G-01.", language="fi")
         assert d["proposals"] == [], words
+
+
+# --- gpt-oss development runs: an operation with nothing of the user's own while a draft waits ----------------------
+
+
+def test_an_operation_naming_nothing_of_the_users_own_is_read_as_the_drafts_answer(riverside, ai_on):  # noqa: F811
+    # gpt-oss, cp31-01: the title reply read as a new task on the selection, with the reply as a suggested title.
+    sel = viewer(riverside, "Door G-02")
+    script(extracted(op("create_task", "selected")))
+    r, d = ask(riverside, "demo.manager", "Create a task for the selected door.", viewer=sel)
+    assert (states(d), d["operations"][0]["missing"]) == (["needs_input"], ["title"])
+    script(extracted(op("create_task", "selected", suggestions=[("title", "Install door closer")])))
+    r, d = ask(riverside, "demo.manager", "Install the door closer.", conversation=d["conversation"], viewer=sel)
+    assert r.status_code == 200, d
+    (card,) = d["proposals"]
+    assert (card["preview"]["title"], card["preview"]["element"]["name"]) == ("Install the door closer", "Door G-02")
+    assert card["preview"]["provenance"]["title"] == "user"  # the user's words, not the suggestion
+
+
+def test_a_workers_reason_read_as_a_new_task_is_the_comment(riverside, ai_on):  # noqa: F811
+    # gpt-oss, cp31-09: the reason read as a task to create (which a worker may not do), with no field of its own.
+    script(extracted(op("update_task", "Install window 1-01", ("status", "estetyksi", "blocked"))))
+    r, d = ask(riverside, "demo.installer", "Merkitse tehtävä Install window 1-01 estetyksi.", language="fi")
+    assert d["operations"][0]["missing"] == ["comment"]
+    script(extracted(op("create_task", "", suggestions=[("title", "Ikkunan karmi on vaurioitunut kuljetuksessa")])))
+    r, d = ask(riverside, "demo.installer", "Ikkunan karmi on vaurioitunut kuljetuksessa.",
+               conversation=d["conversation"], language="fi")  # fmt: skip
+    assert r.status_code == 200, d
+    assert states(d) == ["prepared"]  # not "not_permitted" for a task nobody asked to create
+    (card,) = d["proposals"]
+    assert card["preview"]["comment"] == "Ikkunan karmi on vaurioitunut kuljetuksessa"
+
+
+def test_a_yes_to_an_additional_task_given_without_the_field(riverside, ai_on):  # noqa: F811
+    # gpt-oss, cp3-06: "Yes, add it as an additional task." extracted as the draft's operation with no values.
+    sel = viewer(riverside, "Door G-01")  # has the open task "Hang door G-01"
+    script(extracted(op("create_task", "selected", ("title", "Install door handle", "Install door handle"))))
+    r, d = ask(riverside, "demo.manager", 'Create a task "Install door handle" for the selected door.', viewer=sel)
+    assert d["operations"][0]["missing"] == ["additional_task"]
+    script(extracted(op("create_task", "", draft=d["operations"][0]["draft"])))
+    r, d = ask(riverside, "demo.manager", "Yes, add it as an additional task.", conversation=d["conversation"],
+               viewer=sel)  # fmt: skip
+    (card,) = d["proposals"]
+    assert card["preview"]["title"] == "Install door handle"
+
+
+def test_a_new_request_with_its_own_target_is_not_taken_as_the_answer(riverside, ai_on):  # noqa: F811
+    sel = viewer(riverside, "Door G-02")
+    script(extracted(op("create_task", "selected")))
+    r, d = ask(riverside, "demo.manager", "Create a task for the selected door.", viewer=sel)
+    conv = d["conversation"]
+    script(extracted(op("create_task", "Window 1-01")))  # a target the user names: a new request
+    r, d = ask(riverside, "demo.manager", "Create a task for Window 1-01.", conversation=conv, viewer=sel)
+    assert d["proposals"] == [] and [o["missing"] for o in d["operations"]] == [["title"]]
+    assert d["operations"][0]["target"] != "Door G-02"
+    # One draft waiting for its title: a request that names nothing is offered as the reply, and is no title.
+    script(extracted(op("create_task", "selected")))
+    r, d = ask(riverside, "demo.manager", "Create a task for the selected door.", viewer=sel)
+    script(extracted(op("create_task", "")))
+    r, d = ask(riverside, "demo.manager", "Also create a task.", conversation=d["conversation"], viewer=sel)
+    assert d["proposals"] == [] and [o["missing"] for o in d["operations"]] == [["title"]]

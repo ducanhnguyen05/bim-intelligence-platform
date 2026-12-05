@@ -76,11 +76,12 @@ def handle(t: Turn, ext: Extraction) -> list[O.Outcome]:
     ops = ext.operations
     if ext.too_many or len(ops) > MAX_PER_MESSAGE:  # never prepare a part silently: the user chooses which first
         return [O.Outcome(1, "other", O.TOO_MANY, detail={"count": ext.too_many or len(ops)})]
-    if not ops:
+    if not ops or all(_names_nothing(t, op) for op in ops):
         reply = _reply(t, ext)
-        if reply is None:
+        if reply is not None:
+            ops = [reply]
+        elif not ops:
             return [O.Outcome(1, "other", O.UNCLEAR)]
-        ops = [reply]
     out: list[O.Outcome] = []
     for op in ops:
         if _unanchored(t, op):
@@ -137,6 +138,18 @@ ASKS = re.compile(
     r"miksi|miten|kuinka|paljonko|montako|näytä|listaa|etsi|kerro|selitä)\b|^\W*\w+(ko|kö)\b",
     re.IGNORECASE,
 )
+
+
+def _names_nothing(t: Turn, op: Requested) -> bool:
+    """An operation with nothing of the user's own in it: no target the message names, no value whose words are in
+    the message, nothing unsupported (a suggestion is the model's text, not the user's). While one draft waits for
+    one value, such an operation is the extraction's misreading of the reply, and the message is taken as the reply
+    instead (gpt-oss: "Install the door closer." as a new task with that suggested title; a worker's reason as a task
+    to create; "Yes, add it as an additional task." with no value). A request with a target of its own stays a
+    request, and a text that is a request ("Also create a task.") is not accepted as a title (plausible_title)."""
+    if op.not_supported or (op.target and named_by_user(t, op.target)):
+        return False
+    return not any(P.contains(t.message, f.get("words")) for f in op.fields.values())
 
 
 def answers_draft(t: Turn, ext: Extraction) -> bool:
@@ -336,7 +349,7 @@ def evaluate(t: Turn, op: Requested, draft: D.Draft | None) -> list[O.Outcome]:
     missing = list(dict.fromkeys(unverified))
     choice: tuple[str, list[dict]] | None = rel.get("assignee_choice")
     if kind == "create_task" and "title" not in values:
-        missing.insert(0, "title")
+        missing = ["title", *[m for m in missing if m != "title"]]  # once, first (an unverified title is listed)
     if kind == "update_task" and not any(f in values for f in UPDATE_FIELDS) and not missing:
         missing.append("change")
     if kind == "reserve_material":
