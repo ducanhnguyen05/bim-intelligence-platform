@@ -12,9 +12,11 @@ depend on the model at all, so the server now states them itself:
   shortened (truncated) result.
 
 These entries are merged into the answer's `unavailable` list: a model entry on the same topic gets the server's
-reason, and a missing one is added (source "server"). The model's free text is not rewritten: the structured list
-and the reference cards are the authoritative part of an answer. No hallucination detector is involved: only fixed
-topic patterns and facts from the run.
+reason, and a missing one is added (source "server"). The model's free text is rewritten in one case only
+(`explain`): a sentence that calls a role-restricted topic (prices, suppliers) untracked or unavailable is replaced
+with the server's explanation of the restriction. Otherwise the structured list and the reference cards are the
+authoritative part of an answer. No hallucination detector is involved: only fixed topic patterns and facts from
+the run.
 """
 
 from __future__ import annotations
@@ -32,8 +34,8 @@ FULL_COMMERCIAL = (Role.OWNER, Role.LOGISTICS)
 TOPICS: dict[str, tuple[re.Pattern, dict[str, str]]] = {
     "prices": (
         re.compile(
-            r"\b(unit )?prices?\b|\bhow much (does|do|did|is|are|would)\b|\bcost per\b|\bhin(ta|nat|nan|taa|"
-            r"noiltaan|noista|nasto)|\bmaks(aa|avat|oi|oivat|aisi)\b|yksikköhin",
+            r"\b(unit )?prices?\b|\bhow much (does|do|did|is|are|would)\b|\bcosts?\b|\bhin[tn][ao]\w*|"
+            r"\bmaks(aa|avat|oi|oivat|aisi)\b|yksikköhin",
             re.I,
         ),  # fmt: skip
         {"en": "unit prices", "fi": "yksikköhinnat"},
@@ -44,8 +46,8 @@ TOPICS: dict[str, tuple[re.Pattern, dict[str, str]]] = {
     ),
     "working_hours": (
         re.compile(
-            r"\bworking hours\b|\bhours (worked|logged|spent)\b|\btimesheets?\b|\bman-?hours\b|työtun|"
-            r"tuntikirjau|tehdyt tunnit",
+            r"\bworking hours\b|\bhours (worked|logged|spent)\b|\bhow many hours\b|\btimesheets?\b|\bman-?hours\b|"
+            r"työtun|tuntikirjau|tehdyt tunnit|\bmonta tuntia\b",
             re.I,
         ),  # fmt: skip
         {"en": "working hours", "fi": "työtunnit"},
@@ -156,6 +158,34 @@ def merge(model_entries: list[dict], server: list[dict], role: str) -> list[dict
         if e["key"] not in covered:
             out.append({k: v for k, v in e.items() if k != "key"})
     return out[:MAX_ENTRIES]
+
+
+# A claim that the platform does not record or have something (CP3.1 browser run, a manager: "The platform does not
+# track prices or supplier details").
+NOT_HELD = re.compile(
+    r"\b(not|n't|never)\s+(track|tracked|tracking|record|recorded|store|stored|kept|available)\b|\bno\b[^.!?]{0,60}"
+    r"\b(information|data|details|records?)\b[^.!?]{0,40}\b(available|recorded|tracked)\b|\bei\s+(seurata|seuraa|"
+    r"tallenneta|tallenna|kirjata|kirjaa|ole saatavilla|ole tallennettu)\b|\bei ole tietoa\b",
+    re.IGNORECASE,
+)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+RESTRICTED = {"en": "Your role does not give access to {topics}.", "fi": "Roolisi ei anna pääsyä tietoihin: {topics}."}
+
+
+def explain(text: str, server: list[dict], language: str) -> str | None:
+    """Brief §16: a role restriction is explained by the server, not as "not tracked" by the model. When the server
+    knows a question topic is not permitted for the role (prices, suppliers), sentences of the answer that say the
+    platform does not record or have that topic are replaced by the server's sentence. None: nothing to replace."""
+    keys = [e["key"] for e in server if e.get("reason") == "not_permitted" and e.get("key") in ("prices", "suppliers")]
+    if not keys:
+        return None
+    sentences = _SENTENCE.split((text or "").strip())
+    false = [s for s in sentences if NOT_HELD.search(s) and any(TOPICS[k][0].search(s) for k in keys)]
+    if not false:
+        return None
+    kept = " ".join(s for s in sentences if s not in false).strip()
+    labels = ", ".join(TOPICS[k][1][language] for k in keys)
+    return (kept + " " if kept else "") + RESTRICTED[language].format(topics=labels)
 
 
 def status(model_status: str, signals: list[Signal]) -> str:

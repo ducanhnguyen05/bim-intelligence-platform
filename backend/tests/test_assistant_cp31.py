@@ -637,3 +637,63 @@ def test_an_elided_priority_in_a_three_operation_message_is_verified(riverside, 
     r, d = ask(riverside, "demo.manager", 'Call it "Check the door 1-01 frame".', conversation=d["conversation"])
     (card,) = d["proposals"]
     assert (card["preview"]["title"], card["preview"]["element"]["name"]) == ("Check the door 1-01 frame", "Door 1-01")
+
+
+# --- CP3.1 browser verification findings (§16 explanations, Finnish reservation target) -------------------------
+
+
+def test_a_role_restriction_is_not_explained_as_untracked_data(riverside, ai_on, settings):  # noqa: F811
+    # Qwen, CP3.1 browser run, a manager: "The platform does not track prices or supplier details." Prices and
+    # suppliers are kept; the manager's role cannot see them. The server says so instead (brief §16).
+    settings.AI_EVAL_TRACE = True
+    script(turn(final("The hinge HINGE-EI30 has no cost or supplier information available in the platform. The "
+                      "platform does not track prices or supplier details for materials. It is reserved (6 pcs) for "
+                      "Hang door G-01.")))  # fmt: skip
+    r, d = ask(riverside, "demo.manager", "What do the door hinges cost and who supplies them?")
+    assert r.status_code == 200, d
+    assert d["answer"]["text"] == "It is reserved (6 pcs) for Hang door G-01. Your role does not give access to " \
+        "unit prices, suppliers."  # fmt: skip
+    assert {(u["topic"], u["reason"]) for u in d["unavailable"]} >= {("unit prices", "not_permitted"),
+                                                                      ("suppliers", "not_permitted")}  # fmt: skip
+    assert {"event": "restriction_explained"} in d["trace"]
+    script(turn(final("Hintoja ei seurata alustalla.", language="fi")))
+    r, d = ask(riverside, "demo.manager", "Paljonko saranat maksavat?", language="fi")
+    assert d["answer"]["text"] == "Roolisi ei anna pääsyä tietoihin: yksikköhinnat."
+
+
+def test_an_answer_is_left_alone_where_the_role_may_see_the_topic_or_says_nothing_false(riverside, ai_on):  # noqa: F811
+    text = "No tool returns supplier details to the assistant. The hinges are delivered."
+    script(turn(final(text)))
+    r, d = ask(riverside, "demo.logistics", "Who supplies the hinges?")  # logistics may see suppliers
+    assert d["answer"]["text"] == text
+    script(turn(final("Hang door G-01 needs 6 hinges.")))
+    r, d = ask(riverside, "demo.manager", "Who supplies the hinges for Hang door G-01?")
+    assert d["answer"]["text"] == "Hang door G-01 needs 6 hinges."  # no false claim: nothing replaced
+
+
+@pytest.mark.parametrize(
+    ("question", "topic", "reason"),
+    [("What do the door hinges cost?", "unit prices", "not_permitted"),
+     ("How many hours were spent on Hang door G-01?", "working hours", "not_tracked"),
+     ("Kuinka monta tuntia tehtävään Hang door G-01 on käytetty?", "työtunnit", "not_tracked")],
+)  # fmt: skip
+def test_cost_and_hours_questions_are_recognised(riverside, ai_on, question, topic, reason):  # noqa: F811
+    language = "fi" if "tuntia" in question else "en"
+    script(turn(final("Hang door G-01 is open." if language == "en" else "Tehtävä on auki.", language=language)))
+    r, d = ask(riverside, "demo.manager", question, language=language)
+    assert (topic, reason) in {(u["topic"], u["reason"]) for u in d["unavailable"]}
+
+
+def test_a_product_code_with_a_finnish_ending_names_the_requirement(riverside, ai_on):  # noqa: F811
+    # CP3.1 browser run, Finnish reservation attempt 2: "Varaa 4 HINGE-EI30-saranaa tehtävälle Hang door G-01."
+    _hinges_for_hang_door(riverside)
+    script(extracted(op("reserve_material", "Hang door G-01", ("material", "HINGE-EI30-saranaa", None),
+                        ("quantity", "4", "4"))))  # fmt: skip
+    r, d = ask(riverside, "demo.logistics", "Varaa 4 HINGE-EI30-saranaa tehtävälle Hang door G-01.", language="fi")
+    assert r.status_code == 200, d
+    (card,) = d["proposals"]
+    assert (card["kind"], card["preview"]["quantity"]) == ("reserve_material", "4")
+    for words in ("HINGE-EI30X", "HINGE-EI30-2"):  # another code, not an ending
+        script(extracted(op("reserve_material", "Hang door G-01", ("material", words, None), ("quantity", "4", "4"))))
+        r, d = ask(riverside, "demo.logistics", f"Varaa 4 {words} tehtävälle Hang door G-01.", language="fi")
+        assert d["proposals"] == [], words

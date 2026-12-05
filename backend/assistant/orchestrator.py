@@ -231,6 +231,10 @@ def _read(ctx, provider, question, language, conv, run_id, started, stats, viewe
     if (kept := O.without_amounts(text)) is not None:
         stats.trace.append({"event": "amount_removed"})
         text = kept or O.T[language]["no_amounts"]
+    server = semantics.server_entries(question, ctx.role, stats.signals, language)
+    if (explained := semantics.explain(text, server, language)) is not None:
+        stats.trace.append({"event": "restriction_explained"})
+        text = explained
     proposals.abandon_run(run_id, "answer_refused")  # defensive: there is no proposal tool here, so none can exist
     response = {
         "run_id": str(run_id),
@@ -246,9 +250,7 @@ def _read(ctx, provider, question, language, conv, run_id, started, stats, viewe
         # The message went to the operational workflow first: the panel then states that nothing was prepared.
         "operation": workflow == route.TO_READ,
         "operations": [],
-        "unavailable": semantics.merge(
-            final["unavailable"], semantics.server_entries(question, ctx.role, stats.signals, language), ctx.role
-        ),
+        "unavailable": semantics.merge(final["unavailable"], server, ctx.role),
     }  # fmt: skip
     conv.turns.append({"q": question, "a": text[: conversation.MAX_ANSWER_CHARS], "lang": language,
                        "refs": [r for r in refs if r in cards], "op": workflow == route.TO_READ,

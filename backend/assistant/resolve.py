@@ -83,6 +83,19 @@ def _contained(needle: str, hay: str) -> bool:
     return bool(n) and any(h[i : i + len(n)] == n for i in range(len(h) - len(n) + 1))
 
 
+def _code_with_ending(code: str, words: str) -> bool:
+    """A product code with a Finnish case ending or a compound word attached by a hyphen or colon
+    ("HINGE-EI30-saranaa", "BOLT-M12:ta")."""
+    return (
+        bool(code)
+        and " " not in code
+        and any(
+            t.startswith(code) and len(t) > len(code) + 1 and t[len(code)] in "-:" and t[len(code) + 1 :].isalpha()
+            for t in words.split()
+        )
+    )
+
+
 def _exact(words: str, items: list[tuple[str, str]]) -> list[str]:
     """Ids whose name is contained in the words; only the longest such names (a title inside another loses)."""
     hits = [(pk, norm(name)) for pk, name in items if name and _contained(norm(name), words)]
@@ -201,7 +214,8 @@ def resolve_requirement(task_pk, words: str | None) -> Resolution:
         return Resolution(NOT_FOUND)
     w = _clean_words(words)
     if w:
-        by_code = [str(r.pk) for r in reqs if _contained(norm(r.material.code), w)]
+        by_code = [str(r.pk) for r in reqs if _contained(norm(r.material.code), w) or _code_with_ending(
+            norm(r.material.code), w)]  # fmt: skip
         if by_code:
             return _pick(by_code)
         groups = terms.word_groups(_search_words(w, NOISE))

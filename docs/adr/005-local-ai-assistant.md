@@ -349,6 +349,11 @@ message. The server decides everything else.
   replaced with the server's text (`outcome.claims_change`). No read tool returns a price or another money
   amount to any role, so the server also removes the sentences of a read-only answer that state one
   (`outcome.without_amounts`).
+- **Role restrictions.** When the question is about prices or suppliers and the role may not see them, a sentence
+  of the read-only answer that says the platform does not track, record or have that information is replaced with
+  the server's own sentence ("Your role does not give access to unit prices." / "Roolisi ei anna pääsyä
+  tietoihin: yksikköhinnat."), as brief §16 requires (`semantics.explain`). The topic patterns are fixed and
+  bilingual; an answer that makes no such claim is left as it is.
 - **Budget.** The operational workflow makes at most 2 model calls. On `operational_to_read` the read loop then
   has its own budget of 6 calls, so the worst case on that path is 8 calls. This is a documented exception to the
   CP0 limit of 6.
