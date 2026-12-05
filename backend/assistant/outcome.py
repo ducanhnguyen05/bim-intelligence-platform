@@ -90,6 +90,20 @@ def claims_change(answer_text: str) -> bool:
     return bool(CLAIM.search(answer_text or ""))
 
 
+# A money amount: no assistant tool returns a price or another amount of money to any role (answer.UNAVAILABLE
+# "not_available"), so an amount in a read-only answer was not read from the project (CP3.1 development run: "0 €"
+# for a manager's question about hinge prices). The sentences stating one are removed (amount_removed).
+AMOUNT = re.compile(r"(€|\$|£)\s?\d|\d[\d\s.,]*\s?(€|\$|£|eur\b|euro|euroa|e/kpl)", re.IGNORECASE)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+def without_amounts(answer_text: str) -> str | None:
+    """The answer without its sentences that state a money amount; None if it states none."""
+    if not AMOUNT.search(answer_text or ""):
+        return None
+    return " ".join(s for s in _SENTENCE.split(answer_text.strip()) if not AMOUNT.search(s)).strip()
+
+
 # --- texts --------------------------------------------------------------------------------------------------------
 
 T = {
@@ -168,6 +182,7 @@ T = {
         "changed.",
         "claim": "No change was prepared: this message was answered as a question. To make a change, ask for it "
         "directly, for example “Set the priority of <task> to high”.",
+        "no_amounts": "The assistant has no access to prices or other money amounts.",
         "cancelled": "The draft was cancelled. Nothing was prepared.",
         "unset": "not set",
         "unassigned": "unassigned",
@@ -248,6 +263,7 @@ T = {
         "chat_confirm": "Viesti ei voi vahvistaa muutosta. Käytä kortin Vahvista-painiketta; mitään ei ole muutettu.",
         "claim": "Muutosta ei valmisteltu: viestiin vastattiin kysymyksenä. Jos haluat muutoksen, pyydä sitä "
         "suoraan, esimerkiksi “Aseta tehtävän <tehtävä> prioriteetiksi korkea”.",
+        "no_amounts": "Avustajalla ei ole pääsyä hintoihin tai muihin rahamääriin.",
         "cancelled": "Luonnos peruttiin. Mitään ei valmisteltu.",
         "unset": "ei asetettu",
         "unassigned": "ei vastuuhenkilöä",

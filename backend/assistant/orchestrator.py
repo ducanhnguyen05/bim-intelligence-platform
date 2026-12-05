@@ -228,6 +228,9 @@ def _read(ctx, provider, question, language, conv, run_id, started, stats, viewe
         stats.trace.append({"event": "claim_replaced"})
         text = O.T[language]["claim"]
         status = "refused" if status == "answered" else status
+    if (kept := O.without_amounts(text)) is not None:
+        stats.trace.append({"event": "amount_removed"})
+        text = kept or O.T[language]["no_amounts"]
     proposals.abandon_run(run_id, "answer_refused")  # defensive: there is no proposal tool here, so none can exist
     response = {
         "run_id": str(run_id),

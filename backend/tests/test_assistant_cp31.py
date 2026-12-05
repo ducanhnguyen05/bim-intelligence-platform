@@ -465,3 +465,112 @@ def test_the_profile_setting_is_validated(monkeypatch):
         importlib.reload(conf)
     monkeypatch.setenv("AI_LOCAL_PROFILE", "qwen3.5")
     importlib.reload(conf)
+
+
+# --- answers to the active draft (CP3.1 development-set findings) -------------------------------------------------
+
+
+def _hinges_for_hang_door(world):
+    from assistant.eval import harness
+
+    hinges = {"task": "Hang door G-01", "material": "HINGE-EI30", "quantity": "6"}
+    harness._setup(Project.objects.get(pk=world.project.pk), [{"requirement": hinges}])
+
+
+def test_a_bare_reply_answers_the_only_draft_waiting_for_one_value(riverside, ai_on):  # noqa: F811
+    # Qwen read "Neljä kappaletta." (four pieces) as unclear: the server takes the quantity from the reply itself.
+    _hinges_for_hang_door(riverside)
+    script(extracted(op("reserve_material", "Hang door G-01", ("material", "saranat", None))))
+    r, d = ask(riverside, "demo.logistics", "Voisitko varata saranat tehtävälle Hang door G-01?", language="fi")
+    assert (states(d), d["operations"][0]["missing"]) == (["needs_input"], ["quantity"])
+    script(extracted(request="unclear"))
+    r, d = ask(riverside, "demo.logistics", "Neljä kappaletta.", conversation=d["conversation"], language="fi")
+    assert r.status_code == 200, d
+    (card,) = d["proposals"]
+    assert (card["kind"], card["preview"]["quantity"]) == ("reserve_material", "4")
+    assert card["preview"]["provenance"]["quantity"] == "user"
+
+
+def test_a_bare_reply_is_the_comment_the_draft_asked_for(riverside, ai_on):  # noqa: F811
+    script(extracted(op("update_task", "Hang door G-01", ("status", "blocked", "blocked"))))
+    r, d = ask(riverside, "demo.installer", "Mark Hang door G-01 as blocked")
+    assert d["operations"][0]["missing"] == ["comment"]
+    script(extracted(request="unclear"))
+    r, d = ask(riverside, "demo.installer", "The frame was damaged in transport.", conversation=d["conversation"])
+    (card,) = d["proposals"]
+    assert card["preview"]["comment"] == "The frame was damaged in transport"
+    assert card["preview"]["provenance"]["comment"] == "user"
+
+
+@pytest.mark.parametrize("reply", ["Why is that needed?", "No.", "cancel", "ok thanks"])
+def test_a_question_or_a_bare_yes_no_is_not_taken_as_the_text(riverside, ai_on, reply):  # noqa: F811
+    script(extracted(op("update_task", "Hang door G-01", ("status", "blocked", "blocked"))))
+    r, d = ask(riverside, "demo.installer", "Mark Hang door G-01 as blocked")
+    script(extracted(request="unclear"))
+    r, d = ask(riverside, "demo.installer", reply, conversation=d["conversation"])
+    assert r.status_code == 200, d
+    assert states(d) == ["unclear"] and d["proposals"] == [] and not AiProposal.objects.exists()
+
+
+def test_a_bare_reply_needs_one_draft_waiting_for_one_value(riverside, ai_on):  # noqa: F811
+    # Two values missing (title and the element): which one a bare reply gives is not guessed.
+    script(extracted(op("create_task", "")))
+    r, d = ask(riverside, "demo.manager", "Create a task")
+    assert d["operations"][0]["missing"] == ["target", "title"]
+    script(extracted(request="unclear"))
+    r, d = ask(riverside, "demo.manager", "Seal the joints.", conversation=d["conversation"])
+    assert states(d) == ["unclear"] and not AiProposal.objects.exists()
+    # A reply that does not state the value leaves the draft waiting.
+    _hinges_for_hang_door(riverside)
+    script(extracted(op("reserve_material", "Hang door G-01", ("material", "HINGE-EI30", None))))
+    r, d = ask(riverside, "demo.logistics", "Reserve HINGE-EI30 for Hang door G-01")
+    script(extracted(request="unclear"))
+    r, d = ask(riverside, "demo.logistics", "As many as needed.", conversation=d["conversation"])
+    assert (states(d), d["operations"][0]["missing"]) == (["needs_input"], ["quantity"])
+    assert not AiProposal.objects.exists()
+
+
+def test_an_invented_target_does_not_keep_an_answer_from_the_only_draft(riverside, ai_on):  # noqa: F811
+    gid_view = viewer(riverside, "Door G-02")
+    script(extracted(op("create_task", "selected", suggestions=[("title", "Task for selected door")])))
+    r, d = ask(riverside, "demo.manager", "Create a task for the selected door.", viewer=gid_view)
+    assert d["operations"][0]["missing"] == ["title"]
+    # Qwen answered with draft null and the target "selected", which the reply does not say.
+    script(extracted(op("create_task", "selected", ("title", "Install the door closer", None))))
+    r, d = ask(riverside, "demo.manager", "Install the door closer.", conversation=d["conversation"], viewer=gid_view)
+    (card,) = d["proposals"]
+    assert (card["preview"]["title"], card["preview"]["element"]["name"]) == ("Install the door closer", "Door G-02")
+    assert card["preview"]["provenance"]["target"] == "selection"
+
+
+def test_an_inexact_status_word_is_read_from_the_message_itself(riverside, ai_on):  # noqa: F811
+    # Qwen copied "estetyksi" as "estyksi": the message names one status, the one claimed, so its own word counts.
+    script(extracted(op("update_task", "Install window 1-01", ("status", "estyksi", "blocked"))))
+    r, d = ask(riverside, "demo.installer", "Merkitse tehtävä Install window 1-01 estetyksi.", language="fi")
+    (o,) = d["operations"]
+    assert (o["state"], o["missing"], o["detail"].get("comment_for")) == ("needs_input", ["comment"], "blocked")
+    # Not when the claimed value is not the one the message names, nor in a message with several operations.
+    script(extracted(op("update_task", "Install window 1-01", ("status", "estyksi", "completed"))))
+    r, d = ask(riverside, "demo.installer", "Merkitse tehtävä Install window 1-01 estetyksi.", language="fi")
+    assert d["operations"][0]["missing"] == ["change"]
+    script(extracted(op("update_task", "Install window 1-01", ("priority", "korkeaksi", "high")),
+                     op("update_task", "Hang door G-01", ("status", "estyksi", "blocked"))))  # fmt: skip
+    q = "Muuta tehtävän Install window 1-01 prioriteetti korkeaksi ja merkitse Hang door G-01 estetyksi."
+    r, d = ask(riverside, "demo.manager", q, language="fi")
+    assert [o["missing"] for o in d["operations"]][1] == ["change"]
+
+
+def test_a_money_amount_in_a_read_only_answer_is_removed(riverside, ai_on):  # noqa: F811
+    # No tool returns prices to any role, so an amount was not read from the project (Qwen, CP3.1 run: "0 €").
+    script(turn(final("Palo-ovien saranat (HINGE-EI30) maksavat 0 € (hinta ei ole saatavilla). Varastossa on 20 kpl.",
+                      language="fi")))  # fmt: skip
+    r, d = ask(riverside, "demo.manager", "Paljonko palo-ovien saranat maksavat?", language="fi")
+    assert r.status_code == 200, d
+    assert d["answer"]["text"] == "Varastossa on 20 kpl."
+    assert {"topic": "yksikköhinnat", "reason": "not_permitted"}.items() <= d["unavailable"][0].items()
+    script(turn(final("The hinges cost 14.50 EUR each.")))
+    r, d = ask(riverside, "demo.owner", "What do the hinges cost?")
+    assert d["answer"]["text"] == "The assistant has no access to prices or other money amounts."
+    script(turn(final("Hang door G-01 is due on 18.12.2026; 4 pcs are reserved.")))
+    r, d = ask(riverside, "demo.manager", "When is Hang door G-01 due?")
+    assert d["answer"]["text"] == "Hang door G-01 is due on 18.12.2026; 4 pcs are reserved."

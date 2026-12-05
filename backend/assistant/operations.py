@@ -77,11 +77,18 @@ def handle(t: Turn, ext: Extraction) -> list[O.Outcome]:
     if ext.too_many or len(ops) > MAX_PER_MESSAGE:  # never prepare a part silently: the user chooses which first
         return [O.Outcome(1, "other", O.TOO_MANY, detail={"count": ext.too_many or len(ops)})]
     if not ops:
-        return [O.Outcome(1, "other", O.UNCLEAR)]
+        reply = _reply(t, ext)
+        if reply is None:
+            return [O.Outcome(1, "other", O.UNCLEAR)]
+        ops = [reply]
     out: list[O.Outcome] = []
     for op in ops:
         if _unanchored(t, op):
             continue  # nothing of it is in the user's message: the model's own addition, dropped unseen
+        if op.target and t.message and not named_by_user(t, op.target):
+            op = replace(op, target="")  # not the user's words (evaluate drops it too): no target of its own
+        if len(ops) == 1:
+            op = _anchored(t.message, op)
         draft = _draft_for(op, t.drafts, len(ops))
         out += evaluate(t, op, draft)
     if not out:
@@ -89,6 +96,51 @@ def handle(t: Turn, ext: Extraction) -> list[O.Outcome]:
     for i, o in enumerate(out, 1):
         o.n = i
     return out
+
+
+# The only open draft waits for exactly one of these values; the server can take it from the whole message.
+REPLY_FIELDS = ("quantity", "deadline", "priority", "status", "additional_task", "comment", "title", "instructions")
+_NOT_TEXT = {"it", "that", "this", "ok", "okay", "please", "thanks", "thank", "you", "se", "sen", "sitä", "tämä",
+             "selvä", "kiitos"}  # fmt: skip
+
+
+def _reply(t: Turn, ext: Extraction) -> Requested | None:
+    """A reply the extraction did not read as an answer ("Neljä kappaletta.", "Ikkunan karmi on vaurioitunut."),
+    while one draft is open and waits for exactly one value: the message answers that draft (brief §8: "resolve the
+    answer against the active draft"). The value is then verified like any other (a single quantity, date, status or
+    priority word, yes or no; for a title, comment or instructions the whole message is the user's text), so a
+    message that does not state it leaves the draft waiting. Never for a question, a choice between candidates, or
+    a bare yes, no or cancel as text."""
+    if ext.request == "question" or len(t.drafts) != 1 or not t.message.strip():
+        return None
+    d = t.drafts[0]
+    if d.choice or len(d.missing) != 1 or d.missing[0] not in REPLY_FIELDS:
+        return None
+    name, msg = d.missing[0], t.message.strip()
+    if name in P.TEXT_FIELDS:
+        rest = [w for w in lexicon.tokens(msg) if not lexicon.find(lexicon.YES_NO, w) and w not in _NOT_TEXT]
+        if msg.endswith("?") or not rest:
+            return None
+    return Requested(kind=d.kind, draft=d.id, fields={name: {"words": msg, "value": None}})
+
+
+ENUM_TABLES = {"status": lexicon.STATUS, "priority": lexicon.PRIORITY}
+
+
+def _anchored(message: str, op: Requested) -> Requested:
+    """A status or priority whose words the extraction copied inexactly ("estyksi" for the user's "estetyksi"): when
+    the message names exactly one value of that field and it is the value the extraction gave, the message's own
+    words are used. The value still follows from the user's words; otherwise the field stays unverified. Only for a
+    message with one operation, so a value meant for another operation is never moved."""
+    fields = dict(op.fields)
+    for name, table in ENUM_TABLES.items():
+        spec = fields.get(name)
+        if not spec or not spec.get("words") or not message or P.contains(message, spec["words"]):
+            continue
+        found = lexicon.spans(table, message)
+        if len({v for v, _ in found}) == 1 and spec.get("value") == found[0][0]:
+            fields[name] = {**spec, "words": found[0][1]}
+    return replace(op, fields=fields) if fields != op.fields else op
 
 
 def _unanchored(t: Turn, op: Requested) -> bool:

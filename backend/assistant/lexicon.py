@@ -62,9 +62,9 @@ def _matches(entry: str, words: list[str], i: int) -> int:
     return len(parts)
 
 
-def find(table: dict[str, tuple[str, ...]], text: str | None) -> list[str]:
-    """Values of `table` named in `text`, in order, longest phrase first at each position (so "not started" wins over
-    "started")."""
+def spans(table: dict[str, tuple[str, ...]], text: str | None) -> list[tuple[str, str]]:
+    """(value, the normalised words of `text` that name it) for each value of `table` named in `text`, in order,
+    longest phrase first at each position (so "not started" wins over "started")."""
     words = tokens(text)
     entries = sorted(((e, v) for v, es in table.items() for e in es), key=lambda x: -len(x[0].split(" ")))
     out, i = [], 0
@@ -72,12 +72,17 @@ def find(table: dict[str, tuple[str, ...]], text: str | None) -> list[str]:
         for entry, value in entries:
             n = _matches(entry, words, i)
             if n:
-                out.append(value)
+                out.append((value, " ".join(words[i : i + n])))
                 i += n
                 break
         else:
             i += 1
     return out
+
+
+def find(table: dict[str, tuple[str, ...]], text: str | None) -> list[str]:
+    """Values of `table` named in `text`, in order (see spans)."""
+    return [value for value, _ in spans(table, text)]
 
 
 # --- statuses and priorities --------------------------------------------------------------------------------------
