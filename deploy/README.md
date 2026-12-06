@@ -115,7 +115,21 @@ Remove the demo and all its data: `docker compose --profile demo down -v`.
 | `WORKER_MEM_LIMIT`, `WORKER_CPUS` | `4g`, `2` | the worker container's limits |
 | `INGEST_MEMORY_LIMIT_MB` | `3072` | one ingestion job's memory limit (must stay below `WORKER_MEM_LIMIT`) |
 | `API_MEM_LIMIT`, `DB_MEM_LIMIT` | `2g`, `1g` | API and database memory limits |
-| `IMAGE_TAG` | `0.4.0` | tag of the locally built images |
+| `IMAGE_TAG` | `0.5.0` | tag of the locally built images |
+
+### The AI assistant (off in this deployment)
+
+The assistant of v0.5.0 (`docs/adr/005-local-ai-assistant.md`) is off in this deployment. Compose passes the
+backend an explicit list of settings and no `AI_*` setting is among them, so the backend runs with its defaults
+`AI_ENABLED=false` and `AI_PROVIDER=disabled`: the stack needs no GPU, no model server and no network model, and
+CI builds and tests it that way. Every other feature works as before.
+
+Running the assistant is a development-VM setup (`docs/ai/local-models.md`): one model server (vLLM) on the host's
+loopback, `127.0.0.1:8100`, and the backend as a host process. It does not carry over to the containers: inside
+the `api` container `127.0.0.1` is the container itself, so the host's model server is not reachable there, and the
+backend refuses a model address that is not loopback unless an operator lists it in `AI_LOCAL_ALLOWED_ADDRESSES`.
+Connecting the containers to a model server is not supported or tested in v0.5.0. Never publish the model
+server's port: it would serve anyone who has the key.
 
 ## Security measures
 
@@ -224,3 +238,4 @@ than the job limit fail with a readable "memory limit" error instead of affectin
   `down -v`, `restore.sh`); it is not automated.
 - Tested on GitHub Actions' Ubuntu runners only, not on Docker Desktop (macOS, Windows) or rootless Docker.
 - The worker's health check notices a stuck worker only after 30 minutes (the per-file time limit).
+- The AI assistant cannot be enabled in this deployment (see "The AI assistant" above).

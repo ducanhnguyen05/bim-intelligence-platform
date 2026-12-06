@@ -40,7 +40,7 @@ x-backend-env: &backend-env
   THROTTLE_IMPORT: ${THROTTLE_IMPORT:-30/hour}
 
 x-backend: &backend
-  image: bim-platform-backend:${IMAGE_TAG:-0.4.0}
+  image: bim-platform-backend:${IMAGE_TAG:-0.5.0}
   build:
     context: ..
     dockerfile: deploy/backend.Dockerfile
@@ -159,7 +159,7 @@ services:
       start_period: 20s
 
   web:
-    image: bim-platform-web:${IMAGE_TAG:-0.4.0}
+    image: bim-platform-web:${IMAGE_TAG:-0.5.0}
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
