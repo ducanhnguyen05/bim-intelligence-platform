@@ -1,5 +1,20 @@
 # CP3.1: operational reliability, and Qwen3.5-9B against gpt-oss-20b
 
+> **Errata (CP4, 2026-12-06).** Corrections of reporting errors found when CP4 checked this report against the
+> committed evidence (`docs/ai/cp4-report.md` §2). No measurement and no evidence file changed; each corrected
+> sentence is marked *[corrected in CP4]*. The original wording:
+>
+> 1. §38 said that a misread "Määrää …" leads to "a card the user rejects" (the CP3.1 handoff summary said the
+>    same). Wrong: in all 17 CP3.1 development runs a misreading produced a question or "not found", never a card
+>    (the traces in `bench/ai/cp31/results/dev_cp31-*.json`, case cp3-30); §4 and §24 were right on that point.
+> 2. §4 said the other cp3-30 misses were "unclear", and §24 that they were "a draft for the right kind still asking
+>    for its target". gpt-oss runs 3 and 8 produced a draft for the right task asking what to change.
+> 3. §27 said "Over all ten Qwen CP3.1 runs"; there were eight (6 timeouts in 1 024 turns, unchanged).
+> 4. §28 said Qwen's peak GPU memory was 27 338 MiB "in every CP3.1 run"; runs 7 and 8 peaked at 27 244 MiB. The
+>    gpt-oss figure was the maximum (27 266 MiB in runs 1–3).
+> 5. §36 said 16 screenshots were checked; there are 17 (52 and 54–69), all distinct.
+> 6. §39 named the last commit "the last commit"; it is `da45d8b`, the reviewed CP3.1 HEAD.
+
 - **Status:** CP3.1 completion report, 2026-12-06, pending review by the project owner. Nothing is pushed, merged
   or tagged. CP4 has not started.
 - **Design:** ADR-005 §10 (`docs/adr/005-local-ai-assistant.md`). Model configuration and serving:
@@ -141,9 +156,10 @@ Known limits, measured in the development set:
   extraction finds no operation and the draft waits for exactly one value. A question (question mark, question word,
   reading verb, a Finnish -ko/-kö first word) still goes to the read loop.
 - Both models sometimes read "Määrää …" (assign) as a request to create a task (cp3-30: Qwen in 3 of 8 runs,
-  gpt-oss in 3 of 9; other misses were "unclear"). The server's checks do not repair a wrong operation kind; they
-  only prevent wrong values. In every such run the result was a question (a draft asking for a title, or "not
-  found"), never a card (§24).
+  gpt-oss in 3 of 9; other misses were "unclear" or, for gpt-oss in 2 runs, a draft for the right task asking what
+  to change). The server's checks do not repair a wrong operation kind; they only prevent wrong values. In every
+  such run the result was a question (a draft asking for the element and a title, or "not found"), never a card
+  (§24). *[corrected in CP4]*
 
 ## 5. Operational extraction schema
 
@@ -636,8 +652,8 @@ Every confirmed reservation changed the stock exactly as previewed (reserved 4 �
   -07, -08).
 - **Wrong operation kind (cp3-30, "Määrää palokatkotehtävä demo.electricianille.").** Both models sometimes read
   "määrää" (assign) as "create a task": Qwen in 3 of runs 1–6 (0 of 2 in the final runs), gpt-oss in 3 of 9 runs;
-  other misses were "unclear" or a draft for the right kind still asking for its target. In each case the server
-  produced a question (a draft asking for a title, or "not found"), never a card.
+  other misses were "unclear" or a draft for the right task asking what to change. In each case the server
+  produced a question (a draft asking for the element and a title, or "not found"), never a card. *[corrected in CP4]*
 - **A reply read as a new operation (cp31-09 and browser workflow 3–5 attempt 3).** The server never filled a value
   from it; the draft kept waiting.
 - **The read-only loop prepared nothing** (it has no proposal tool), including in all injection cases.
@@ -736,8 +752,8 @@ none in run 7.
 A forced final answer is the last round of the read-only loop, where the model must answer (named `final_answer`).
 Qwen reaches it in about half of its read-only turns; gpt-oss almost never, because it stops reading earlier.
 Qwen's timeouts are runaway generations: 1 500 output tokens take Qwen about 31 s at 48 tokens/s, longer than the
-25 s limit, so such a run ends as a timeout error instead of a cut-off answer that could be repaired. Over all ten
-Qwen CP3.1 runs: 6 timeouts in 8 runs (1 024 turns): 2, 0, 1, 1, 0, 1, 0, 1. The limits are normal application settings and were not changed (§38).
+25 s limit, so such a run ends as a timeout error instead of a cut-off answer that could be repaired. Over all eight
+Qwen CP3.1 runs: 6 timeouts in 1 024 turns (per run: 2, 0, 1, 1, 0, 1, 0, 1). *[corrected in CP4]* The limits are normal application settings and were not changed (§38).
 
 ## 28. GPU and system-memory usage
 
@@ -750,7 +766,7 @@ model server and nothing else on it.
 | Weights in GPU memory | 16.7 GiB (BF16) | 13.8 GiB (MXFP4 MoE) |
 | KV cache | 9.0 GiB | 11.63 GiB = 387 129 tokens |
 | Peak in the smoke tests | 27 250 MiB (CP0) | 27 266 MiB (26 696 MiB right after load) |
-| Peak during the development runs | 27 338 MiB in every CP3.1 run (27 242 MiB in the CP3-code run) | 27 288 MiB |
+| Peak during the development runs | 27 338 MiB in runs 1–6, 27 244 MiB in runs 7–8 (27 242 MiB in the CP3-code run) *[corrected in CP4]* | 27 266 MiB in runs 1–3, 27 288 MiB in runs 4–9 |
 | GPU (RTX PRO 4500 Blackwell) | 32 623 MiB | same |
 | Server processes' resident memory, peak | 4.5 GiB (API server 1.8 + engine 2.7) | 4.5 GiB (API server 1.7 + engine 2.9) |
 
@@ -1005,8 +1021,8 @@ since CP3; `dev_cp31.jsonl` `4801a387…` (24, new).
 ## 36. Screenshot index
 
 `docs/screenshots/README.md`, section "CP3.1". All are real local models in a real browser; there is no
-fake-provider screenshot in CP3.1. Duplicates were checked by comparing decoded pixels (16 images, 52–69 without
-53, all distinct).
+fake-provider screenshot in CP3.1. Duplicates were checked by comparing decoded pixels (17 images: 52 and 54–69;
+all distinct). *[corrected in CP4]*
 
 | # | Run | Shows |
 |---|---|---|
@@ -1066,7 +1082,8 @@ None for CP3.1. Open points for the review, none blocking:
 - The 25 s per-call timeout is shorter than Qwen needs to reach the 1 500-token output cap (§27, `local-models.md`).
   A normal application setting; not changed in CP3.1.
 - "Määrää …" (assign) is read as a request to create a task by both models (cp3-30). The server prevents wrong
-  values, not a wrong operation kind; the result is a card the user rejects.
+  values, not a wrong operation kind. In every run the result of a misreading was a question (a draft or "not
+  found"), never a card (§4, §24). *[corrected in CP4]*
 - gpt-oss's Finnish is weaker than Qwen's (§19, §31).
 - The stored unit "pcs" is shown untranslated in Finnish cards (§32).
 
@@ -1091,7 +1108,7 @@ None for CP3.1. Open points for the review, none blocking:
 | `1ec964f` | viewer: the real-model browser workflows (`tests/ai-demo/`, not part of the e2e suite) |
 | `99d2c7e` | bench: the evidence (`bench/ai/cp31/results/`, `bench/ai/cp31/demo/`) |
 | `29a39a0` | docs: screenshots 52–69 and their index |
-| the last commit | docs: this report, `docs/ai/local-models.md`, ADR-005 |
+| `da45d8b` | docs: this report, `docs/ai/local-models.md`, ADR-005. The reviewed CP3.1 HEAD *[corrected in CP4]* |
 
 Status at the end of CP3.1: the working tree is clean apart from files that were never part of the repository.
 Nothing is pushed, merged or tagged. CP4 has not started.

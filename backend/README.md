@@ -1,4 +1,4 @@
-# Backend (v0.4.0)
+# Backend (v0.5.0)
 
 Django + Django REST Framework, PostgreSQL and IfcOpenShell. It stores uploaded IFC files, extracts every element
 into PostgreSQL in a background worker, manages project members, roles and tasks on building elements, keeps
@@ -99,7 +99,8 @@ passwords, with `--reset-passwords`).
 | `AI_LOCAL_BASE_URL`, `AI_LOCAL_MODEL`, `AI_LOCAL_MODEL_LABEL` | `http://127.0.0.1:8100/v1`, `qwen3.5-9b`, `Qwen3.5-9B` | The local OpenAI-compatible server (vLLM, `deploy/ai/serve-qwen.sh`). Its host must resolve to loopback or to an address in `AI_LOCAL_ALLOWED_ADDRESSES`; redirects and proxies are never used. |
 | `AI_LOCAL_API_KEY_FILE` | empty | Absolute path of the local endpoint key (mode 600). Read per request, sent only in the Authorization header. |
 | `AI_CONTEXT_TOKENS`, `AI_INPUT_TOKEN_BUDGET`, `AI_OUTPUT_TOKENS` | `16384`, `8000`, `1500` | Model context, the measured input budget, and the reserved output (input + output must fit the context). |
-| `AI_RUN_DEADLINE_SECONDS`, `AI_PROVIDER_TIMEOUT_SECONDS` | `60`, `25` | One question's deadline, and one model call's timeout. |
+| `AI_LOCAL_PROFILE`, `AI_LOCAL_TEMPERATURE`, `AI_LOCAL_REASONING_EFFORT` | `qwen3.5`, `0.7`, empty | The active model's request options (`qwen3.5` or `gpt-oss`; `docs/ai/local-models.md`). For gpt-oss-20b: `gpt-oss`, `1.0`, and empty = reasoning effort `medium`. Set by the operator only. |
+| `AI_RUN_DEADLINE_SECONDS`, `AI_PROVIDER_TIMEOUT_SECONDS` | `60`, by profile: `35` (`qwen3.5`) or `25` (`gpt-oss`) | One question's deadline, and one model call's timeout (at most the deadline; a call never gets more than the time left of the deadline). |
 | `AI_MAX_CONCURRENT_RUNS`, `AI_USER_DAILY_TOKENS`, `THROTTLE_ASSISTANT` | `2`, `500000`, `30/hour` | Concurrent runs across all processes, tokens per user per 24 h, questions per user. |
 | `AI_RUN_RETENTION_DAYS` | `90` | Run metadata kept (`manage.py ai_purge_runs`). No questions, answers or results are stored. |
 | `AI_EVAL_TRACE` | `false` | Adds the tool-call trace to responses; for evaluation only. |

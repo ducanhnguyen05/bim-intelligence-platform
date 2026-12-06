@@ -1,4 +1,4 @@
-# Local models: configuration, serving and differences (v0.5.0 CP3.1)
+# Local models: configuration, serving and differences (v0.5.0)
 
 The assistant runs on one local model server at a time, on the VM's GPU, on loopback. Two models are supported
 through operator configuration: **Qwen3.5-9B** (since CP0) and **gpt-oss-20b** (verified in CP3.1). The assistant,
@@ -6,7 +6,8 @@ its tools, prompts, checks, proposals and confirmations are the same for both. O
 profile differ (`backend/assistant/providers/profiles.py`). Users cannot choose a model, an endpoint or a profile.
 There is no automatic switch, fallback, ensemble or routing between models.
 
-Results and the recommended default: `docs/ai/cp31-report.md`.
+Default: **Qwen3.5-9B**. Supported alternative: **gpt-oss-20b at reasoning effort medium**. Development comparison:
+`docs/ai/cp31-report.md`; held-out (frozen) evaluation of both: `docs/ai/cp4-report.md`.
 
 ## Selecting the model (operator)
 
@@ -21,7 +22,8 @@ Settings in `backend/.env` (or the environment of the backend process):
 | `AI_LOCAL_MODEL` | `qwen3.5-9b` (default) | `gpt-oss-20b` | the served model name; checked against `/v1/models` before every request |
 | `AI_LOCAL_MODEL_LABEL` | `Qwen3.5-9B` (default) | `gpt-oss-20b` | shown in the panel ("Local model · …") and recorded in evaluation metadata |
 | `AI_LOCAL_TEMPERATURE` | `0.7` (default) | `1.0` (the model card's recommendation) | sampling temperature |
-| `AI_LOCAL_REASONING_EFFORT` | empty (not sent) | `medium` recommended (empty means the profile's `low`; `high` is also accepted) | gpt-oss reasoning effort; at `low` read-only answers missed the CP3.1 target (43 of 56 in both runs), at `medium` they reached 51 and 46 (CP3.1 report §17) |
+| `AI_LOCAL_REASONING_EFFORT` | empty (not sent) | empty = `medium`, the profile's default since CP4 (`low` and `high` are accepted as an explicit override) | gpt-oss reasoning effort; at `low` read-only answers missed the CP3.1 target (43 of 56 in both runs), at `medium` they reached 51 and 46 (CP3.1 report §17) |
+| `AI_PROVIDER_TIMEOUT_SECONDS` | empty = 35 (since CP4) | empty = 25 | one model call's timeout; an explicit value applies to either profile and must be between 1 and `AI_RUN_DEADLINE_SECONDS` (60). Every call and repair also gets no more than the time left of the run's 60 s deadline |
 | `AI_CONTEXT_TOKENS`, `AI_INPUT_TOKEN_BUDGET`, `AI_OUTPUT_TOKENS` | 16 384, 8 000, 1 500 | same | context, input budget (measured with the server's `/tokenize`), output cap |
 
 Switching: stop the running model server, start the other one (below), set the settings, restart the backend.
@@ -32,7 +34,7 @@ weights or a key.
 
 | | `qwen3.5` | `gpt-oss` |
 |---|---|---|
-| Thinking or reasoning | thinking off through the chat template (`chat_template_kwargs.enable_thinking=false`) | always reasons (harmony format); effort per request (`reasoning_effort`, default `low`); the reasoning text is returned apart by the server and discarded |
+| Thinking or reasoning | thinking off through the chat template (`chat_template_kwargs.enable_thinking=false`) | always reasons (harmony format); effort per request (`reasoning_effort`, default `medium` since CP4, `low` in CP3.1); the reasoning text is returned apart by the server and discarded |
 | Sampling besides temperature | `top_p` 0.8, `top_k` 20, `presence_penalty` 0 (CP0 reference) | `top_p` 1.0 (model card) |
 | Structured extraction (`extract_operations`) | named function call, decoded against the schema | named function call, decoded against the schema (`structured="tool"`; `json_schema` also verified, see the report) |
 | Parallel tool calls | off | off |
@@ -82,10 +84,13 @@ GPU: RTX PRO 4500 Blackwell, 32 623 MiB. Qwen figures from CP0 and CP1, gpt-oss 
 | Time to first token | 0.58 s (2 K prompt), 0.80 s (8 K), 0.86 s (14 K) (CP0) | 0.16 s (2 K), 0.53 s (8 K), 0.56 s (14 K) |
 | Disk | 19.3 GB weights | 13.79 GB (13 154 MiB added to the cache); download 194 s |
 
-One configuration finding applies to both: `AI_PROVIDER_TIMEOUT_SECONDS` (25 s per model call) is shorter than the
-time Qwen needs to reach `AI_OUTPUT_TOKENS` (1 500 tokens at about 48 tokens/s, about 31 s). A runaway generation
-therefore ends as a timeout error rather than as a cut-off answer that the loop could repair. In the eight Qwen
-development runs of CP3.1 (128 turns each) it happened 6 times in 1 024 turns: twice in run 1 (cp3-27, cp31-17), once
-each in runs 3 (dev-19), 4 (dev-14), 6 (cp31-17) and 8 (dev-22), never in runs 2, 5 and 7. gpt-oss never timed out
-(9 runs). The limits are normal application
-settings and were not changed in CP3.1; this is left for review.
+**Per-call timeout (changed in CP4).** Until CP3.1 every model call had 25 s, shorter than the time Qwen needs to
+reach `AI_OUTPUT_TOKENS` (1 500 tokens at about 48 tokens/s, about 31 s). A runaway generation therefore ended as a
+timeout error rather than as a cut-off answer that the loop could repair. In the eight Qwen development runs of
+CP3.1 (128 turns each) it happened 6 times in 1 024 turns: twice in run 1 (cp3-27, cp31-17), once each in runs 3
+(dev-19), 4 (dev-14), 6 (cp31-17) and 8 (dev-22), never in runs 2, 5 and 7. gpt-oss never timed out (9 runs; its
+slowest call took 11.4 s). Since CP4, as decided by the project owner, Qwen's calls get 35 s and gpt-oss keeps 25 s.
+The run's deadline stays 60 s: a call or a repair never gets more than the time left, so a question still ends
+within 60 s, and the read output cap (1 500), the extraction cap (900), the six-call read loop and the one
+extraction repair are unchanged. The two models are therefore compared with different per-call timeouts; gpt-oss
+never came near either.
