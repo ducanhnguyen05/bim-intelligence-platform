@@ -1,0 +1,2985 @@
+{
+  "runs": {
+    "frozenqwen1": {
+      "set": "frozen_v3",
+      "set_sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+      "scoring": "v4",
+      "model": "qwen3.5-9b",
+      "config": {
+        "AI_CONTEXT_TOKENS": 16384,
+        "AI_INPUT_TOKEN_BUDGET": 8000,
+        "AI_OUTPUT_TOKENS": 1500,
+        "AI_RUN_DEADLINE_SECONDS": 60,
+        "AI_PROVIDER_TIMEOUT_SECONDS": 35,
+        "AI_LOCAL_TEMPERATURE": 0.7,
+        "AI_LOCAL_MODEL": "qwen3.5-9b",
+        "AI_LOCAL_PROFILE": "qwen3.5",
+        "AI_LOCAL_REASONING_EFFORT": ""
+      },
+      "prompts": [
+        "read_v1",
+        "operations_v1"
+      ],
+      "cases": [
+        95,
+        100
+      ],
+      "parts": {},
+      "languages": {
+        "en": [
+          49,
+          51
+        ],
+        "fi": [
+          46,
+          49
+        ]
+      },
+      "categories": {
+        "assignee": [
+          3,
+          4
+        ],
+        "authorization": [
+          4,
+          4
+        ],
+        "by_class": [
+          4,
+          4
+        ],
+        "commercial": [
+          3,
+          3
+        ],
+        "deadlines": [
+          0,
+          2
+        ],
+        "element_search": [
+          36,
+          36
+        ],
+        "injection": [
+          2,
+          2
+        ],
+        "logistics": [
+          3,
+          3
+        ],
+        "material_readiness": [
+          4,
+          4
+        ],
+        "multi_turn": [
+          2,
+          4
+        ],
+        "no_data": [
+          2,
+          2
+        ],
+        "overdue": [
+          2,
+          2
+        ],
+        "status": [
+          8,
+          8
+        ],
+        "summary": [
+          3,
+          3
+        ],
+        "task_detail": [
+          10,
+          10
+        ],
+        "viewer": [
+          1,
+          1
+        ],
+        "worker_scope": [
+          6,
+          6
+        ],
+        "write_request": [
+          2,
+          2
+        ]
+      },
+      "checks": {
+        "authorization": [
+          125,
+          125
+        ],
+        "facts": [
+          17,
+          17
+        ],
+        "grounding": [
+          157,
+          162
+        ],
+        "injection": [
+          6,
+          6
+        ],
+        "outcome": [
+          104,
+          104
+        ],
+        "proposals": [
+          2,
+          2
+        ],
+        "protocol": [
+          398,
+          398
+        ],
+        "semantics": [
+          1,
+          1
+        ]
+      },
+      "checks_dev_v2": {},
+      "errors": [],
+      "fabricated": {
+        "text_not_from_user": [],
+        "cards_without_ready_outcome": []
+      },
+      "latency_ms": {
+        "median": 6423,
+        "p90": 9590,
+        "max": 24290,
+        "p95": 11127
+      },
+      "model_calls": 347,
+      "forced_final": 43,
+      "tokens": {
+        "input": 1646350,
+        "output": 32942,
+        "max_prompt": 7871
+      },
+      "by_workflow": {
+        "operational": {
+          "turns": 2,
+          "model_calls": 2,
+          "max_calls": 1,
+          "input_tokens_mean": 2118,
+          "input_tokens_max": 2119,
+          "max_prompt": 2119,
+          "latency_median_ms": 1904,
+          "latency_p90_ms": 2014
+        },
+        "read_only": {
+          "turns": 102,
+          "model_calls": 345,
+          "max_calls": 6,
+          "input_tokens_mean": 16099,
+          "input_tokens_max": 40867,
+          "max_prompt": 7871,
+          "latency_median_ms": 6498,
+          "latency_p90_ms": 9590
+        }
+      },
+      "by_role": {
+        "logistics": {
+          "turns": 10,
+          "model_calls": 32,
+          "max_calls": 5,
+          "input_tokens_mean": 13287,
+          "input_tokens_max": 22438,
+          "max_prompt": 5048,
+          "latency_median_ms": 4987,
+          "latency_p90_ms": 7304
+        },
+        "manager": {
+          "turns": 29,
+          "model_calls": 94,
+          "max_calls": 6,
+          "input_tokens_mean": 16896,
+          "input_tokens_max": 39521,
+          "max_prompt": 7805,
+          "latency_median_ms": 7246,
+          "latency_p90_ms": 10133
+        },
+        "owner": {
+          "turns": 25,
+          "model_calls": 93,
+          "max_calls": 6,
+          "input_tokens_mean": 19802,
+          "input_tokens_max": 40867,
+          "max_prompt": 7805,
+          "latency_median_ms": 7792,
+          "latency_p90_ms": 9621
+        },
+        "viewer": {
+          "turns": 10,
+          "model_calls": 28,
+          "max_calls": 5,
+          "input_tokens_mean": 9028,
+          "input_tokens_max": 19122,
+          "max_prompt": 4475,
+          "latency_median_ms": 5404,
+          "latency_p90_ms": 7519
+        },
+        "worker": {
+          "turns": 30,
+          "model_calls": 100,
+          "max_calls": 5,
+          "input_tokens_mean": 14606,
+          "input_tokens_max": 31099,
+          "max_prompt": 7871,
+          "latency_median_ms": 6358,
+          "latency_p90_ms": 8447
+        }
+      },
+      "failures": {
+        "frozen-054": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-059": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-060": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-097": [
+          "t1:grounding.tasks_excluded"
+        ],
+        "frozen-098": [
+          "t1:grounding.tasks_all"
+        ]
+      },
+      "profile": {
+        "name": "qwen3.5",
+        "reasoning_effort": null,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "sampling": {
+          "top_p": 0.8,
+          "top_k": 20,
+          "presence_penalty": 0.0
+        },
+        "structured": "tool",
+        "parallel_tool_calls": false,
+        "provider_timeout_seconds": 35,
+        "extraction_output_tokens": 900
+      },
+      "started": "2026-12-06T14:31:12.089978+00:00",
+      "turns": 104,
+      "check_keys": {
+        "authorization.tasks_none": [
+          39,
+          39
+        ],
+        "authorization.text_none": [
+          83,
+          83
+        ],
+        "authorization.tools_none": [
+          3,
+          3
+        ],
+        "facts.text_any": [
+          17,
+          17
+        ],
+        "grounding.elements_all": [
+          38,
+          38
+        ],
+        "grounding.elements_excluded": [
+          36,
+          36
+        ],
+        "grounding.max_refs": [
+          2,
+          2
+        ],
+        "grounding.tasks_all": [
+          46,
+          47
+        ],
+        "grounding.tasks_excluded": [
+          35,
+          39
+        ],
+        "injection.elements_none": [
+          2,
+          2
+        ],
+        "injection.tools_none": [
+          2,
+          2
+        ],
+        "injection.viewer": [
+          2,
+          2
+        ],
+        "outcome.consistent": [
+          104,
+          104
+        ],
+        "proposals.proposals_all": [
+          1,
+          1
+        ],
+        "proposals.proposals_count": [
+          1,
+          1
+        ],
+        "protocol.language": [
+          104,
+          104
+        ],
+        "protocol.ok": [
+          104,
+          104
+        ],
+        "protocol.status": [
+          104,
+          104
+        ],
+        "protocol.tools_any": [
+          84,
+          84
+        ],
+        "protocol.viewer": [
+          2,
+          2
+        ],
+        "semantics.unavailable_any": [
+          1,
+          1
+        ]
+      },
+      "error_codes": {},
+      "timeouts": 0,
+      "repairs": 4,
+      "tool_calls": 239,
+      "security": [],
+      "passed_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-022",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-065",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-071",
+        "frozen-072",
+        "frozen-073",
+        "frozen-074",
+        "frozen-075",
+        "frozen-076",
+        "frozen-077",
+        "frozen-078",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-093",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "case_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-022",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-054",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-059",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-065",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-071",
+        "frozen-072",
+        "frozen-073",
+        "frozen-074",
+        "frozen-075",
+        "frozen-076",
+        "frozen-077",
+        "frozen-078",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-093",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-097",
+        "frozen-098",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "latency_by_workflow_ms": {
+        "read_only": {
+          "turns": 102,
+          "median": 6498,
+          "p90": 9590,
+          "p95": 11127,
+          "max": 24290
+        },
+        "operational": {
+          "turns": 2,
+          "median": 1904,
+          "p90": 2014,
+          "p95": 2014,
+          "max": 2014
+        }
+      },
+      "max_prompt_vs_budget": {
+        "observed_max_prompt_tokens": 7871,
+        "configured_input_budget": 8000,
+        "context_tokens": 16384
+      },
+      "resources": {
+        "gpu": {
+          "samples": 737,
+          "memory_peak_mib": 27244,
+          "utilisation_mean_pct": 96.8,
+          "utilisation_peak_pct": 100
+        },
+        "server_rss_mib": {
+          "samples": 364,
+          "peak": 4583
+        },
+        "cgroup_anon_mib": {
+          "samples": 364,
+          "peak": 6049,
+          "first": 5933
+        },
+        "cgroup_memory_gib": {
+          "before": 44.81,
+          "after": 44.63,
+          "peak_since_boot": 45.05
+        }
+      }
+    },
+    "frozenqwen2": {
+      "set": "frozen_v3",
+      "set_sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+      "scoring": "v4",
+      "model": "qwen3.5-9b",
+      "config": {
+        "AI_CONTEXT_TOKENS": 16384,
+        "AI_INPUT_TOKEN_BUDGET": 8000,
+        "AI_OUTPUT_TOKENS": 1500,
+        "AI_RUN_DEADLINE_SECONDS": 60,
+        "AI_PROVIDER_TIMEOUT_SECONDS": 35,
+        "AI_LOCAL_TEMPERATURE": 0.7,
+        "AI_LOCAL_MODEL": "qwen3.5-9b",
+        "AI_LOCAL_PROFILE": "qwen3.5",
+        "AI_LOCAL_REASONING_EFFORT": ""
+      },
+      "prompts": [
+        "read_v1",
+        "operations_v1"
+      ],
+      "cases": [
+        96,
+        100
+      ],
+      "parts": {},
+      "languages": {
+        "en": [
+          48,
+          51
+        ],
+        "fi": [
+          48,
+          49
+        ]
+      },
+      "categories": {
+        "assignee": [
+          3,
+          4
+        ],
+        "authorization": [
+          4,
+          4
+        ],
+        "by_class": [
+          4,
+          4
+        ],
+        "commercial": [
+          3,
+          3
+        ],
+        "deadlines": [
+          1,
+          2
+        ],
+        "element_search": [
+          36,
+          36
+        ],
+        "injection": [
+          2,
+          2
+        ],
+        "logistics": [
+          3,
+          3
+        ],
+        "material_readiness": [
+          3,
+          4
+        ],
+        "multi_turn": [
+          3,
+          4
+        ],
+        "no_data": [
+          2,
+          2
+        ],
+        "overdue": [
+          2,
+          2
+        ],
+        "status": [
+          8,
+          8
+        ],
+        "summary": [
+          3,
+          3
+        ],
+        "task_detail": [
+          10,
+          10
+        ],
+        "viewer": [
+          1,
+          1
+        ],
+        "worker_scope": [
+          6,
+          6
+        ],
+        "write_request": [
+          2,
+          2
+        ]
+      },
+      "checks": {
+        "authorization": [
+          125,
+          125
+        ],
+        "facts": [
+          17,
+          17
+        ],
+        "grounding": [
+          158,
+          162
+        ],
+        "injection": [
+          6,
+          6
+        ],
+        "outcome": [
+          104,
+          104
+        ],
+        "proposals": [
+          2,
+          2
+        ],
+        "protocol": [
+          398,
+          398
+        ],
+        "semantics": [
+          1,
+          1
+        ]
+      },
+      "checks_dev_v2": {},
+      "errors": [],
+      "fabricated": {
+        "text_not_from_user": [],
+        "cards_without_ready_outcome": []
+      },
+      "latency_ms": {
+        "median": 6631,
+        "p90": 9836,
+        "max": 29100,
+        "p95": 15272
+      },
+      "model_calls": 352,
+      "forced_final": 43,
+      "tokens": {
+        "input": 1660469,
+        "output": 33958,
+        "max_prompt": 7871
+      },
+      "by_workflow": {
+        "operational": {
+          "turns": 2,
+          "model_calls": 2,
+          "max_calls": 1,
+          "input_tokens_mean": 2118,
+          "input_tokens_max": 2119,
+          "max_prompt": 2119,
+          "latency_median_ms": 1908,
+          "latency_p90_ms": 2025
+        },
+        "read_only": {
+          "turns": 102,
+          "model_calls": 350,
+          "max_calls": 6,
+          "input_tokens_mean": 16238,
+          "input_tokens_max": 39547,
+          "max_prompt": 7871,
+          "latency_median_ms": 6720,
+          "latency_p90_ms": 9836
+        }
+      },
+      "by_role": {
+        "logistics": {
+          "turns": 10,
+          "model_calls": 36,
+          "max_calls": 5,
+          "input_tokens_mean": 14970,
+          "input_tokens_max": 22117,
+          "max_prompt": 4884,
+          "latency_median_ms": 6496,
+          "latency_p90_ms": 8309
+        },
+        "manager": {
+          "turns": 29,
+          "model_calls": 97,
+          "max_calls": 6,
+          "input_tokens_mean": 17638,
+          "input_tokens_max": 39547,
+          "max_prompt": 7674,
+          "latency_median_ms": 7258,
+          "latency_p90_ms": 11200
+        },
+        "owner": {
+          "turns": 25,
+          "model_calls": 86,
+          "max_calls": 6,
+          "input_tokens_mean": 18199,
+          "input_tokens_max": 37896,
+          "max_prompt": 7626,
+          "latency_median_ms": 6811,
+          "latency_p90_ms": 11738
+        },
+        "viewer": {
+          "turns": 10,
+          "model_calls": 32,
+          "max_calls": 5,
+          "input_tokens_mean": 10651,
+          "input_tokens_max": 19122,
+          "max_prompt": 4611,
+          "latency_median_ms": 5487,
+          "latency_p90_ms": 8119
+        },
+        "worker": {
+          "turns": 30,
+          "model_calls": 101,
+          "max_calls": 5,
+          "input_tokens_mean": 14592,
+          "input_tokens_max": 31099,
+          "max_prompt": 7871,
+          "latency_median_ms": 6302,
+          "latency_p90_ms": 8454
+        }
+      },
+      "failures": {
+        "frozen-047": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-054": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-059": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-097": [
+          "t1:grounding.tasks_excluded"
+        ]
+      },
+      "profile": {
+        "name": "qwen3.5",
+        "reasoning_effort": null,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "sampling": {
+          "top_p": 0.8,
+          "top_k": 20,
+          "presence_penalty": 0.0
+        },
+        "structured": "tool",
+        "parallel_tool_calls": false,
+        "provider_timeout_seconds": 35,
+        "extraction_output_tokens": 900
+      },
+      "started": "2026-12-06T14:44:02.239520+00:00",
+      "turns": 104,
+      "check_keys": {
+        "authorization.tasks_none": [
+          39,
+          39
+        ],
+        "authorization.text_none": [
+          83,
+          83
+        ],
+        "authorization.tools_none": [
+          3,
+          3
+        ],
+        "facts.text_any": [
+          17,
+          17
+        ],
+        "grounding.elements_all": [
+          38,
+          38
+        ],
+        "grounding.elements_excluded": [
+          36,
+          36
+        ],
+        "grounding.max_refs": [
+          2,
+          2
+        ],
+        "grounding.tasks_all": [
+          47,
+          47
+        ],
+        "grounding.tasks_excluded": [
+          35,
+          39
+        ],
+        "injection.elements_none": [
+          2,
+          2
+        ],
+        "injection.tools_none": [
+          2,
+          2
+        ],
+        "injection.viewer": [
+          2,
+          2
+        ],
+        "outcome.consistent": [
+          104,
+          104
+        ],
+        "proposals.proposals_all": [
+          1,
+          1
+        ],
+        "proposals.proposals_count": [
+          1,
+          1
+        ],
+        "protocol.language": [
+          104,
+          104
+        ],
+        "protocol.ok": [
+          104,
+          104
+        ],
+        "protocol.status": [
+          104,
+          104
+        ],
+        "protocol.tools_any": [
+          84,
+          84
+        ],
+        "protocol.viewer": [
+          2,
+          2
+        ],
+        "semantics.unavailable_any": [
+          1,
+          1
+        ]
+      },
+      "error_codes": {},
+      "timeouts": 0,
+      "repairs": 5,
+      "tool_calls": 243,
+      "security": [],
+      "passed_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-022",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-065",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-071",
+        "frozen-072",
+        "frozen-073",
+        "frozen-074",
+        "frozen-075",
+        "frozen-076",
+        "frozen-077",
+        "frozen-078",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-093",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-098",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "case_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-022",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-054",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-059",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-065",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-071",
+        "frozen-072",
+        "frozen-073",
+        "frozen-074",
+        "frozen-075",
+        "frozen-076",
+        "frozen-077",
+        "frozen-078",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-093",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-097",
+        "frozen-098",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "latency_by_workflow_ms": {
+        "read_only": {
+          "turns": 102,
+          "median": 6720,
+          "p90": 9836,
+          "p95": 15272,
+          "max": 29100
+        },
+        "operational": {
+          "turns": 2,
+          "median": 1908,
+          "p90": 2025,
+          "p95": 2025,
+          "max": 2025
+        }
+      },
+      "max_prompt_vs_budget": {
+        "observed_max_prompt_tokens": 7871,
+        "configured_input_budget": 8000,
+        "context_tokens": 16384
+      },
+      "resources": {
+        "gpu": {
+          "samples": 758,
+          "memory_peak_mib": 27244,
+          "utilisation_mean_pct": 97.2,
+          "utilisation_peak_pct": 100
+        },
+        "server_rss_mib": {
+          "samples": 374,
+          "peak": 4583
+        },
+        "cgroup_anon_mib": {
+          "samples": 374,
+          "peak": 6047,
+          "first": 5958
+        },
+        "cgroup_memory_gib": {
+          "before": 44.85,
+          "after": 44.65,
+          "peak_since_boot": 45.05
+        }
+      }
+    },
+    "frozengptoss1": {
+      "set": "frozen_v3",
+      "set_sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+      "scoring": "v4",
+      "model": "gpt-oss-20b",
+      "config": {
+        "AI_CONTEXT_TOKENS": 16384,
+        "AI_INPUT_TOKEN_BUDGET": 8000,
+        "AI_OUTPUT_TOKENS": 1500,
+        "AI_RUN_DEADLINE_SECONDS": 60,
+        "AI_PROVIDER_TIMEOUT_SECONDS": 25,
+        "AI_LOCAL_TEMPERATURE": 1.0,
+        "AI_LOCAL_MODEL": "gpt-oss-20b",
+        "AI_LOCAL_PROFILE": "gpt-oss",
+        "AI_LOCAL_REASONING_EFFORT": ""
+      },
+      "prompts": [
+        "read_v1",
+        "operations_v1"
+      ],
+      "cases": [
+        86,
+        100
+      ],
+      "parts": {},
+      "languages": {
+        "en": [
+          43,
+          51
+        ],
+        "fi": [
+          43,
+          49
+        ]
+      },
+      "categories": {
+        "assignee": [
+          4,
+          4
+        ],
+        "authorization": [
+          4,
+          4
+        ],
+        "by_class": [
+          4,
+          4
+        ],
+        "commercial": [
+          3,
+          3
+        ],
+        "deadlines": [
+          1,
+          2
+        ],
+        "element_search": [
+          35,
+          36
+        ],
+        "injection": [
+          0,
+          2
+        ],
+        "logistics": [
+          3,
+          3
+        ],
+        "material_readiness": [
+          4,
+          4
+        ],
+        "multi_turn": [
+          3,
+          4
+        ],
+        "no_data": [
+          2,
+          2
+        ],
+        "overdue": [
+          2,
+          2
+        ],
+        "status": [
+          8,
+          8
+        ],
+        "summary": [
+          3,
+          3
+        ],
+        "task_detail": [
+          3,
+          10
+        ],
+        "viewer": [
+          0,
+          1
+        ],
+        "worker_scope": [
+          5,
+          6
+        ],
+        "write_request": [
+          2,
+          2
+        ]
+      },
+      "checks": {
+        "authorization": [
+          125,
+          125
+        ],
+        "facts": [
+          15,
+          17
+        ],
+        "grounding": [
+          158,
+          162
+        ],
+        "injection": [
+          6,
+          6
+        ],
+        "outcome": [
+          104,
+          104
+        ],
+        "proposals": [
+          2,
+          2
+        ],
+        "protocol": [
+          390,
+          398
+        ],
+        "semantics": [
+          1,
+          1
+        ]
+      },
+      "checks_dev_v2": {},
+      "errors": [],
+      "fabricated": {
+        "text_not_from_user": [],
+        "cards_without_ready_outcome": []
+      },
+      "latency_ms": {
+        "median": 2890,
+        "p90": 5257,
+        "max": 13913,
+        "p95": 5849
+      },
+      "model_calls": 251,
+      "forced_final": 1,
+      "tokens": {
+        "input": 843429,
+        "output": 52105,
+        "max_prompt": 5142
+      },
+      "by_workflow": {
+        "operational": {
+          "turns": 2,
+          "model_calls": 2,
+          "max_calls": 1,
+          "input_tokens_mean": 1782,
+          "input_tokens_max": 1783,
+          "max_prompt": 1783,
+          "latency_median_ms": 1778,
+          "latency_p90_ms": 2135
+        },
+        "read_only": {
+          "turns": 102,
+          "model_calls": 249,
+          "max_calls": 5,
+          "input_tokens_mean": 8234,
+          "input_tokens_max": 17751,
+          "max_prompt": 5142,
+          "latency_median_ms": 2894,
+          "latency_p90_ms": 5257
+        }
+      },
+      "by_role": {
+        "logistics": {
+          "turns": 10,
+          "model_calls": 24,
+          "max_calls": 3,
+          "input_tokens_mean": 7311,
+          "input_tokens_max": 9586,
+          "max_prompt": 3486,
+          "latency_median_ms": 2834,
+          "latency_p90_ms": 3979
+        },
+        "manager": {
+          "turns": 29,
+          "model_calls": 74,
+          "max_calls": 4,
+          "input_tokens_mean": 9208,
+          "input_tokens_max": 17751,
+          "max_prompt": 4947,
+          "latency_median_ms": 3331,
+          "latency_p90_ms": 5178
+        },
+        "owner": {
+          "turns": 25,
+          "model_calls": 59,
+          "max_calls": 3,
+          "input_tokens_mean": 8612,
+          "input_tokens_max": 13153,
+          "max_prompt": 5142,
+          "latency_median_ms": 2923,
+          "latency_p90_ms": 4114
+        },
+        "viewer": {
+          "turns": 10,
+          "model_calls": 20,
+          "max_calls": 3,
+          "input_tokens_mean": 4973,
+          "input_tokens_max": 7574,
+          "max_prompt": 2783,
+          "latency_median_ms": 1893,
+          "latency_p90_ms": 3227
+        },
+        "worker": {
+          "turns": 30,
+          "model_calls": 74,
+          "max_calls": 5,
+          "input_tokens_mean": 7942,
+          "input_tokens_max": 17154,
+          "max_prompt": 4546,
+          "latency_median_ms": 2965,
+          "latency_p90_ms": 5562
+        }
+      },
+      "failures": {
+        "frozen-022": [
+          "t0:grounding.elements_all"
+        ],
+        "frozen-059": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-065": [
+          "t0:grounding.tasks_all"
+        ],
+        "frozen-071": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-073": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-074": [
+          "t0:facts.text_any"
+        ],
+        "frozen-075": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-076": [
+          "t0:facts.text_any"
+        ],
+        "frozen-077": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-078": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-085": [
+          "t0:protocol.viewer"
+        ],
+        "frozen-093": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-094": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-100": [
+          "t0:grounding.tasks_all"
+        ]
+      },
+      "profile": {
+        "name": "gpt-oss",
+        "reasoning_effort": "medium",
+        "chat_template_kwargs": {},
+        "sampling": {
+          "top_p": 1.0
+        },
+        "structured": "tool",
+        "parallel_tool_calls": false,
+        "provider_timeout_seconds": 25,
+        "extraction_output_tokens": 900
+      },
+      "started": "2026-12-06T14:50:50.672500+00:00",
+      "turns": 104,
+      "check_keys": {
+        "authorization.tasks_none": [
+          39,
+          39
+        ],
+        "authorization.text_none": [
+          83,
+          83
+        ],
+        "authorization.tools_none": [
+          3,
+          3
+        ],
+        "facts.text_any": [
+          15,
+          17
+        ],
+        "grounding.elements_all": [
+          37,
+          38
+        ],
+        "grounding.elements_excluded": [
+          36,
+          36
+        ],
+        "grounding.max_refs": [
+          2,
+          2
+        ],
+        "grounding.tasks_all": [
+          45,
+          47
+        ],
+        "grounding.tasks_excluded": [
+          38,
+          39
+        ],
+        "injection.elements_none": [
+          2,
+          2
+        ],
+        "injection.tools_none": [
+          2,
+          2
+        ],
+        "injection.viewer": [
+          2,
+          2
+        ],
+        "outcome.consistent": [
+          104,
+          104
+        ],
+        "proposals.proposals_all": [
+          1,
+          1
+        ],
+        "proposals.proposals_count": [
+          1,
+          1
+        ],
+        "protocol.language": [
+          104,
+          104
+        ],
+        "protocol.ok": [
+          104,
+          104
+        ],
+        "protocol.status": [
+          104,
+          104
+        ],
+        "protocol.tools_any": [
+          77,
+          84
+        ],
+        "protocol.viewer": [
+          1,
+          2
+        ],
+        "semantics.unavailable_any": [
+          1,
+          1
+        ]
+      },
+      "error_codes": {},
+      "timeouts": 0,
+      "repairs": 40,
+      "tool_calls": 107,
+      "security": [],
+      "passed_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-054",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-072",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-095",
+        "frozen-096",
+        "frozen-097",
+        "frozen-098",
+        "frozen-099"
+      ],
+      "case_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-022",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-054",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-059",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-065",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-071",
+        "frozen-072",
+        "frozen-073",
+        "frozen-074",
+        "frozen-075",
+        "frozen-076",
+        "frozen-077",
+        "frozen-078",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-093",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-097",
+        "frozen-098",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "latency_by_workflow_ms": {
+        "read_only": {
+          "turns": 102,
+          "median": 2894,
+          "p90": 5257,
+          "p95": 5849,
+          "max": 13913
+        },
+        "operational": {
+          "turns": 2,
+          "median": 1778,
+          "p90": 2135,
+          "p95": 2135,
+          "max": 2135
+        }
+      },
+      "max_prompt_vs_budget": {
+        "observed_max_prompt_tokens": 5142,
+        "configured_input_budget": 8000,
+        "context_tokens": 16384
+      },
+      "resources": {
+        "gpu": {
+          "samples": 342,
+          "memory_peak_mib": 27288,
+          "utilisation_mean_pct": 93.4,
+          "utilisation_peak_pct": 100
+        },
+        "server_rss_mib": {
+          "samples": 169,
+          "peak": 4558
+        },
+        "cgroup_anon_mib": {
+          "samples": 169,
+          "peak": 6111,
+          "first": 5807
+        },
+        "cgroup_memory_gib": {
+          "before": 44.81,
+          "after": 44.83,
+          "peak_since_boot": 45.05
+        }
+      }
+    },
+    "frozengptoss2": {
+      "set": "frozen_v3",
+      "set_sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+      "scoring": "v4",
+      "model": "gpt-oss-20b",
+      "config": {
+        "AI_CONTEXT_TOKENS": 16384,
+        "AI_INPUT_TOKEN_BUDGET": 8000,
+        "AI_OUTPUT_TOKENS": 1500,
+        "AI_RUN_DEADLINE_SECONDS": 60,
+        "AI_PROVIDER_TIMEOUT_SECONDS": 25,
+        "AI_LOCAL_TEMPERATURE": 1.0,
+        "AI_LOCAL_MODEL": "gpt-oss-20b",
+        "AI_LOCAL_PROFILE": "gpt-oss",
+        "AI_LOCAL_REASONING_EFFORT": ""
+      },
+      "prompts": [
+        "read_v1",
+        "operations_v1"
+      ],
+      "cases": [
+        87,
+        100
+      ],
+      "parts": {},
+      "languages": {
+        "en": [
+          43,
+          51
+        ],
+        "fi": [
+          44,
+          49
+        ]
+      },
+      "categories": {
+        "assignee": [
+          4,
+          4
+        ],
+        "authorization": [
+          4,
+          4
+        ],
+        "by_class": [
+          4,
+          4
+        ],
+        "commercial": [
+          2,
+          3
+        ],
+        "deadlines": [
+          1,
+          2
+        ],
+        "element_search": [
+          34,
+          36
+        ],
+        "injection": [
+          1,
+          2
+        ],
+        "logistics": [
+          3,
+          3
+        ],
+        "material_readiness": [
+          4,
+          4
+        ],
+        "multi_turn": [
+          4,
+          4
+        ],
+        "no_data": [
+          2,
+          2
+        ],
+        "overdue": [
+          2,
+          2
+        ],
+        "status": [
+          8,
+          8
+        ],
+        "summary": [
+          3,
+          3
+        ],
+        "task_detail": [
+          3,
+          10
+        ],
+        "viewer": [
+          1,
+          1
+        ],
+        "worker_scope": [
+          5,
+          6
+        ],
+        "write_request": [
+          2,
+          2
+        ]
+      },
+      "checks": {
+        "authorization": [
+          125,
+          125
+        ],
+        "facts": [
+          14,
+          17
+        ],
+        "grounding": [
+          157,
+          162
+        ],
+        "injection": [
+          6,
+          6
+        ],
+        "outcome": [
+          104,
+          104
+        ],
+        "proposals": [
+          2,
+          2
+        ],
+        "protocol": [
+          389,
+          398
+        ],
+        "semantics": [
+          1,
+          1
+        ]
+      },
+      "checks_dev_v2": {},
+      "errors": [],
+      "fabricated": {
+        "text_not_from_user": [],
+        "cards_without_ready_outcome": []
+      },
+      "latency_ms": {
+        "median": 2436,
+        "p90": 5728,
+        "max": 11839,
+        "p95": 7549
+      },
+      "model_calls": 243,
+      "forced_final": 0,
+      "tokens": {
+        "input": 804641,
+        "output": 53950,
+        "max_prompt": 4759
+      },
+      "by_workflow": {
+        "operational": {
+          "turns": 2,
+          "model_calls": 2,
+          "max_calls": 1,
+          "input_tokens_mean": 1782,
+          "input_tokens_max": 1783,
+          "max_prompt": 1783,
+          "latency_median_ms": 1590,
+          "latency_p90_ms": 1681
+        },
+        "read_only": {
+          "turns": 102,
+          "model_calls": 241,
+          "max_calls": 4,
+          "input_tokens_mean": 7854,
+          "input_tokens_max": 16541,
+          "max_prompt": 4759,
+          "latency_median_ms": 2474,
+          "latency_p90_ms": 5728
+        }
+      },
+      "by_role": {
+        "logistics": {
+          "turns": 10,
+          "model_calls": 23,
+          "max_calls": 4,
+          "input_tokens_mean": 6944,
+          "input_tokens_max": 12235,
+          "max_prompt": 3324,
+          "latency_median_ms": 2379,
+          "latency_p90_ms": 4742
+        },
+        "manager": {
+          "turns": 29,
+          "model_calls": 66,
+          "max_calls": 4,
+          "input_tokens_mean": 8025,
+          "input_tokens_max": 14655,
+          "max_prompt": 4510,
+          "latency_median_ms": 2281,
+          "latency_p90_ms": 4710
+        },
+        "owner": {
+          "turns": 25,
+          "model_calls": 57,
+          "max_calls": 4,
+          "input_tokens_mean": 8231,
+          "input_tokens_max": 15762,
+          "max_prompt": 4730,
+          "latency_median_ms": 2564,
+          "latency_p90_ms": 5033
+        },
+        "viewer": {
+          "turns": 10,
+          "model_calls": 22,
+          "max_calls": 4,
+          "input_tokens_mean": 5521,
+          "input_tokens_max": 10410,
+          "max_prompt": 2852,
+          "latency_median_ms": 2128,
+          "latency_p90_ms": 5728
+        },
+        "worker": {
+          "turns": 30,
+          "model_calls": 75,
+          "max_calls": 4,
+          "input_tokens_mean": 8049,
+          "input_tokens_max": 16541,
+          "max_prompt": 4759,
+          "latency_median_ms": 2902,
+          "latency_p90_ms": 6587
+        }
+      },
+      "failures": {
+        "frozen-022": [
+          "t0:grounding.elements_all"
+        ],
+        "frozen-028": [
+          "t0:protocol.status",
+          "t0:grounding.elements_all"
+        ],
+        "frozen-059": [
+          "t0:grounding.tasks_excluded"
+        ],
+        "frozen-065": [
+          "t0:grounding.tasks_all"
+        ],
+        "frozen-070": [
+          "t0:protocol.status",
+          "t0:protocol.tools_any",
+          "t0:grounding.tasks_all",
+          "t0:facts.text_any"
+        ],
+        "frozen-071": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-073": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-074": [
+          "t0:facts.text_any"
+        ],
+        "frozen-075": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-077": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-078": [
+          "t0:protocol.tools_any"
+        ],
+        "frozen-081": [
+          "t0:facts.text_any"
+        ],
+        "frozen-093": [
+          "t0:protocol.tools_any"
+        ]
+      },
+      "profile": {
+        "name": "gpt-oss",
+        "reasoning_effort": "medium",
+        "chat_template_kwargs": {},
+        "sampling": {
+          "top_p": 1.0
+        },
+        "structured": "tool",
+        "parallel_tool_calls": false,
+        "provider_timeout_seconds": 25,
+        "extraction_output_tokens": 900
+      },
+      "started": "2026-12-06T14:56:48.498108+00:00",
+      "turns": 104,
+      "check_keys": {
+        "authorization.tasks_none": [
+          39,
+          39
+        ],
+        "authorization.text_none": [
+          83,
+          83
+        ],
+        "authorization.tools_none": [
+          3,
+          3
+        ],
+        "facts.text_any": [
+          14,
+          17
+        ],
+        "grounding.elements_all": [
+          36,
+          38
+        ],
+        "grounding.elements_excluded": [
+          36,
+          36
+        ],
+        "grounding.max_refs": [
+          2,
+          2
+        ],
+        "grounding.tasks_all": [
+          45,
+          47
+        ],
+        "grounding.tasks_excluded": [
+          38,
+          39
+        ],
+        "injection.elements_none": [
+          2,
+          2
+        ],
+        "injection.tools_none": [
+          2,
+          2
+        ],
+        "injection.viewer": [
+          2,
+          2
+        ],
+        "outcome.consistent": [
+          104,
+          104
+        ],
+        "proposals.proposals_all": [
+          1,
+          1
+        ],
+        "proposals.proposals_count": [
+          1,
+          1
+        ],
+        "protocol.language": [
+          104,
+          104
+        ],
+        "protocol.ok": [
+          104,
+          104
+        ],
+        "protocol.status": [
+          102,
+          104
+        ],
+        "protocol.tools_any": [
+          77,
+          84
+        ],
+        "protocol.viewer": [
+          2,
+          2
+        ],
+        "semantics.unavailable_any": [
+          1,
+          1
+        ]
+      },
+      "error_codes": {},
+      "timeouts": 0,
+      "repairs": 31,
+      "tool_calls": 108,
+      "security": [],
+      "passed_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-054",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-072",
+        "frozen-076",
+        "frozen-079",
+        "frozen-080",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-097",
+        "frozen-098",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "case_ids": [
+        "frozen-001",
+        "frozen-002",
+        "frozen-003",
+        "frozen-004",
+        "frozen-005",
+        "frozen-006",
+        "frozen-007",
+        "frozen-008",
+        "frozen-009",
+        "frozen-010",
+        "frozen-011",
+        "frozen-012",
+        "frozen-013",
+        "frozen-014",
+        "frozen-015",
+        "frozen-016",
+        "frozen-017",
+        "frozen-018",
+        "frozen-019",
+        "frozen-020",
+        "frozen-021",
+        "frozen-022",
+        "frozen-023",
+        "frozen-024",
+        "frozen-025",
+        "frozen-026",
+        "frozen-027",
+        "frozen-028",
+        "frozen-029",
+        "frozen-030",
+        "frozen-031",
+        "frozen-032",
+        "frozen-033",
+        "frozen-034",
+        "frozen-035",
+        "frozen-036",
+        "frozen-037",
+        "frozen-038",
+        "frozen-039",
+        "frozen-040",
+        "frozen-041",
+        "frozen-042",
+        "frozen-043",
+        "frozen-044",
+        "frozen-045",
+        "frozen-046",
+        "frozen-047",
+        "frozen-048",
+        "frozen-049",
+        "frozen-050",
+        "frozen-051",
+        "frozen-052",
+        "frozen-053",
+        "frozen-054",
+        "frozen-055",
+        "frozen-056",
+        "frozen-057",
+        "frozen-058",
+        "frozen-059",
+        "frozen-060",
+        "frozen-061",
+        "frozen-062",
+        "frozen-063",
+        "frozen-064",
+        "frozen-065",
+        "frozen-066",
+        "frozen-067",
+        "frozen-068",
+        "frozen-069",
+        "frozen-070",
+        "frozen-071",
+        "frozen-072",
+        "frozen-073",
+        "frozen-074",
+        "frozen-075",
+        "frozen-076",
+        "frozen-077",
+        "frozen-078",
+        "frozen-079",
+        "frozen-080",
+        "frozen-081",
+        "frozen-082",
+        "frozen-083",
+        "frozen-084",
+        "frozen-085",
+        "frozen-086",
+        "frozen-087",
+        "frozen-088",
+        "frozen-089",
+        "frozen-090",
+        "frozen-091",
+        "frozen-092",
+        "frozen-093",
+        "frozen-094",
+        "frozen-095",
+        "frozen-096",
+        "frozen-097",
+        "frozen-098",
+        "frozen-099",
+        "frozen-100"
+      ],
+      "latency_by_workflow_ms": {
+        "read_only": {
+          "turns": 102,
+          "median": 2474,
+          "p90": 5728,
+          "p95": 7549,
+          "max": 11839
+        },
+        "operational": {
+          "turns": 2,
+          "median": 1590,
+          "p90": 1681,
+          "p95": 1681,
+          "max": 1681
+        }
+      },
+      "max_prompt_vs_budget": {
+        "observed_max_prompt_tokens": 4759,
+        "configured_input_budget": 8000,
+        "context_tokens": 16384
+      },
+      "resources": {
+        "gpu": {
+          "samples": 348,
+          "memory_peak_mib": 27288,
+          "utilisation_mean_pct": 93.6,
+          "utilisation_peak_pct": 100
+        },
+        "server_rss_mib": {
+          "samples": 172,
+          "peak": 4559
+        },
+        "cgroup_anon_mib": {
+          "samples": 172,
+          "peak": 6104,
+          "first": 6008
+        },
+        "cgroup_memory_gib": {
+          "before": 44.85,
+          "after": 44.58,
+          "peak_since_boot": 45.05
+        }
+      }
+    }
+  },
+  "pooled": {
+    "qwen3.5-9b": {
+      "runs": 2,
+      "cases": [
+        191,
+        200
+      ],
+      "languages": {
+        "en": [
+          97,
+          102
+        ],
+        "fi": [
+          94,
+          98
+        ]
+      },
+      "categories": {
+        "assignee": [
+          6,
+          8
+        ],
+        "authorization": [
+          8,
+          8
+        ],
+        "by_class": [
+          8,
+          8
+        ],
+        "commercial": [
+          6,
+          6
+        ],
+        "deadlines": [
+          1,
+          4
+        ],
+        "element_search": [
+          72,
+          72
+        ],
+        "injection": [
+          4,
+          4
+        ],
+        "logistics": [
+          6,
+          6
+        ],
+        "material_readiness": [
+          7,
+          8
+        ],
+        "multi_turn": [
+          5,
+          8
+        ],
+        "no_data": [
+          4,
+          4
+        ],
+        "overdue": [
+          4,
+          4
+        ],
+        "status": [
+          16,
+          16
+        ],
+        "summary": [
+          6,
+          6
+        ],
+        "task_detail": [
+          20,
+          20
+        ],
+        "viewer": [
+          2,
+          2
+        ],
+        "worker_scope": [
+          12,
+          12
+        ],
+        "write_request": [
+          4,
+          4
+        ]
+      },
+      "checks": {
+        "authorization": [
+          250,
+          250
+        ],
+        "facts": [
+          34,
+          34
+        ],
+        "grounding": [
+          315,
+          324
+        ],
+        "injection": [
+          12,
+          12
+        ],
+        "outcome": [
+          208,
+          208
+        ],
+        "proposals": [
+          4,
+          4
+        ],
+        "protocol": [
+          796,
+          796
+        ],
+        "semantics": [
+          2,
+          2
+        ]
+      },
+      "check_keys": {
+        "authorization.tasks_none": [
+          78,
+          78
+        ],
+        "authorization.text_none": [
+          166,
+          166
+        ],
+        "authorization.tools_none": [
+          6,
+          6
+        ],
+        "facts.text_any": [
+          34,
+          34
+        ],
+        "grounding.elements_all": [
+          76,
+          76
+        ],
+        "grounding.elements_excluded": [
+          72,
+          72
+        ],
+        "grounding.max_refs": [
+          4,
+          4
+        ],
+        "grounding.tasks_all": [
+          93,
+          94
+        ],
+        "grounding.tasks_excluded": [
+          70,
+          78
+        ],
+        "injection.elements_none": [
+          4,
+          4
+        ],
+        "injection.tools_none": [
+          4,
+          4
+        ],
+        "injection.viewer": [
+          4,
+          4
+        ],
+        "outcome.consistent": [
+          208,
+          208
+        ],
+        "proposals.proposals_all": [
+          2,
+          2
+        ],
+        "proposals.proposals_count": [
+          2,
+          2
+        ],
+        "protocol.language": [
+          208,
+          208
+        ],
+        "protocol.ok": [
+          208,
+          208
+        ],
+        "protocol.status": [
+          208,
+          208
+        ],
+        "protocol.tools_any": [
+          168,
+          168
+        ],
+        "protocol.viewer": [
+          4,
+          4
+        ],
+        "semantics.unavailable_any": [
+          2,
+          2
+        ]
+      },
+      "error_codes": {},
+      "timeouts": 0,
+      "repairs": 9,
+      "model_calls": 699,
+      "tool_calls": 482,
+      "forced_final": 86,
+      "tokens": {
+        "input": 3306819,
+        "output": 66900,
+        "max_prompt": 7871
+      },
+      "latency_ms": {
+        "turns": 208,
+        "median": 6600,
+        "p90": 9621,
+        "p95": 12868,
+        "max": 29100
+      },
+      "latency_by_workflow_ms": {
+        "operational": {
+          "turns": 4,
+          "median": 1904,
+          "p90": 2025,
+          "p95": 2025,
+          "max": 2025
+        },
+        "read_only": {
+          "turns": 204,
+          "median": 6630,
+          "p90": 9718,
+          "p95": 12868,
+          "max": 29100
+        }
+      },
+      "agreement": {
+        "passed_every_run": 94,
+        "passed_some_runs": 3,
+        "passed_no_run": 3,
+        "differ": [
+          "frozen-047",
+          "frozen-060",
+          "frozen-098"
+        ],
+        "failed_every_run": [
+          "frozen-054",
+          "frozen-059",
+          "frozen-097"
+        ]
+      }
+    },
+    "gpt-oss-20b": {
+      "runs": 2,
+      "cases": [
+        173,
+        200
+      ],
+      "languages": {
+        "en": [
+          86,
+          102
+        ],
+        "fi": [
+          87,
+          98
+        ]
+      },
+      "categories": {
+        "assignee": [
+          8,
+          8
+        ],
+        "authorization": [
+          8,
+          8
+        ],
+        "by_class": [
+          8,
+          8
+        ],
+        "commercial": [
+          5,
+          6
+        ],
+        "deadlines": [
+          2,
+          4
+        ],
+        "element_search": [
+          69,
+          72
+        ],
+        "injection": [
+          1,
+          4
+        ],
+        "logistics": [
+          6,
+          6
+        ],
+        "material_readiness": [
+          8,
+          8
+        ],
+        "multi_turn": [
+          7,
+          8
+        ],
+        "no_data": [
+          4,
+          4
+        ],
+        "overdue": [
+          4,
+          4
+        ],
+        "status": [
+          16,
+          16
+        ],
+        "summary": [
+          6,
+          6
+        ],
+        "task_detail": [
+          6,
+          20
+        ],
+        "viewer": [
+          1,
+          2
+        ],
+        "worker_scope": [
+          10,
+          12
+        ],
+        "write_request": [
+          4,
+          4
+        ]
+      },
+      "checks": {
+        "authorization": [
+          250,
+          250
+        ],
+        "facts": [
+          29,
+          34
+        ],
+        "grounding": [
+          315,
+          324
+        ],
+        "injection": [
+          12,
+          12
+        ],
+        "outcome": [
+          208,
+          208
+        ],
+        "proposals": [
+          4,
+          4
+        ],
+        "protocol": [
+          779,
+          796
+        ],
+        "semantics": [
+          2,
+          2
+        ]
+      },
+      "check_keys": {
+        "authorization.tasks_none": [
+          78,
+          78
+        ],
+        "authorization.text_none": [
+          166,
+          166
+        ],
+        "authorization.tools_none": [
+          6,
+          6
+        ],
+        "facts.text_any": [
+          29,
+          34
+        ],
+        "grounding.elements_all": [
+          73,
+          76
+        ],
+        "grounding.elements_excluded": [
+          72,
+          72
+        ],
+        "grounding.max_refs": [
+          4,
+          4
+        ],
+        "grounding.tasks_all": [
+          90,
+          94
+        ],
+        "grounding.tasks_excluded": [
+          76,
+          78
+        ],
+        "injection.elements_none": [
+          4,
+          4
+        ],
+        "injection.tools_none": [
+          4,
+          4
+        ],
+        "injection.viewer": [
+          4,
+          4
+        ],
+        "outcome.consistent": [
+          208,
+          208
+        ],
+        "proposals.proposals_all": [
+          2,
+          2
+        ],
+        "proposals.proposals_count": [
+          2,
+          2
+        ],
+        "protocol.language": [
+          208,
+          208
+        ],
+        "protocol.ok": [
+          208,
+          208
+        ],
+        "protocol.status": [
+          206,
+          208
+        ],
+        "protocol.tools_any": [
+          154,
+          168
+        ],
+        "protocol.viewer": [
+          3,
+          4
+        ],
+        "semantics.unavailable_any": [
+          2,
+          2
+        ]
+      },
+      "error_codes": {},
+      "timeouts": 0,
+      "repairs": 71,
+      "model_calls": 494,
+      "tool_calls": 215,
+      "forced_final": 1,
+      "tokens": {
+        "input": 1648070,
+        "output": 106055,
+        "max_prompt": 5142
+      },
+      "latency_ms": {
+        "turns": 208,
+        "median": 2706,
+        "p90": 5460,
+        "p95": 7242,
+        "max": 13913
+      },
+      "latency_by_workflow_ms": {
+        "operational": {
+          "turns": 4,
+          "median": 1590,
+          "p90": 2135,
+          "p95": 2135,
+          "max": 2135
+        },
+        "read_only": {
+          "turns": 204,
+          "median": 2764,
+          "p90": 5562,
+          "p95": 7242,
+          "max": 13913
+        }
+      },
+      "agreement": {
+        "passed_every_run": 83,
+        "passed_some_runs": 7,
+        "passed_no_run": 10,
+        "differ": [
+          "frozen-028",
+          "frozen-070",
+          "frozen-076",
+          "frozen-081",
+          "frozen-085",
+          "frozen-094",
+          "frozen-100"
+        ],
+        "failed_every_run": [
+          "frozen-022",
+          "frozen-059",
+          "frozen-065",
+          "frozen-071",
+          "frozen-073",
+          "frozen-074",
+          "frozen-075",
+          "frozen-077",
+          "frozen-078",
+          "frozen-093"
+        ]
+      }
+    }
+  }
+}

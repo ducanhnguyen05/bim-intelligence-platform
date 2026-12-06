@@ -1,0 +1,18 @@
+2026-12-06T13:55:10Z devgptoss start set=dev_v3 profile=gpt-oss head=ee9394998a4d4880d6754ca47b49959b722e6065 db=bim_platform_cp4_devgptoss_e2e
+2026-12-06T14:02:17Z devgptoss ai_eval exit 0
+2026-12-06T14:02:19Z devgptoss end state=0 inventory=0
+2026-12-06T14:06:57Z devqwen start set=dev_v3 profile=qwen3.5 head=66f5762e796e7123cc8d44abb279e11661633b8f db=bim_platform_cp4_devqwen_e2e
+2026-12-06T14:17:44Z devqwen ai_eval exit 0
+2026-12-06T14:17:45Z devqwen end state=0 inventory=0
+2026-12-06T14:18:53Z frozenqwen1 start set=frozen_v3 profile=qwen3.5 head=64feead73fa0e890262cd954f0fa6f0db4e1998a db=bim_platform_cp4_frozenqwen1_e2e
+2026-12-06T14:31:12Z frozenqwen1 ai_eval exit 0
+2026-12-06T14:31:14Z frozenqwen1 end state=0 inventory=0
+2026-12-06T14:31:23Z frozenqwen2 start set=frozen_v3 profile=qwen3.5 head=64feead73fa0e890262cd954f0fa6f0db4e1998a db=bim_platform_cp4_frozenqwen2_e2e
+2026-12-06T14:44:02Z frozenqwen2 ai_eval exit 0
+2026-12-06T14:44:04Z frozenqwen2 end state=0 inventory=0
+2026-12-06T14:45:07Z frozengptoss1 start set=frozen_v3 profile=gpt-oss head=64feead73fa0e890262cd954f0fa6f0db4e1998a db=bim_platform_cp4_frozengptoss1_e2e
+2026-12-06T14:50:50Z frozengptoss1 ai_eval exit 0
+2026-12-06T14:50:52Z frozengptoss1 end state=0 inventory=0
+2026-12-06T14:50:59Z frozengptoss2 start set=frozen_v3 profile=gpt-oss head=64feead73fa0e890262cd954f0fa6f0db4e1998a db=bim_platform_cp4_frozengptoss2_e2e
+2026-12-06T14:56:48Z frozengptoss2 ai_eval exit 0
+2026-12-06T14:56:50Z frozengptoss2 end state=0 inventory=0

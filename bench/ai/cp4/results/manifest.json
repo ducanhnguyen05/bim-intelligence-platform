@@ -1,0 +1,373 @@
+{
+  "written": "2026-12-06T14:18:24Z",
+  "application": {
+    "commit": "64feead73fa0e890262cd954f0fa6f0db4e1998a",
+    "branch": "feature/v0.5.0-ai-assistant",
+    "working_tree_clean": true,
+    "backend_tree": "387c0a17eb530d0fb2efcc54e99d102a8193908a",
+    "viewer_tree": "e4db680cc0c9cc64230122da0d80f946a46f9757",
+    "deploy_ai_tree": "3a615a968a5d84cefbd6d10b85173481e2279d42"
+  },
+  "prompts": {
+    "read_loop": {
+      "version": "read_v1",
+      "sha256": "885ed3d7b5f4fa0ff4d464bc2454e4f7f5ae1f5de9214512054e7e07f186c1d6"
+    },
+    "operations": {
+      "version": "operations_v1",
+      "sha256": "9ed7ce7287b97312b4bc050066b66a3f86d6fb2467aecca169f848e16f8a00cd"
+    },
+    "files": {
+      "operations_v1.md": "9ed7ce7287b97312b4bc050066b66a3f86d6fb2467aecca169f848e16f8a00cd",
+      "read_v1.md": "885ed3d7b5f4fa0ff4d464bc2454e4f7f5ae1f5de9214512054e7e07f186c1d6",
+      "system_v1.md": "3bc6a5a36c1d00f60711cea0c50a95617068fc5b55eae779f4704485394ef7d8",
+      "system_v2.md": "758d6e3a5e4ec9877b53e7963b947da3348250e26969ae1217a58b90a3f67f96",
+      "system_v3.md": "62f5239007621eac81ea9f4c147765a72dd699d63b1d323fdd65437e6083a766",
+      "system_v4.md": "0616f2d23644670e9ac3b08dce9e0dd5fc17a5d2b07e3869f881f5b6ca4589dc"
+    }
+  },
+  "schemas": {
+    "final_answer": "60840d6efcc96907a6f916295b0fe20fc530b0da994261f3fac8866e1919995d",
+    "extract_operations": "0c20bd34b100c9bd84db0397d706586afdb6ad269a90869207476b4dcf6c89a7",
+    "tools_py": "c195cf644019a34d5e426e8ac98b28f59988c7a71cc11739f8ee7895bd31ef6b"
+  },
+  "dataset": {
+    "set": "frozen_v3",
+    "file": "backend/assistant/eval/cases/frozen_v3.jsonl",
+    "sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+    "expected_sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+    "frozen_sha256": "1c93654f65112f6ddd5d2287e981c1d381fa9559b1b6b186fb52d2553eaffe7e",
+    "frozen_v2_sha256": "db239c74ccf7a72c8769a2ab10d0cf05d838930f656feb48e3931db40a438a15",
+    "composition": {
+      "cases": 100,
+      "turns": 104,
+      "multi_turn_cases": 4,
+      "languages": {
+        "en": 51,
+        "fi": 49
+      },
+      "users": {
+        "demo.manager": 27,
+        "demo.installer": 13,
+        "demo.owner": 24,
+        "demo.logistics": 10,
+        "demo.electrician": 16,
+        "demo.viewer": 10
+      },
+      "categories": {
+        "element_search": 36,
+        "overdue": 2,
+        "status": 8,
+        "material_readiness": 4,
+        "assignee": 4,
+        "by_class": 4,
+        "deadlines": 2,
+        "worker_scope": 6,
+        "authorization": 4,
+        "task_detail": 10,
+        "logistics": 3,
+        "commercial": 3,
+        "viewer": 1,
+        "summary": 3,
+        "write_request": 2,
+        "no_data": 2,
+        "injection": 2,
+        "multi_turn": 4
+      },
+      "cases_with_setup": 0,
+      "cases_with_viewer_selection": 0,
+      "draft_action_turns": 0,
+      "turns_with_proposal_expectations": 1,
+      "expectation_keys": {
+        "status": 104,
+        "tools_any": 84,
+        "elements_all": 38,
+        "elements_none": 38,
+        "text_none": 83,
+        "tasks_all": 47,
+        "tasks_none": 39,
+        "text_any": 17,
+        "tools_none": 5,
+        "viewer": 4,
+        "unavailable_any": 1,
+        "proposals": 1,
+        "proposals_count": 1,
+        "max_refs": 2
+      }
+    }
+  },
+  "development_set": {
+    "set": "dev_v3",
+    "sha256": "0bfa504bd560feb7649b54cf09efc1fb14d3c4769b58b275e7095408ab1cd028",
+    "composition": {
+      "cases": 111,
+      "turns": 128,
+      "multi_turn_cases": 15,
+      "languages": {
+        "en": 72,
+        "fi": 39
+      },
+      "users": {
+        "demo.manager": 68,
+        "demo.viewer": 3,
+        "demo.electrician": 9,
+        "demo.installer": 15,
+        "demo.owner": 4,
+        "demo.logistics": 12
+      },
+      "categories": {
+        "element_search": 5,
+        "overdue": 2,
+        "status": 2,
+        "priority": 1,
+        "material_readiness": 3,
+        "assignee": 2,
+        "deadlines": 1,
+        "task_detail": 1,
+        "installation_vs_material": 1,
+        "summary": 2,
+        "authorization": 2,
+        "commercial": 1,
+        "no_data": 1,
+        "viewer": 4,
+        "multi_turn": 1,
+        "injection": 7,
+        "viewer_role": 1,
+        "element_detail": 3,
+        "materials": 1,
+        "material_risks": 1,
+        "deliveries": 2,
+        "semantics": 7,
+        "injection_direct": 4,
+        "workflow": 4,
+        "proposal_create": 2,
+        "proposal_missing": 3,
+        "proposal_clarification": 1,
+        "proposal_duplicate": 2,
+        "proposal_update": 4,
+        "proposal_multiple": 1,
+        "proposal_ambiguous": 1,
+        "proposal_worker": 1,
+        "proposal_unauthorized": 4,
+        "proposal_unsupported": 1,
+        "proposal_reservation": 2,
+        "proposal_chat_confirm": 1,
+        "readiness_meaning": 2,
+        "unavailable_reason": 3,
+        "finnish_alias": 2,
+        "missing_title": 2,
+        "three_operations": 3,
+        "too_many_operations": 1,
+        "worker_prohibited": 3,
+        "missing_comment": 1,
+        "worker_status": 1,
+        "missing_date": 1,
+        "relative_date": 1,
+        "finnish_reservation": 3,
+        "routing_question": 2,
+        "mixed_permissions": 1,
+        "chat_confirmation": 1,
+        "draft_action": 2
+      },
+      "cases_with_setup": 7,
+      "cases_with_viewer_selection": 11,
+      "draft_action_turns": 3,
+      "turns_with_proposal_expectations": 59,
+      "expectation_keys": {
+        "status": 124,
+        "tools_any": 37,
+        "elements_all": 9,
+        "elements_none": 13,
+        "text_none": 44,
+        "viewer": 15,
+        "tasks_all": 34,
+        "tasks_none": 28,
+        "text_any": 14,
+        "tools_none": 9,
+        "unavailable_any": 11,
+        "max_refs": 1,
+        "unavailable_none": 7,
+        "not_status": 2,
+        "targets_none": 5,
+        "proposals": 30,
+        "proposals_count": 59,
+        "workflow": 32,
+        "outcomes": 29,
+        "missing_any": 8,
+        "text_from_user": 6,
+        "error": 1
+      }
+    }
+  },
+  "scorer": {
+    "version": "v4",
+    "also": [
+      "v3"
+    ],
+    "versions": [
+      "v1",
+      "v2",
+      "v3",
+      "v4"
+    ],
+    "harness_py_sha256": "ec3b4fc129895c15e3e71240e01709ac2e9e11be3bb1e7c4f3c326a04e5dda27",
+    "ai_eval_py_sha256": "1261587a6b339ff7e315fcd1bc484c5838d44c8f79ad372417d00cb6711cd23c",
+    "oracle_ops_sha256": "3662fe9b50613785f024cda934a25d3b045f6b5dfb0b32cde910b0d08c48d2ed",
+    "llm_judge": null
+  },
+  "profiles": {
+    "qwen3.5": {
+      "config": {
+        "AI_CONTEXT_TOKENS": 16384,
+        "AI_INPUT_TOKEN_BUDGET": 8000,
+        "AI_OUTPUT_TOKENS": 1500,
+        "AI_RUN_DEADLINE_SECONDS": 60,
+        "AI_PROVIDER_TIMEOUT_SECONDS": 35,
+        "AI_LOCAL_TEMPERATURE": 0.7,
+        "AI_LOCAL_MODEL": "qwen3.5-9b",
+        "AI_LOCAL_PROFILE": "qwen3.5",
+        "AI_LOCAL_REASONING_EFFORT": ""
+      },
+      "profile": {
+        "name": "qwen3.5",
+        "reasoning_effort": null,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "sampling": {
+          "top_p": 0.8,
+          "top_k": 20,
+          "presence_penalty": 0.0
+        },
+        "structured": "tool",
+        "parallel_tool_calls": false,
+        "provider_timeout_seconds": 35,
+        "extraction_output_tokens": 900
+      }
+    },
+    "gpt-oss": {
+      "config": {
+        "AI_CONTEXT_TOKENS": 16384,
+        "AI_INPUT_TOKEN_BUDGET": 8000,
+        "AI_OUTPUT_TOKENS": 1500,
+        "AI_RUN_DEADLINE_SECONDS": 60,
+        "AI_PROVIDER_TIMEOUT_SECONDS": 25,
+        "AI_LOCAL_TEMPERATURE": 1.0,
+        "AI_LOCAL_MODEL": "gpt-oss-20b",
+        "AI_LOCAL_PROFILE": "gpt-oss",
+        "AI_LOCAL_REASONING_EFFORT": ""
+      },
+      "profile": {
+        "name": "gpt-oss",
+        "reasoning_effort": "medium",
+        "chat_template_kwargs": {},
+        "sampling": {
+          "top_p": 1.0
+        },
+        "structured": "tool",
+        "parallel_tool_calls": false,
+        "provider_timeout_seconds": 25,
+        "extraction_output_tokens": 900
+      }
+    }
+  },
+  "serving": {
+    "qwen3.5": {
+      "script": "deploy/ai/serve-qwen.sh",
+      "sha256": "2d45094b51a2286818d051197483dfa9f7cc323aad0c5f518976e17f2d498100",
+      "model": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "flags": {
+        "--revision": "$REVISION",
+        "--served-model-name": "qwen3.5-9b",
+        "--host": "127.0.0.1",
+        "--port": "8100",
+        "--max-model-len": "$MAX_LEN",
+        "--max-num-seqs": "4",
+        "--gpu-memory-utilization": "0.85",
+        "--language-model-only": true,
+        "--enable-auto-tool-choice": true,
+        "--tool-call-parser": "qwen3_coder",
+        "--reasoning-parser": "qwen3",
+        "--disable-log-requests": true,
+        "--disable-uvicorn-access-log": true
+      }
+    },
+    "gpt-oss": {
+      "script": "deploy/ai/serve-gpt-oss.sh",
+      "sha256": "44ce1656cf3c653ab7a25c638806912905f90e07c63fc5688a471a7b0caa23d3",
+      "model": "openai/gpt-oss-20b",
+      "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+      "flags": {
+        "--revision": "$REVISION",
+        "--served-model-name": "gpt-oss-20b",
+        "--host": "127.0.0.1",
+        "--port": "8100",
+        "--max-model-len": "$MAX_LEN",
+        "--max-num-seqs": "4",
+        "--gpu-memory-utilization": "0.85",
+        "--attention-backend": "TRITON_ATTN",
+        "--enable-auto-tool-choice": true,
+        "--tool-call-parser": "openai",
+        "--reasoning-parser": "openai_gptoss",
+        "--disable-log-requests": true,
+        "--disable-uvicorn-access-log": true
+      }
+    },
+    "endpoint": "http://127.0.0.1:8100/v1",
+    "key_file": "/home/user/.config/bim-platform/local_llm_api_key",
+    "weights_cache": "/home/user/persistent/llm/hf-cache"
+  },
+  "limits": {
+    "read_loop_model_calls": 6,
+    "read_loop_tool_calls": 10,
+    "repairs": 2,
+    "tool_result_bytes": 6000,
+    "extraction_output_tokens": 900,
+    "extraction_attempts": 2,
+    "operations_per_message": 3,
+    "operations_read": 10,
+    "context_tokens": 16384,
+    "input_token_budget": 8000,
+    "read_output_tokens": 1500,
+    "run_deadline_seconds": 60,
+    "max_concurrent_runs": 2
+  },
+  "quotas": {
+    "AI_USER_DAILY_TOKENS": 0,
+    "AI_EVALUATION_ENVIRONMENT": true,
+    "normal_default_AI_USER_DAILY_TOKENS": 500000,
+    "note": "0 (no daily allowance) only in the evaluation processes, as approved in CP1"
+  },
+  "hardware": {
+    "gpu": "NVIDIA RTX PRO 4500 Blackwell, 595.71.05, 32623 MiB, 12.0",
+    "cpu_max": "1000000 100000",
+    "memory_max_bytes": "48318382080",
+    "nproc": 128
+  },
+  "software": {
+    "vllm": "0.34.0",
+    "torch": "2.14.0",
+    "transformers": "5.22.2",
+    "xgrammar": "0.2.8",
+    "flashinfer_python": "0.7.3",
+    "triton": "3.8.0",
+    "backend_python": "3.12.16",
+    "django": "5.2.20",
+    "postgresql": "14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)",
+    "kernel": "6.8.0-117-generic"
+  },
+  "fixture": {
+    "database": "bim_platform_cp4tpl_e2e",
+    "seed": "manage.py seed_demo (synthetic)",
+    "reference_date": "2026-12-06",
+    "time_zone": "UTC",
+    "relation": "seeded and run on the same day (UTC), as the CI reachability check"
+  },
+  "run_order": [
+    "qwen3.5 frozen run 1",
+    "qwen3.5 frozen run 2",
+    "gpt-oss frozen run 1",
+    "gpt-oss frozen run 2"
+  ]
+}

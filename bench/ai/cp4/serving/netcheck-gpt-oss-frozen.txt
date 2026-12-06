@@ -1,0 +1,11 @@
+listen 127.0.0.1:8100 pid 1644945
+listen 127.0.0.1:36237 pid 1645322
+listen 127.0.0.1:42785 pid 1645322
+listen 127.0.0.1:43131 pid 1645322
+listen 127.0.0.1:44007 pid 1645322
+listen 127.0.0.1:45121 pid 1645322
+listen 127.0.0.1:45411 pid 1645322
+listen 127.0.0.1:45563 pid 1645322
+processes in tree: 3
+listeners not on loopback: none
+non-loopback peers: none

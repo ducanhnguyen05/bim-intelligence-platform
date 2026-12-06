@@ -1,0 +1,13 @@
+tests/test_corpus.py::test_corpus_file[digitalhub_ifc4]
+tests/test_corpus.py::test_corpus_file[duplex_ifc2x3]
+tests/test_corpus.py::test_corpus_file[fzk_haus_ifc4]
+tests/test_corpus.py::test_corpus_file[issue098_large_ifc2x3]
+tests/test_corpus.py::test_corpus_file[kit_road_ifc4x3rc2]
+tests/test_corpus.py::test_corpus_file[private_a_ifc2x3]
+tests/test_corpus.py::test_corpus_file[samplehouse_ifc4]
+tests/test_corpus.py::test_corpus_file[schependomlaan_ifc2x3]
+tests/test_corpus.py::test_corpus_file[viadotto_ifc4x3]
+tests/test_corpus.py::test_corpus_file[webifc_example_ifc2x3]
+tests/test_corpus.py::test_write_results
+
+11/1358 tests collected (1347 deselected) in 0.89s

@@ -1,0 +1,11 @@
+{
+  "set": "dev_v3",
+  "set_sha256": "0bfa504bd560feb7649b54cf09efc1fb14d3c4769b58b275e7095408ab1cd028",
+  "cases": 111,
+  "turns": 128,
+  "failures": [],
+  "authorization": {
+    "passed": 74,
+    "total": 74
+  }
+}

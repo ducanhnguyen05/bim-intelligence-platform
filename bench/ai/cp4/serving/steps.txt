@@ -1,0 +1,31 @@
+2026-12-06T13:54:11Z start gpt-oss server (dev regression)
+13:55:05 gpt-oss ready (dev regression start): Loading weights took 1.56 seconds;init engine (profile, create kv cache, warmup model) took 11.46 s (compilation: 0.38 s);
+after load: 27152 MiB
+2026-12-06T14:04:17Z stop server pid 1599443
+GPU: 2 MiB, 0 %
+disk free: 4.3T
+cgroup memory: 41.4 GiB
+2026-12-06T14:04:24Z GPU idle; start qwen (dev)
+2026-12-06T14:05:52Z qwen start ended in 88 s: Application startup complete
+Loading weights took 31.44 seconds
+Model loading took 16.71 GiB memory and 34.718827 seconds
+Using AttentionBackendEnum.FLASH_ATTN for MMEncoderAttention.
+Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+Using backend AttentionBackendEnum.FLASH_ATTN for vit attention
+init engine (profile, create kv cache, warmup model) took 17.94 s
+after load: 26930 MiB
+2026-12-06T14:44:11Z stop server pid 1608201
+GPU: 2 MiB, 0 %
+disk free: 4.3T
+cgroup memory: 41.4 GiB
+2026-12-06T14:44:18Z GPU idle; start gpt-oss (frozen)
+2026-12-06T14:45:04Z gpt-oss start ended in 46 s: Application startup complete
+Loading weights took 2.89 seconds
+Model loading took 13.8 GiB memory and 5.778258 seconds
+Using AttentionBackendEnum.TRITON_ATTN backend.
+Using MARLIN Mxfp4 MoE backend.
+init engine (profile, create kv cache, warmup model) took 10.02 s (compilation: 0.16 s)
+after load: 27152 MiB
+2026-12-06T14:56:57Z stop server pid 1644945
+GPU: 2 MiB, 0 %
+2026-12-06T14:57:05Z stopped (after-frozen)

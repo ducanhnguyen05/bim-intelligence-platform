@@ -1,0 +1,11 @@
+listen 127.0.0.1:8100 pid 1599443
+listen 127.0.0.1:34361 pid 1599937
+listen 127.0.0.1:34625 pid 1599937
+listen 127.0.0.1:39537 pid 1599937
+listen 127.0.0.1:41505 pid 1599937
+listen 127.0.0.1:43767 pid 1599937
+listen 127.0.0.1:45423 pid 1599937
+listen 127.0.0.1:45813 pid 1599937
+processes in tree: 3
+listeners not on loopback: none
+non-loopback peers: none

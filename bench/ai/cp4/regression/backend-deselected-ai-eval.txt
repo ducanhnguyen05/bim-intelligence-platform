@@ -1,0 +1,3 @@
+tests/test_assistant_eval.py::test_local_smoke
+
+1/1358 tests collected (1357 deselected) in 0.83s

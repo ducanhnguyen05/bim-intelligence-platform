@@ -1,0 +1,18 @@
+head 64feead73fa0e890262cd954f0fa6f0db4e1998a 2026-12-06T14:58:58Z
+ M CHANGELOG.md
+ M README.md
+ M docs/adr/005-local-ai-assistant.md
+?? bench/ai/cp4/disclosure_sweep.py
+?? docs/release-v0.5.0.md
+backend-pytest exit 0 (109 s)
+backend-deselected-corpus exit 0 (2 s)
+backend-deselected-ai-eval exit 0 (1 s)
+backend-ruff exit 0 (0 s)
+backend-migrations exit 0 (1 s)
+backend-check-deploy exit 0 (1 s)
+viewer-typecheck exit 0 (1 s)
+viewer-typecheck-ai-demo exit 0 (1 s)
+viewer-vitest exit 0 (1 s)
+comparator-tests exit 0 (0 s)
+viewer-playwright exit 0 (450 s)
+done 2026-12-06T15:08:25Z

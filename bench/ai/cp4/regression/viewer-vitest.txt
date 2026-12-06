@@ -1,0 +1,15 @@
+
+ RUN  v5.1.2 /home/user/persistent/bim-ai-v2/apps/viewer
+
+(node:1659601) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1659615) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1659608) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  11 passed (11)
+      Tests  57 passed (57)
+   Start at  15:00:55
+   Duration  253ms (import 37%, transform 32%, tests 20%, worker 11%)
+

@@ -1,0 +1,12 @@
+✔ sameValue: numeric tolerance, numeric strings, booleans, nulls (0.464549ms)
+✔ compareSets merges viewer sets that share a name (as IfcOpenShell get_psets does) (0.397017ms)
+✔ compareSets counts missing sets and wrong values as not found (0.076582ms)
+✔ compareElement treats absent fields as null, never as a match for a present value (0.209594ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.286645

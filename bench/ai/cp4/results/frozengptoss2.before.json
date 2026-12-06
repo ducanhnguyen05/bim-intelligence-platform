@@ -1,0 +1,89 @@
+{
+  "database": "bim_platform_cp4_frozengptoss2_e2e",
+  "tables": {
+    "auth.Group": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "auth.User": {
+      "rows": 6,
+      "sha256": "31f1bfba3f252003602f5e56f9431ddf2f7715a874b292861d93180b1f02387e"
+    },
+    "projects.Project": {
+      "rows": 1,
+      "sha256": "a9bbb5c3ab32329ec04f9a108d36ee34a84728cd350d20069555fe494949dd5d"
+    },
+    "projects.ProjectMembership": {
+      "rows": 6,
+      "sha256": "8b5273ed791be092f9567e7ab7fa7163a7bb9fc50f5c693cbe8bc37e19d91268"
+    },
+    "projects.StoredFile": {
+      "rows": 1,
+      "sha256": "eb42b247374e6038ff5f4b6e52f87adaf97145021b1c5e00c8ceebcb71819023"
+    },
+    "projects.IfcModel": {
+      "rows": 1,
+      "sha256": "c08119c7bd014f90bddce8e10cc816e3799a86400271b8133b9995c16835229f"
+    },
+    "projects.ModelVersion": {
+      "rows": 1,
+      "sha256": "8b4f8e6742453fdf52a9aa3a8e2ab127cfa0ca98935938360b3a1e17f393eb29"
+    },
+    "bim.BimObject": {
+      "rows": 62,
+      "sha256": "188f4aa8acfc1f46ed50c1830d9e2e29152f179776c05488b9ba3ef80766c169"
+    },
+    "bim.ElementSnapshot": {
+      "rows": 62,
+      "sha256": "91dab065e4ba3458db84dd09e3ce0d162b9b5222a6d535c3460b096784bf97aa"
+    },
+    "tasks.Task": {
+      "rows": 15,
+      "sha256": "cf4cd057c326e517dae44c0286657252b1d10612ea91f3648d08135055a2fdc3"
+    },
+    "tasks.TaskEvent": {
+      "rows": 46,
+      "sha256": "8161fd773ad4e018f0ee1ce70b9ac9cc8fce5d82aa3b28bd41cf0cf53361b078"
+    },
+    "logistics.Material": {
+      "rows": 11,
+      "sha256": "61cd70ba5f5d0061a5aedb868da5ac57391de3eb830b8b50a00da29f7ef91ad1"
+    },
+    "logistics.StockBalance": {
+      "rows": 11,
+      "sha256": "287c2bdc179abab2910bf1728be2942765baabe1e5314b45c00d532a8122988c"
+    },
+    "logistics.Supplier": {
+      "rows": 2,
+      "sha256": "bd5858916039a34664af933980bf4d3fa913b2ee5c3f8640c11ed2fd87565622"
+    },
+    "logistics.MaterialImport": {
+      "rows": 1,
+      "sha256": "7a2b9185215352160f73ec530b6f9d46c800b187cc32f22badb4e9b51a5c0f4c"
+    },
+    "logistics.Delivery": {
+      "rows": 4,
+      "sha256": "3a7e50eb2980a0a682eaf8594f33b90a5548e9d389364d0c7d4ae4f2d73c4d07"
+    },
+    "logistics.DeliveryLine": {
+      "rows": 5,
+      "sha256": "3042cb15e4c2512b52794a3906a1a2327c769d83982104782272af31df83c6c8"
+    },
+    "logistics.TaskMaterialRequirement": {
+      "rows": 9,
+      "sha256": "30a3ddbb887cef848478737afcf842337ca8c1f9149d76f05d393100a7a2a282"
+    },
+    "logistics.InventoryTxn": {
+      "rows": 15,
+      "sha256": "4a225518c259ec90baf7d56c59f29e7d77bc4688345c779eaa8585523918cfcf"
+    },
+    "assistant.AiRun": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "assistant.AiProposal": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  }
+}

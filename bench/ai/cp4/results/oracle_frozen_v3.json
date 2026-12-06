@@ -1,0 +1,11 @@
+{
+  "set": "frozen_v3",
+  "set_sha256": "1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2",
+  "cases": 100,
+  "turns": 104,
+  "failures": [],
+  "authorization": {
+    "passed": 125,
+    "total": 125
+  }
+}
