@@ -279,6 +279,13 @@ VALUES = {
     "fi": {"not_started": "aloittamatta", "in_progress": "käynnissä", "blocked": "estetty", "completed": "valmis",
            "low": "matala", "normal": "normaali", "high": "korkea"},
 }  # fmt: skip
+# Units as shown in the text (CP4): pieces are "kpl" in Finnish. Display only: the stored unit, the API and the
+# quantity rules keep "pcs"; the other units read the same in both languages.
+UNITS = {"en": {}, "fi": {"pcs": "kpl"}}
+
+
+def unit_label(lang: str, unit: str) -> str:
+    return UNITS.get(lang, {}).get(unit, unit)
 
 
 def _value(lang: str, f: str, v) -> str:
@@ -311,8 +318,8 @@ def _summary(lang: str, o: Outcome) -> str:
         return t["update_words"].format(words=words) if words else t["update_unknown"]
     if o.kind == "reserve_material":
         if o.target and s.get("quantity"):
-            return t["reserve"].format(quantity=s["quantity"], unit=s.get("unit", ""), code=s.get("code", ""),
-                                       task=o.target)  # fmt: skip
+            return t["reserve"].format(quantity=s["quantity"], unit=unit_label(lang, s.get("unit", "")),
+                                       code=s.get("code", ""), task=o.target)  # fmt: skip
         if o.target:
             return t["reserve_bare"].format(task=o.target)
         return t["reserve_words"].format(words=words) if words else t["reserve_unknown"]
@@ -363,7 +370,8 @@ def _state(lang: str, o: Outcome) -> str:
             o.reason, "not_found")  # fmt: skip
         return t[key]
     if o.state == INVALID:
-        return t.get(o.reason, t["invalid"]).format(**{k: v for k, v in o.detail.items() if isinstance(v, str)})
+        detail = {k: unit_label(lang, v) if k == "unit" else v for k, v in o.detail.items() if isinstance(v, str)}
+        return t.get(o.reason, t["invalid"]).format(**detail)
     if o.state == UNSUPPORTED:
         return t["bulk"] if o.reason == "bulk" else t["unsupported"]
     return ""

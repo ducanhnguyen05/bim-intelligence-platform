@@ -138,6 +138,7 @@ export const fi: Record<keyof typeof en, string> = {
   "readiness.awaiting_review": "odottaa tarkastusta",
   "readiness.not_defined": "materiaalitarpeita ei ole määritelty",
   "readiness.not_required": "ei tarvita",
+  "unit.pcs": "kpl",
   "identity.verified": "varmistettu",
   "identity.needs_review": "tarkistettava",
   "identity.removed": "poistettu",

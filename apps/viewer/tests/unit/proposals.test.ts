@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { ProposalCard } from "../../src/assistant/api";
-import { errorText, fieldValue, remaining, shownState } from "../../src/assistant/proposals";
+import type { ReservationPreview } from "../../src/assistant/api";
+import { errorText, fieldValue, remaining, reservationRows, shownState, unitLabel } from "../../src/assistant/proposals";
 import { setLang, t } from "../../src/i18n";
 
 const card = (over: Partial<ProposalCard> = {}): ProposalCard =>
@@ -50,6 +51,34 @@ describe("proposal cards", () => {
     expect(fieldValue("status", "blocked")).toBe("Estetty");
     expect(fieldValue("priority", "high")).toBe("korkea");
     expect(fieldValue("title", "Hang door G-01")).toBe("Hang door G-01"); // never translated
+  });
+
+  it("shows pieces as kpl in Finnish and every other unit as stored (CP4)", () => {
+    expect(unitLabel("pcs")).toBe("pcs");
+    setLang("fi");
+    expect(unitLabel("pcs")).toBe("kpl");
+    expect(unitLabel("m")).toBe("m");
+    expect(unitLabel("kg")).toBe("kg");
+  });
+
+  it("counts a reservation card's quantities in kpl in Finnish, never in pcs (CP4)", () => {
+    const preview = {
+      task: { title: "Hang door G-01" },
+      requirement: { code: "HINGE-EI30", name: "Certified fire door hinge", unit: "pcs", required: "6", reserved: ["4", "6"], missing: ["2", "0"] },
+      quantity: "2",
+      stock: { on_hand: ["20", "20"], reserved: ["4", "6"], available: ["16", "14"] },
+      readiness: ["partial", "ready"],
+      warnings: [],
+    } as unknown as ReservationPreview;
+    const en = reservationRows(preview);
+    expect(en).toContainEqual(["prop.f.quantity", "2 pcs"]);
+    setLang("fi");
+    const fi = reservationRows(preview);
+    expect(fi).toContainEqual(["prop.f.quantity", "2 kpl"]);
+    expect(fi).toContainEqual(["prop.f.available", "16 → 14 kpl"]);
+    expect(fi).toContainEqual(["prop.f.material", "HINGE-EI30 · Certified fire door hinge"]); // stored text as is
+    expect(JSON.stringify(fi)).not.toContain("pcs");
+    expect(preview.requirement.unit).toBe("pcs"); // the card's data is never changed
   });
 
   it("explains refusals by code in both languages, with a fallback for unknown codes", () => {

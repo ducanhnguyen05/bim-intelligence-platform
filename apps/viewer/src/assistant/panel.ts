@@ -21,7 +21,7 @@ import type { Workspace } from "../tasks/workspace";
 import { el } from "../ui/dom";
 import { assistantApi, type Answer, type AssistantStatus, type Card, type DraftAction, type ProposalCard, type Skipped, type ViewerActionType } from "./api";
 import { Drafts } from "./drafts";
-import { Proposals } from "./proposals";
+import { Proposals, unitLabel } from "./proposals";
 import { explainSelected, suggestions } from "./suggestions";
 import type { AiView } from "./viewerActions";
 
@@ -602,14 +602,14 @@ export class AssistantPanel {
       add("ref.identity", tv("identity.", c.identity));
       kv.append(el("dt", "GlobalId"), el("dd", c.global_id, "mono"));
     } else if (c.kind === "material") {
-      add("ref.available", `${c.available} ${c.unit}`);
-      add("ref.onHand", `${c.on_hand} ${c.unit}`);
-      add("ref.incoming", `${c.incoming} ${c.unit}${c.next_expected ? ` · ${c.next_expected}` : ""}`);
-      add("ref.shortage", `${c.shortage} ${c.unit}`);
+      add("ref.available", `${c.available} ${unitLabel(c.unit)}`);
+      add("ref.onHand", `${c.on_hand} ${unitLabel(c.unit)}`);
+      add("ref.incoming", `${c.incoming} ${unitLabel(c.unit)}${c.next_expected ? ` · ${c.next_expected}` : ""}`);
+      add("ref.shortage", `${c.shortage} ${unitLabel(c.unit)}`);
     } else if (c.kind === "delivery_line") {
       add("ref.supplier", c.supplier);
       add("ref.material", `${c.material_code} · ${c.material_name}`);
-      add("ref.remaining", `${c.remaining} / ${c.ordered} ${c.unit} · ${tv("line.", c.status)}`);
+      add("ref.remaining", `${c.remaining} / ${c.ordered} ${unitLabel(c.unit)} · ${tv("line.", c.status)}`);
       add("ref.expected", `${c.expected_date}${c.overdue ? ` (${t("ref.overdue")})` : ""}`);
     } else if (c.kind === "model") {
       add("ref.version", c.current_version ? String(c.current_version) : "—");

@@ -6,8 +6,9 @@ checks are shared: only the request options below change. Users cannot choose a 
 
   qwen3.5   Qwen/Qwen3.5-9B on vLLM 0.34.0 (CP0): thinking off through the chat template, the CP0 sampling
             reference, named or required tool calls decoded against the schema.
-  gpt-oss   openai/gpt-oss-20b on vLLM 0.34.0 (CP3.1): reasoning effort through the request (the harmony
-            format always reasons; the reasoning text is discarded), no chat-template thinking switch.
+  gpt-oss   openai/gpt-oss-20b on vLLM 0.34.0 (CP3.1): reasoning effort through the request, medium unless the
+            operator sets another (the harmony format always reasons; the reasoning text is discarded), no
+            chat-template thinking switch.
 
 One model server runs at a time; there is no automatic switch or fallback between models.
 """
@@ -36,7 +37,7 @@ PROFILES = {
     "gpt-oss": Profile(
         "gpt-oss",
         sampling={"top_p": 1.0},
-        reasoning_effort="low",
+        reasoning_effort="medium",  # CP4: the supported alternative (low missed the read-only target in CP3.1)
         structured="tool",
         parallel_tool_calls=False,
     ),
@@ -45,3 +46,10 @@ PROFILES = {
 
 def get(name: str) -> Profile:
     return PROFILES[name]
+
+
+def reasoning_effort(name: str, setting: str) -> str | None:
+    """The effort sent with every request: the operator's setting, else the profile's; None for a model that takes
+    none (the setting is then ignored)."""
+    p = PROFILES[name]
+    return (setting or p.reasoning_effort) if p.reasoning_effort else None

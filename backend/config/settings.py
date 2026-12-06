@@ -144,7 +144,7 @@ AI_LOCAL_MODEL_LABEL = env_str("AI_LOCAL_MODEL_LABEL", "Qwen3.5-9B")
 AI_LOCAL_API_KEY_FILE = env_str("AI_LOCAL_API_KEY_FILE", "")
 AI_LOCAL_ALLOWED_ADDRESSES = env_list("AI_LOCAL_ALLOWED_ADDRESSES", "")
 # CP3.1: the active local model's profile (assistant/providers/profiles.py) and its reasoning effort (gpt-oss only;
-# empty = the profile's default). Selected by the operator; never by a request.
+# empty = the profile's default, medium since CP4). Selected by the operator; never by a request.
 AI_LOCAL_PROFILE = env_str("AI_LOCAL_PROFILE", "qwen3.5")
 if AI_LOCAL_PROFILE not in {"qwen3.5", "gpt-oss"}:
     raise RuntimeError(f"AI_LOCAL_PROFILE must be qwen3.5 or gpt-oss, got {AI_LOCAL_PROFILE!r}")
@@ -163,7 +163,12 @@ AI_OUTPUT_TOKENS = env_int("AI_OUTPUT_TOKENS", 1500)
 if AI_INPUT_TOKEN_BUDGET + AI_OUTPUT_TOKENS > AI_CONTEXT_TOKENS:
     raise RuntimeError("AI_INPUT_TOKEN_BUDGET + AI_OUTPUT_TOKENS must fit in AI_CONTEXT_TOKENS")
 AI_RUN_DEADLINE_SECONDS = env_int("AI_RUN_DEADLINE_SECONDS", 60)  # inside the 120 s proxy and gunicorn timeouts
-AI_PROVIDER_TIMEOUT_SECONDS = env_int("AI_PROVIDER_TIMEOUT_SECONDS", 25)
+# One model call's timeout (CP4). By profile: Qwen3.5 needs about 31 s to write the 1 500-token output cap at about
+# 48 tokens/s, so it gets 35 s; gpt-oss keeps 25 s (its slowest call in CP3.1 took 11.4 s). An explicit value applies
+# to every profile. Every call, repairs included, also gets no more than the time left of the run's deadline.
+AI_PROVIDER_TIMEOUT_SECONDS = env_int("AI_PROVIDER_TIMEOUT_SECONDS", {"qwen3.5": 35, "gpt-oss": 25}[AI_LOCAL_PROFILE])
+if not 1 <= AI_PROVIDER_TIMEOUT_SECONDS <= AI_RUN_DEADLINE_SECONDS:
+    raise RuntimeError("AI_PROVIDER_TIMEOUT_SECONDS must be between 1 and AI_RUN_DEADLINE_SECONDS")
 AI_MAX_CONCURRENT_RUNS = env_int("AI_MAX_CONCURRENT_RUNS", 2)  # across every server process (advisory locks)
 AI_USER_DAILY_TOKENS = env_int("AI_USER_DAILY_TOKENS", 500_000)  # input + output tokens per user per 24 h
 # Switching the allowance off (0) is for explicitly configured smoke/evaluation environments only: repeated

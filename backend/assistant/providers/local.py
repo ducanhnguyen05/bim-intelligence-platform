@@ -65,8 +65,9 @@ class LocalProvider(Provider):
                 "temperature": settings.AI_LOCAL_TEMPERATURE}  # fmt: skip
         if p.chat_template_kwargs:
             body["chat_template_kwargs"] = p.chat_template_kwargs
-        if p.reasoning_effort:  # only for a model that takes it (gpt-oss); the setting overrides the profile
-            body["reasoning_effort"] = settings.AI_LOCAL_REASONING_EFFORT or p.reasoning_effort
+        effort = profiles.reasoning_effort(p.name, settings.AI_LOCAL_REASONING_EFFORT)  # gpt-oss only
+        if effort:
+            body["reasoning_effort"] = effort
         return body
 
     # --- transport ------------------------------------------------------------------------------------------

@@ -136,6 +136,7 @@ export const en = {
   "readiness.awaiting_review": "awaiting review",
   "readiness.not_defined": "no material requirements defined",
   "readiness.not_required": "not required",
+  "unit.pcs": "pcs",
   "identity.verified": "verified",
   "identity.needs_review": "needs review",
   "identity.removed": "removed",

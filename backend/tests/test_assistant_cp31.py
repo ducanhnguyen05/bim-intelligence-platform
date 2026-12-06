@@ -437,10 +437,11 @@ def test_the_gpt_oss_profile(settings, monkeypatch):
     provider.generate([{"role": "user", "content": "hi"}], [], "required", 100, 5)
     body = sent[-1]
     assert "chat_template_kwargs" not in body and "top_k" not in body
-    assert (body["reasoning_effort"], body["top_p"], body["parallel_tool_calls"]) == ("low", 1.0, False)
-    provider, sent = _captured(settings, monkeypatch, "gpt-oss", "medium")
+    # CP4: the profile's default effort is medium (was low in CP3.1); the operator's setting still overrides it.
+    assert (body["reasoning_effort"], body["top_p"], body["parallel_tool_calls"]) == ("medium", 1.0, False)
+    provider, sent = _captured(settings, monkeypatch, "gpt-oss", "low")
     provider.generate([{"role": "user", "content": "hi"}], [], "required", 100, 5)
-    assert sent[-1]["reasoning_effort"] == "medium"
+    assert sent[-1]["reasoning_effort"] == "low"
 
 
 def test_a_json_schema_profile_returns_the_answer_as_the_requested_call(settings, monkeypatch):

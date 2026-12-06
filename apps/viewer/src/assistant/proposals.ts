@@ -13,7 +13,7 @@
 import { ApiError } from "../api/client";
 import { t, tv, type Key } from "../i18n";
 import { el } from "../ui/dom";
-import { assistantApi, type ProposalCard } from "./api";
+import { assistantApi, type ProposalCard, type ReservationPreview } from "./api";
 
 export type Shown = "pending" | "confirming" | "rejecting" | "confirmed" | "rejected" | "expired" | "failed" | "stale";
 
@@ -54,6 +54,29 @@ export function shownState(card: ProposalCard, secondsLeft: number, busy: View["
 }
 
 /** A changed field's value as text: statuses and priorities translated, empty values named, the rest as stored. */
+/** A unit as shown: pieces are "kpl" in Finnish (CP4). Display only: the stored unit and the API keep "pcs". */
+export function unitLabel(unit: string): string {
+  return tv("unit.", unit);
+}
+
+/** The rows of a reservation card, as shown: [label key, value]. */
+export function reservationRows(p: ReservationPreview): [Key, string][] {
+  const r = p.requirement;
+  const u = unitLabel(r.unit);
+  return [
+    ["prop.f.task", p.task.title],
+    ["prop.f.material", `${r.code} · ${r.name}`],
+    ["prop.f.quantity", `${p.quantity} ${u}`],
+    ["prop.f.required", `${r.required} ${u}`],
+    ["prop.f.reserved", `${r.reserved[0]} → ${r.reserved[1]} ${u}`],
+    ["prop.f.missing", `${r.missing[0]} → ${r.missing[1]} ${u}`],
+    ["prop.f.onHand", `${p.stock.on_hand[0]} → ${p.stock.on_hand[1]} ${u}`],
+    ["prop.f.stockReserved", `${p.stock.reserved[0]} → ${p.stock.reserved[1]} ${u}`],
+    ["prop.f.available", `${p.stock.available[0]} → ${p.stock.available[1]} ${u}`],
+    ["prop.f.readiness", `${tv("readiness.", p.readiness[0])} → ${tv("readiness.", p.readiness[1])}`],
+  ];
+}
+
 export function fieldValue(field: string, value: string | null): string {
   if (value === null || value === "") return field === "assignee" ? t("prop.unassigned") : t("prop.notSet");
   if (field === "status") return tv("status.", value);
@@ -167,18 +190,7 @@ export class Proposals {
       this.warnings(box, p.warnings);
     } else {
       const p = c.preview;
-      const r = p.requirement;
-      const u = r.unit;
-      add("prop.f.task", p.task.title);
-      add("prop.f.material", `${r.code} · ${r.name}`);
-      add("prop.f.quantity", `${p.quantity} ${u}`, "proposal-change");
-      add("prop.f.required", `${r.required} ${u}`);
-      add("prop.f.reserved", `${r.reserved[0]} → ${r.reserved[1]} ${u}`);
-      add("prop.f.missing", `${r.missing[0]} → ${r.missing[1]} ${u}`);
-      add("prop.f.onHand", `${p.stock.on_hand[0]} → ${p.stock.on_hand[1]} ${u}`);
-      add("prop.f.stockReserved", `${p.stock.reserved[0]} → ${p.stock.reserved[1]} ${u}`);
-      add("prop.f.available", `${p.stock.available[0]} → ${p.stock.available[1]} ${u}`);
-      add("prop.f.readiness", `${tv("readiness.", p.readiness[0])} → ${tv("readiness.", p.readiness[1])}`);
+      for (const [k, v] of reservationRows(p)) add(k, v, k === "prop.f.quantity" ? "proposal-change" : undefined);
       box.append(kv);
       if (state === "pending" || state === "confirming") box.append(el("p", t("prop.finalChecks"), "muted small"));
       this.warnings(box, p.warnings);
@@ -226,7 +238,7 @@ export class Proposals {
     box.dataset.testid = "ai-proposal-result";
     if (c.kind === "reserve_material" && c.result && "stock" in c.result) {
       const r = c.result;
-      const unit = c.preview.requirement.unit;
+      const unit = unitLabel(c.preview.requirement.unit);
       box.append(el("p", t("prop.result.reserve", {
         quantity: c.preview.quantity, unit, on_hand: r.stock.on_hand, reserved: r.stock.reserved, available: r.stock.available,
         missing: `${r.requirement.missing} ${unit}`, readiness: tv("readiness.", r.readiness),

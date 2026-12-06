@@ -20,6 +20,7 @@ from django.utils import timezone
 
 from assistant import context, extraction, providers
 from assistant.eval import harness
+from assistant.providers import profiles
 from projects.management.commands.seed_demo import PROJECT
 from projects.models import Project
 
@@ -34,6 +35,22 @@ CONFIG = (
     "AI_LOCAL_PROFILE",
     "AI_LOCAL_REASONING_EFFORT",
 )
+
+
+def profile_metadata() -> dict:
+    """The request options the run actually used (CP4): the profile with its effective reasoning effort and the
+    per-call timeout, so that a report never depends on knowing a setting's default."""
+    p = profiles.get(settings.AI_LOCAL_PROFILE)
+    return {
+        "name": p.name,
+        "reasoning_effort": profiles.reasoning_effort(p.name, settings.AI_LOCAL_REASONING_EFFORT),
+        "chat_template_kwargs": p.chat_template_kwargs,
+        "sampling": p.sampling,
+        "structured": p.structured,
+        "parallel_tool_calls": p.parallel_tool_calls,
+        "provider_timeout_seconds": settings.AI_PROVIDER_TIMEOUT_SECONDS,
+        "extraction_output_tokens": extraction.MAX_OUTPUT_TOKENS,
+    }
 
 
 class Command(BaseCommand):
@@ -85,6 +102,7 @@ class Command(BaseCommand):
             "prompt": {"version": context.PROMPT_VERSION, "sha256": context.PROMPT_SHA256},
             "operations_prompt": {"version": extraction.PROMPT_VERSION, "sha256": extraction.PROMPT_SHA256},
             "config": {k: getattr(settings, k) for k in CONFIG},
+            "profile": profile_metadata(),
             "python": platform.python_version(),
             "summary": harness.summarize(results),
             "summary_also": {v: harness.summarize(results, v) for v in also_scoring if v != scoring},
