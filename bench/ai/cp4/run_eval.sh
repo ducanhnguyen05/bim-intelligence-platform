@@ -8,7 +8,8 @@
 # frozen_v3: the four held-out runs (brief §6). dev_v3: the pre-freeze development regression (brief §3.5).
 # Each run: refuses uncommitted application code; copies the template; checks the copy is identical to the template;
 # records the state (fixture.py snapshot), the inventory (verify_inventory), GPU memory every second, the model
-# server's resident memory every 2 s and the cgroup's memory before and after; runs manage.py ai_eval (scoring v4,
+# server's resident memory and the cgroup's anonymous memory (every process in the VM's cgroup, page cache excluded)
+# every 2 s, and the cgroup's memory before and after; runs manage.py ai_eval (scoring v4,
 # v3 recorded too; no --prepare: the template holds the fixture); then checks that no business table changed and
 # that the inventory is still consistent. A result is never overwritten, and a run is never repeated under its name.
 #
@@ -63,7 +64,8 @@ GPU=$!
     pids=$( { pgrep -f "vllm serve" || true; pgrep -f "VLLM::EngineCore" || true; pgrep -P "$main" || true; } | sort -u)
     total=0
     for p in $pids; do r=$(ps -o rss= -p "$p" 2>/dev/null || echo 0); total=$((total + ${r:-0})); done
-    echo "$(date -u +%T),$((total / 1024))"
+    anon=$(awk '$1 == "anon" {print int($2 / 1048576)}' /sys/fs/cgroup/memory.stat)
+    echo "$(date -u +%T),$((total / 1024)),$anon"
     sleep 2
   done ) > "$OUT/rss_$RUN.csv" &
 RSS=$!
