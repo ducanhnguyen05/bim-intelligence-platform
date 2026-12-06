@@ -361,7 +361,9 @@ message. The server decides everything else.
   CP0 limit of 6.
 - **Models** (`providers/profiles.py`, `docs/ai/local-models.md`). The operator selects the model profile with
   `AI_LOCAL_PROFILE`: `qwen3.5` or `gpt-oss`. One model server runs at a time. Users cannot choose a model or
-  an endpoint. There is no automatic switch, fallback, ensemble or routing between models.
+  an endpoint. There is no automatic switch, fallback, ensemble or routing between models. Recommended default
+  after the CP3.1 comparison: Qwen3.5-9B; gpt-oss-20b at reasoning effort medium is a verified alternative
+  (`docs/ai/cp31-report.md` §30, pending review).
 
 ## Consequences
 
@@ -370,7 +372,9 @@ message. The server decides everything else.
 - One synchronous request per question (up to 60 s). There is no streaming; the panel shows elapsed time and can
   cancel.
 - Running it needs an operator-started model server (`deploy/ai/serve-qwen.sh`). It starts in about 7 minutes cold
-  or 1.5 minutes warm, needs about 27 GB of GPU memory, and keeps every socket on loopback.
+  or 1.5 minutes warm, needs about 27 GB of GPU memory, and keeps every socket on loopback. The gpt-oss-20b server
+  (`deploy/ai/serve-gpt-oss.sh`) starts in about 2.7 minutes cold or 1 minute warm, with the same memory and
+  loopback limits.
 - Prompt injection is contained, not prevented. Authorization does not depend on the model, so an injection
   cannot reach data outside the user's role. Within the role it can still steer what the model reads and suggests
   (CP1 smoke run 6). CP2 limits the effect: 3D actions run only on the user's click, on server-resolved targets.
