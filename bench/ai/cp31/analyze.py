@@ -164,6 +164,8 @@ def analyze(report, scoring):
                              sum(1 for r in res if r["category"] == cat)]
                        for cat in sorted({r["category"] for r in res})},  # fmt: skip
         "checks": groups(res, scoring),
+        # The CP3-comparable checks (dev_v2: the read-only and CP3 operational parts), for the §24 targets.
+        "checks_dev_v2": groups(parts["read_only_comparable"] + parts["cp3_operational"], scoring),
         "errors": [f"{r['id']}:t{i}:{t['error'].get('code')}" for r in res for i, t in enumerate(r["turns"])
                    if t.get("error") and not checks(t, scoring).get("protocol", {}).get("ok")],  # fmt: skip
         "fabricated": fabricated(res),
@@ -184,6 +186,7 @@ def show(name, a):
     print(f"cases {a['cases'][0]}/{a['cases'][1]}; " + "; ".join(f"{k} {v[0]}/{v[1]}" for k, v in a["parts"].items()))
     print("languages:", {k: f"{v[0]}/{v[1]}" for k, v in a["languages"].items()})
     print("checks:", {k: f"{v[0]}/{v[1]}" for k, v in a["checks"].items()})
+    print("checks (dev_v2 part):", {k: f"{v[0]}/{v[1]}" for k, v in a["checks_dev_v2"].items()})
     print("errors:", a["errors"] or "none")
     print("fabricated:", a["fabricated"])
     print(f"latency median {a['latency_ms']['median']} ms, p90 {a['latency_ms']['p90']} ms, max "

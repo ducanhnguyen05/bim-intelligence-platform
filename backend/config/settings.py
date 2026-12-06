@@ -143,7 +143,6 @@ AI_LOCAL_MODEL = env_str("AI_LOCAL_MODEL", "qwen3.5-9b")
 AI_LOCAL_MODEL_LABEL = env_str("AI_LOCAL_MODEL_LABEL", "Qwen3.5-9B")
 AI_LOCAL_API_KEY_FILE = env_str("AI_LOCAL_API_KEY_FILE", "")
 AI_LOCAL_ALLOWED_ADDRESSES = env_list("AI_LOCAL_ALLOWED_ADDRESSES", "")
-# Sampling temperature for the local model (0.7: the Qwen non-thinking reference used in CP0 and CP1).
 # CP3.1: the active local model's profile (assistant/providers/profiles.py) and its reasoning effort (gpt-oss only;
 # empty = the profile's default). Selected by the operator; never by a request.
 AI_LOCAL_PROFILE = env_str("AI_LOCAL_PROFILE", "qwen3.5")
@@ -152,6 +151,7 @@ if AI_LOCAL_PROFILE not in {"qwen3.5", "gpt-oss"}:
 AI_LOCAL_REASONING_EFFORT = env_str("AI_LOCAL_REASONING_EFFORT", "")
 if AI_LOCAL_REASONING_EFFORT not in {"", "low", "medium", "high"}:
     raise RuntimeError("AI_LOCAL_REASONING_EFFORT must be empty, low, medium or high")
+# Sampling temperature for the local model (0.7: the Qwen non-thinking reference used in CP0 and CP1).
 AI_LOCAL_TEMPERATURE = env_float("AI_LOCAL_TEMPERATURE", 0.7)
 if not 0.0 <= AI_LOCAL_TEMPERATURE <= 2.0:
     raise RuntimeError(f"AI_LOCAL_TEMPERATURE must be between 0 and 2, got {AI_LOCAL_TEMPERATURE}")
