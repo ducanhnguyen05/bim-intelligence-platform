@@ -1,0 +1,10 @@
+listen 127.0.0.1:8100 pid 1491269
+listen 127.0.0.1:35065 pid 1491642
+listen 127.0.0.1:39471 pid 1491642
+listen 127.0.0.1:42109 pid 1491642
+listen 127.0.0.1:42403 pid 1491642
+listen 127.0.0.1:44601 pid 1491642
+listen 127.0.0.1:45055 pid 1491642
+processes in tree: 3
+listeners not on loopback: none
+non-loopback peers: none

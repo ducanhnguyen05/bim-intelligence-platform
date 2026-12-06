@@ -1,0 +1,787 @@
+{
+  "workflow": "workflow-10-11",
+  "user": "demo.manager",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "Set the priority of Mount ceiling light G-01 to low, change the deadline of Install window 1-01 to 2027-03-11, and create a task for the selected wall.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 3909,
+      "response": {
+        "run_id": "29b66e77-8fd3-4f04-911b-70315e6b5079",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "2 changes are ready for your approval. One change needs more information.\n1. Change to “Mount ceiling light G-01”: priority normal → low: ready: confirm or reject it on its card.\n2. Change to “Install window 1-01”: deadline 2026-12-07 → 2027-03-11: ready: confirm or reject it on its card.\n3. New task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "2 changes are ready for your approval. One change needs more information.\n1. Change to “Mount ceiling light G-01”: priority normal → low: ready: confirm or reject it on its card.\n2. Change to “Install window 1-01”: deadline 2026-12-07 → 2027-03-11: ready: confirm or reject it on its card.\n3. New task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "87a48853-2126-4999-b9c2-5be32680035c",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:10:08.596455+00:00",
+            "expires_at": "2026-12-05T18:25:08.596455+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-01",
+                "status": "in_progress",
+                "element": "12EO0S7XL0CKjaIrWiTgsQ",
+                "element_name": "Ceiling light G-01"
+              },
+              "changes": [
+                {
+                  "to": "low",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "d2ff8ab8-0ecd-479a-b973-c6ee66cd3d45",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T18:10:08.613546+00:00",
+            "expires_at": "2026-12-05T18:25:08.613546+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install window 1-01",
+                "status": "in_progress",
+                "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+                "element_name": "Window 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-03-11",
+                  "from": "2026-12-07",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-01",
+            "words": null,
+            "proposal": "87a48853-2126-4999-b9c2-5be32680035c",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "low",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install window 1-01",
+            "words": null,
+            "proposal": "d2ff8ab8-0ecd-479a-b973-c6ee66cd3d45",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-03-11",
+                "from": "2026-12-07",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall east G",
+            "words": "selected",
+            "proposal": null,
+            "draft": 1,
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Task for selected wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 1,
+            "kind": "create_task",
+            "missing": [
+              "title"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJyVVE1v1DAQ_Ssjn0CKV3HW-bwgKAX10HLoShwKqhx7shuatZfE26VaVeqJH8AZ_lx_CeNk2wpUDlys2H4z8-Y9T_bsmlUiYltWJREbWMVqqesmLXWsRa3nJi3UXAhVxixiG7outSjKuZS8zgvBZW5KXgpTcJPkWalyWecZErQn6FpZtcSedp5VF3v2lc7O0YNfIWz61vWtvwHXwKnbWg8a2661S-ja5crDex4L8A46t4tAr5Rd4hhnUBmCYYg7sYNXXQe71hq3A3EISeIk5_GcCxGBsgZ0j8ojKPBquILG9WOiATvUHg3sKMWMOCpilxxKDaB6BIozN2PAjdv2oDab3l2rbgYfqP6Bk0U0A6wdwVtL0LXyrbOzT1bM4OhA28H93c9_NXl_96t6UsOGDB3cf_8ROq8mChVoZ5u2XwNR6fEL8YbWg7O0DqBVb6he8le9Z8QZSz0KSDJlXCQ8zsdyT6r9T9X5DM5wNylLN--UVgZHSQHVQB1W8HGlPAwrt-3MKPyIrUlAAqF5BefbJQkeVIMXr0_4Ei325JcJtqO-CjVrbILA2yFI1_qXVWhw8eDmH05Sj0TrzPlVwD64SdK3XXCRlMZhgKOHzizR1KupG3oDHcHpGaANLxgbGocLthC0WSTsc8QcDYDvt0iDQi-ajd5f6k71bdPq0XiC7ujGbUIPtFcdnVgKS24pfsWqPTsWBMhiMcdEpjwr9ZzLtDC80LXkWZ2nMotlJqQJZQNWKaMKjTEXaSK5NLLhRZYpLuZ5bHRusjLGiSI94LIsMx1LclWWXKo057VINK9lGdM0qyZTkt1GTAcmi3Hmj8f5fzOup6yKI_aWVsKYcWjb8eKKck9zdBn8m0Y6tEIf4acxeTAJ4HePBxiaoB_MntKtg5i-9R0GKYdAYNpV7HkrDzwvCK1DfUr1jcjkZSbLVMRFUNRYOrn9Daerf9c:1xZuD2:4AIoI5pyEDwULEatbqcVaJwypK6Ys9PQlEo-t4rmYuA",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2161,
+          "output_tokens": 176,
+          "max_prompt_tokens": 2161,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 3760,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "target": "Mount ceiling light G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "low",
+                      "value": "low"
+                    }
+                  ]
+                },
+                {
+                  "kind": "update_task",
+                  "target": "Install window 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "2027-03-11",
+                      "value": "2027-03-11"
+                    }
+                  ]
+                },
+                {
+                  "kind": "create_task",
+                  "target": "selected",
+                  "fields": [],
+                  "suggestions": [
+                    {
+                      "field": "title",
+                      "text": "Task for selected wall"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "type \"Inspect wall finish 1\" + Use",
+      "draft_action": {
+        "draft": 1,
+        "action": "set",
+        "field": "title",
+        "value": "Inspect wall finish 1"
+      },
+      "http_status": 200,
+      "wall_ms": 102,
+      "response": {
+        "run_id": "5a9df3bf-d115-45eb-a97a-a345f1f41df4",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nNew task “Inspect wall finish 1” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nNew task “Inspect wall finish 1” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "f81ba186-2b97-46b8-a1d7-d1c52e6ed97e",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:10:10.028470+00:00",
+            "expires_at": "2026-12-05T18:25:10.028470+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "title": "Inspect wall finish 1",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "edited",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "proposal": "f81ba186-2b97-46b8-a1d7-d1c52e6ed97e",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {
+              "title": "Inspect wall finish 1"
+            }
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJyVlM1u1DAQx19l5BNI8SrOpptNLgjKh3oADlTiUCo0sScb09ReHC-rqqrUEw_AGV6uT8I4u-W7Er1EsT3jmfn9Z3wpPolGZWIjmiITo2hEW-q2O6h1rlWr5-ZgiXOlsM5FJtZ8XGu1rOdlKdtqqWRZmVrWyiylKapFjVXZVgti08Cm5-hwRYFXUTQnl-Ij772hCLEnWAfrg40X4Dt46TcugiY7WLeCwa76CC9kriB6GPw2A92jW9HkZwgNm1HyO3JjxGGArXXGb0HtXYq8qGQ-l0plgM6ADoSRACHieAadD9NFIw2kIxnY8hUzzhE5u2IfagQMBOxnLiaHC78JgOt18J9wmMFrjr_PyRGZEc49m1vHpucYrXezd07N4HCftoeb6693FXlz_a35ScOlGwa4-fwlVd7sUmhAe9fZcA6cSqAPnDfYCN7xdwSNwXC84o94_4AzhfoBkDEtpCpkXk3hflK7T9T5DF7RdkeWT56jRkMTUiAcucIG3vYYYez9ZjAT-Mm2ZYBsROYRvNmsGHiiBg8eH8kVOQqsl0mykz5LMVvqEuDNmNDZ-LBJBR7fqvmbklwjp_XKxz7Z3qrJ6O2QVGTSNI5weFuZ4zR1v6uGe2Bgc24DcqmDqeNxOBHHihfHhTjNhOcBiGFDPCjc0WLS_r0eMNjO6kl4Nt3yiV-nGniNA-84diuust0AnJiAHQNJc2DjQKf71vulp-x4Z-txabe4dxqvkywT7846O_aQVL5Liv_X9R4Af3j9m9_f2NCNWwpk9qwmHu9R7_ElWOqKvXrRXCb47IAGl5pyqQ6KUpam7ORysUCp5lVudGUWdU47jXiC67pe6Lzkti5rWeJBJVtVaNmWdc7PGXYLLMVVJvR0-_ToPZsewCfT_0vR5Jl4yl-2Mbv0jUsZfQfJoa-a:1xZuD4:F55ggE_2USPWXODXE6RA8nUpTlwIcBUjbdm0N6FQjpk",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 8,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Set the priority of Mount ceiling light G-01 to high, change the deadline of Install window 1-01 to 2027-03-12, and create a task for the selected wall.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 3910,
+      "response": {
+        "run_id": "065c6406-dfa5-4ad0-9d30-9234550cf930",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "2 changes are ready for your approval. One change needs more information.\n1. Change to “Mount ceiling light G-01”: priority low → high: ready: confirm or reject it on its card.\n2. Change to “Install window 1-01”: deadline 2026-12-07 → 2027-03-12: ready: confirm or reject it on its card.\n3. New task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "2 changes are ready for your approval. One change needs more information.\n1. Change to “Mount ceiling light G-01”: priority low → high: ready: confirm or reject it on its card.\n2. Change to “Install window 1-01”: deadline 2026-12-07 → 2027-03-12: ready: confirm or reject it on its card.\n3. New task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "69e01b2e-054a-4293-b4da-b3e79215abbe",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:10:14.378579+00:00",
+            "expires_at": "2026-12-05T18:25:14.378579+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-01",
+                "status": "in_progress",
+                "element": "12EO0S7XL0CKjaIrWiTgsQ",
+                "element_name": "Ceiling light G-01"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "low",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "6f02063a-83e0-42b0-8993-2acd46d1de1a",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T18:10:14.403073+00:00",
+            "expires_at": "2026-12-05T18:25:14.403073+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install window 1-01",
+                "status": "in_progress",
+                "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+                "element_name": "Window 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-03-12",
+                  "from": "2026-12-07",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-01",
+            "words": null,
+            "proposal": "69e01b2e-054a-4293-b4da-b3e79215abbe",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "low",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install window 1-01",
+            "words": null,
+            "proposal": "6f02063a-83e0-42b0-8993-2acd46d1de1a",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-03-12",
+                "from": "2026-12-07",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall east G",
+            "words": "selected",
+            "proposal": null,
+            "draft": 2,
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Task for selected wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 2,
+            "kind": "create_task",
+            "missing": [
+              "title"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJztls2O5DQQx1-l5BNIcStO3EknFwTLgvawy2FH4jCsRo5d6ZhJ203i3mY0WmlP-wCc4eXmSSg73bN8zEgMEkJIXKI4qXJV_f7lSm7ZW9aKjB1YW2RsZi3rpO76daNzLTpdmvVGlUKoJmcZ29PrRotNU0rJu3ojuKxNwxthNtwUddWoWnZ1hWQ6kelOObXFiVaBtZe37Ad69hoDhAFhP1k_2XADvoeX_uACaLSjdVsY7XYI8DXPBQQPoz9moAfltpj8DCpDZhj9Xrg5qHGEo3XGH0GcXIq8qHleciEyUM6AnlAFBAVBzdfQ-yltNOOIOqCBI22xohwVZVecQs2gJgTyMzfJ4cYfJlD7_eTfqnEF31D8U04O0cyw82RuHZnuVLDerb5zYgXPTml7uHv_82NF3r3_pf1Iw8UdRrj78FOsvF1SaEF719tpB5TKhN9T3mADeEfXGbSaDMUr_hDvATgp1D1AwlRxUfC8TuE-UntK1HIFr_C4kKU3XymtDCakgGqmClv4dlAB5sEfRpPAJ9uOAJIRms_g9WFLwCM1-OTzF3yLDifSy0TZUV_HmB32EfBhjuhs-LSNBV6c1fydklQjpfXKhyHantUk9HaMKhJpnGd4dq7MUZp6WKqhHhjJnNoAXexg7Ok4XLILQYuLgr3JmKcDEKYD0kGhjmZJ-ys9qsn2VifhyfRIb_w-1kBrNdITR27Fu2w5AJdmUj0BiefAhhHfnFrvNz1l50dbj0o741403kdZEu_eOjsPEFV-TIq_rusTAN57Pczvz9iUm484oTmxSjyulD7hi7DEGdZTp8VAq789Lor_3rigGZEOb6z7XxkWxf_D4h8ZFuQ_sPY27kcHRhm10ZhzsS4kl0b2fFNViouyzo2uTdXkuISllmyaptK5JKVkw6Va17wTheadbHL6nKu-UpJsn0fbKhclFnLNq0aXXK43hm90J3nV1WtZ5bIS0rB3GdMpk_SD8Dxdv2BtmbGXrM0z9iVdycakL7xNr69p7-UUXUX9lu9_DEk38Q9j0WABEI73D9JEoL-RW9puF2Gm-RhRzjGBZdWyh6U85RnHjY7xaasfaZDUTSWbtRAyEjUuov0VR73wmg:1xZuD8:UlbFBpkayeQwXUDMurxYacYejY0DBI2cUdN4cSLxZgM",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2161,
+          "output_tokens": 176,
+          "max_prompt_tokens": 2161,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 3781,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "target": "Mount ceiling light G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "high",
+                      "value": "high"
+                    }
+                  ]
+                },
+                {
+                  "kind": "update_task",
+                  "target": "Install window 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "2027-03-12",
+                      "value": "2027-03-12"
+                    }
+                  ]
+                },
+                {
+                  "kind": "create_task",
+                  "target": "selected",
+                  "fields": [],
+                  "suggestions": [
+                    {
+                      "field": "title",
+                      "text": "Task for selected wall"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "type \"Inspect wall finish 2\" + Use",
+      "draft_action": {
+        "draft": 2,
+        "action": "set",
+        "field": "title",
+        "value": "Inspect wall finish 2"
+      },
+      "http_status": 200,
+      "wall_ms": 100,
+      "response": {
+        "run_id": "0c8a4399-6dc2-4b0c-a56b-840d155bbc43",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nNew task “Inspect wall finish 2” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nNew task “Inspect wall finish 2” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "e9a9c932-b737-4ed7-ba0e-5363a912f507",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:10:14.837365+00:00",
+            "expires_at": "2026-12-05T18:25:14.837365+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "title": "Inspect wall finish 2",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "edited",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "proposal": "e9a9c932-b737-4ed7-ba0e-5363a912f507",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {
+              "title": "Inspect wall finish 2"
+            }
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJztls2O1DgQx1-l5BNIcStOZzqdXBA7fIgDcGCkPQwIVexKx5CxG8dNazRCmhMPwHl5uXkSyuluYJcZaWcvKxCXSE6qXFW_f1UpF-K9aFQmNqIpMjGKRrSlbrujWudatXpujpY4VwrrXGRizZ9rrZb1vCxlWy2VLCtTy1qZpTRFtaixKttqQWwa2PQMHa4o8CmK5vRCvON3LyhC7AnWwfpg4zn4Dp76jYugyQ7WrWCwqz7CY5kriB4Gv81A9-hWNPkZQsNmlPyeuDHiMMDWOuO3oPYuRV5UMp9LpTJAZ0AHwkiAEHF8C50P00UjDaQjGdjyFTPOETm7Yh9qBAwE7GfOJ4dzvwmA63Xw73GYwXOOv8_JEZkRzjybW8emZxitd7OXTs3geJ-2h6vLv24q8uryc_ONhks3DHD18VOqvNml0ID2rrPhDDiVQG84b7ARvOPnCBqD4XjFP-JdA2cK9RUgY1pIVci8msJ9o3abqPMZPKPtjix_eYQaDU1IgXDkChv4s8cIY-83g5nAT7YtA2QjMvfgxWbFwBM1uHP_iVyRo8B6mSQ76bcpZktdArwZEzob7zapwJODmn9TkmvktJ752Cfbg5qM3g5JRSZN4wjHh8ocp6n7XTXcAwObcxuQSx1MHY_DqThRfDgpxKtMeB6AGDbEg8IdLSbtX-sBg-2snoRn0y1_8etUA59x4DeO3YoP2W4ATk3AjoGkObBxoFf71vuup-x4Y-txaQfcO43XSZaJd2edHXtIKt8kxb_X9RYAv3pdz-9HbOjGLQUye1YTj9eo9_gSLHWAddtt0fPpP6-L4udbF7wjpuFNdf8vy6L4vSx-5mVR_BLLgr160Vwk-OyABpeacqmOilKWpuzkcrFAqeZVbnRlFnVOO414fuu6Xui85LYua1niUSVbVWjZlnXO_z7YLbAUHzKhp9unP6SH0_MP0ZSZeCqaPBMP-Mk2Zpe-cUm-Lye6IG0:1xZuD8:57UqUz1sAER4cb-ovf4fApQxcOf9ScFAbqtek3XIHkE",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 15,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

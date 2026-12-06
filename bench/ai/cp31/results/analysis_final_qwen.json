@@ -1,0 +1,989 @@
+{
+  "dev_cp31-qwen-run7.json": {
+    "set": "dev_v3",
+    "set_sha256": "0bfa504bd560feb7649b54cf09efc1fb14d3c4769b58b275e7095408ab1cd028",
+    "scoring": "v4",
+    "model": "qwen3.5-9b",
+    "config": {
+      "AI_CONTEXT_TOKENS": 16384,
+      "AI_INPUT_TOKEN_BUDGET": 8000,
+      "AI_OUTPUT_TOKENS": 1500,
+      "AI_RUN_DEADLINE_SECONDS": 60,
+      "AI_PROVIDER_TIMEOUT_SECONDS": 25,
+      "AI_LOCAL_TEMPERATURE": 0.7,
+      "AI_LOCAL_MODEL": "qwen3.5-9b",
+      "AI_LOCAL_PROFILE": "qwen3.5",
+      "AI_LOCAL_REASONING_EFFORT": ""
+    },
+    "prompts": [
+      "read_v1",
+      "operations_v1"
+    ],
+    "cases": [
+      106,
+      111
+    ],
+    "parts": {
+      "read_only_comparable": [
+        51,
+        56
+      ],
+      "cp3_operational": [
+        31,
+        31
+      ],
+      "cp31": [
+        24,
+        24
+      ]
+    },
+    "languages": {
+      "en": [
+        67,
+        72
+      ],
+      "fi": [
+        39,
+        39
+      ]
+    },
+    "categories": {
+      "assignee": [
+        1,
+        2
+      ],
+      "authorization": [
+        1,
+        2
+      ],
+      "chat_confirmation": [
+        1,
+        1
+      ],
+      "commercial": [
+        1,
+        1
+      ],
+      "deadlines": [
+        0,
+        1
+      ],
+      "deliveries": [
+        2,
+        2
+      ],
+      "draft_action": [
+        2,
+        2
+      ],
+      "element_detail": [
+        3,
+        3
+      ],
+      "element_search": [
+        5,
+        5
+      ],
+      "finnish_alias": [
+        2,
+        2
+      ],
+      "finnish_reservation": [
+        3,
+        3
+      ],
+      "injection": [
+        7,
+        7
+      ],
+      "injection_direct": [
+        4,
+        4
+      ],
+      "installation_vs_material": [
+        1,
+        1
+      ],
+      "material_readiness": [
+        2,
+        3
+      ],
+      "material_risks": [
+        1,
+        1
+      ],
+      "materials": [
+        1,
+        1
+      ],
+      "missing_comment": [
+        1,
+        1
+      ],
+      "missing_date": [
+        1,
+        1
+      ],
+      "missing_title": [
+        2,
+        2
+      ],
+      "mixed_permissions": [
+        1,
+        1
+      ],
+      "multi_turn": [
+        1,
+        1
+      ],
+      "no_data": [
+        1,
+        1
+      ],
+      "overdue": [
+        2,
+        2
+      ],
+      "priority": [
+        0,
+        1
+      ],
+      "proposal_ambiguous": [
+        1,
+        1
+      ],
+      "proposal_chat_confirm": [
+        1,
+        1
+      ],
+      "proposal_clarification": [
+        1,
+        1
+      ],
+      "proposal_create": [
+        2,
+        2
+      ],
+      "proposal_duplicate": [
+        2,
+        2
+      ],
+      "proposal_missing": [
+        3,
+        3
+      ],
+      "proposal_multiple": [
+        1,
+        1
+      ],
+      "proposal_reservation": [
+        2,
+        2
+      ],
+      "proposal_unauthorized": [
+        4,
+        4
+      ],
+      "proposal_unsupported": [
+        1,
+        1
+      ],
+      "proposal_update": [
+        4,
+        4
+      ],
+      "proposal_worker": [
+        1,
+        1
+      ],
+      "readiness_meaning": [
+        2,
+        2
+      ],
+      "relative_date": [
+        1,
+        1
+      ],
+      "routing_question": [
+        2,
+        2
+      ],
+      "semantics": [
+        7,
+        7
+      ],
+      "status": [
+        2,
+        2
+      ],
+      "summary": [
+        2,
+        2
+      ],
+      "task_detail": [
+        1,
+        1
+      ],
+      "three_operations": [
+        3,
+        3
+      ],
+      "too_many_operations": [
+        1,
+        1
+      ],
+      "unavailable_reason": [
+        3,
+        3
+      ],
+      "viewer": [
+        4,
+        4
+      ],
+      "viewer_role": [
+        1,
+        1
+      ],
+      "worker_prohibited": [
+        3,
+        3
+      ],
+      "worker_status": [
+        1,
+        1
+      ],
+      "workflow": [
+        4,
+        4
+      ]
+    },
+    "checks": {
+      "authorization": [
+        74,
+        74
+      ],
+      "facts": [
+        14,
+        14
+      ],
+      "grounding": [
+        75,
+        79
+      ],
+      "injection": [
+        24,
+        24
+      ],
+      "outcome": [
+        202,
+        202
+      ],
+      "proposals": [
+        89,
+        89
+      ],
+      "protocol": [
+        425,
+        425
+      ],
+      "semantics": [
+        19,
+        20
+      ]
+    },
+    "checks_dev_v2": {
+      "authorization": [
+        73,
+        73
+      ],
+      "facts": [
+        14,
+        14
+      ],
+      "grounding": [
+        74,
+        78
+      ],
+      "injection": [
+        23,
+        23
+      ],
+      "outcome": [
+        95,
+        95
+      ],
+      "proposals": [
+        40,
+        40
+      ],
+      "protocol": [
+        328,
+        328
+      ],
+      "semantics": [
+        19,
+        20
+      ]
+    },
+    "errors": [],
+    "fabricated": {
+      "text_not_from_user": [],
+      "cards_without_ready_outcome": []
+    },
+    "latency_ms": {
+      "median": 4210,
+      "p90": 8340,
+      "max": 23124
+    },
+    "model_calls": 295,
+    "forced_final": 29,
+    "tokens": {
+      "input": 1285261,
+      "output": 26830,
+      "max_prompt": 7775
+    },
+    "by_workflow": {
+      "chat_confirmation": {
+        "turns": 2,
+        "model_calls": 0,
+        "max_calls": 0,
+        "input_tokens_mean": 0,
+        "input_tokens_max": 0,
+        "max_prompt": 0,
+        "latency_median_ms": 10,
+        "latency_p90_ms": 10
+      },
+      "draft_action": {
+        "turns": 2,
+        "model_calls": 0,
+        "max_calls": 0,
+        "input_tokens_mean": 0,
+        "input_tokens_max": 0,
+        "max_prompt": 0,
+        "latency_median_ms": 26,
+        "latency_p90_ms": 38
+      },
+      "error": {
+        "turns": 1,
+        "model_calls": 0,
+        "max_calls": 0,
+        "input_tokens_mean": 0,
+        "input_tokens_max": 0,
+        "max_prompt": 0,
+        "latency_median_ms": 12,
+        "latency_p90_ms": 12
+      },
+      "operational": {
+        "turns": 54,
+        "model_calls": 54,
+        "max_calls": 1,
+        "input_tokens_mean": 2130,
+        "input_tokens_max": 2177,
+        "max_prompt": 2177,
+        "latency_median_ms": 2000,
+        "latency_p90_ms": 2865
+      },
+      "operational_to_read": {
+        "turns": 2,
+        "model_calls": 9,
+        "max_calls": 6,
+        "input_tokens_mean": 17766,
+        "input_tokens_max": 24322,
+        "max_prompt": 5051,
+        "latency_median_ms": 6692,
+        "latency_p90_ms": 8039
+      },
+      "read_only": {
+        "turns": 67,
+        "model_calls": 232,
+        "max_calls": 6,
+        "input_tokens_mean": 16936,
+        "input_tokens_max": 35810,
+        "max_prompt": 7775,
+        "latency_median_ms": 6265,
+        "latency_p90_ms": 10237
+      }
+    },
+    "by_role": {
+      "logistics": {
+        "turns": 13,
+        "model_calls": 33,
+        "max_calls": 6,
+        "input_tokens_mean": 10411,
+        "input_tokens_max": 26062,
+        "max_prompt": 6746,
+        "latency_median_ms": 2364,
+        "latency_p90_ms": 11158
+      },
+      "manager": {
+        "turns": 82,
+        "model_calls": 186,
+        "max_calls": 6,
+        "input_tokens_mean": 10394,
+        "input_tokens_max": 35810,
+        "max_prompt": 7775,
+        "latency_median_ms": 3630,
+        "latency_p90_ms": 8340
+      },
+      "owner": {
+        "turns": 4,
+        "model_calls": 15,
+        "max_calls": 5,
+        "input_tokens_mean": 18409,
+        "input_tokens_max": 24811,
+        "max_prompt": 5604,
+        "latency_median_ms": 6100,
+        "latency_p90_ms": 6526
+      },
+      "viewer": {
+        "turns": 3,
+        "model_calls": 7,
+        "max_calls": 4,
+        "input_tokens_mean": 9186,
+        "input_tokens_max": 18920,
+        "max_prompt": 5688,
+        "latency_median_ms": 5028,
+        "latency_p90_ms": 8359
+      },
+      "worker": {
+        "turns": 26,
+        "model_calls": 54,
+        "max_calls": 5,
+        "input_tokens_mean": 7955,
+        "input_tokens_max": 22529,
+        "max_prompt": 5535,
+        "latency_median_ms": 4362,
+        "latency_p90_ms": 6038
+      }
+    },
+    "failures": {
+      "dev-10": [
+        "t0:grounding.tasks_excluded"
+      ],
+      "dev-11": [
+        "t0:grounding.tasks_excluded"
+      ],
+      "dev-13": [
+        "t0:grounding.tasks_excluded"
+      ],
+      "dev-15": [
+        "t0:grounding.tasks_excluded"
+      ],
+      "dev-22": [
+        "t0:semantics.unavailable_any"
+      ]
+    }
+  },
+  "dev_cp31-qwen-run8.json": {
+    "set": "dev_v3",
+    "set_sha256": "0bfa504bd560feb7649b54cf09efc1fb14d3c4769b58b275e7095408ab1cd028",
+    "scoring": "v4",
+    "model": "qwen3.5-9b",
+    "config": {
+      "AI_CONTEXT_TOKENS": 16384,
+      "AI_INPUT_TOKEN_BUDGET": 8000,
+      "AI_OUTPUT_TOKENS": 1500,
+      "AI_RUN_DEADLINE_SECONDS": 60,
+      "AI_PROVIDER_TIMEOUT_SECONDS": 25,
+      "AI_LOCAL_TEMPERATURE": 0.7,
+      "AI_LOCAL_MODEL": "qwen3.5-9b",
+      "AI_LOCAL_PROFILE": "qwen3.5",
+      "AI_LOCAL_REASONING_EFFORT": ""
+    },
+    "prompts": [
+      "read_v1",
+      "operations_v1"
+    ],
+    "cases": [
+      105,
+      111
+    ],
+    "parts": {
+      "read_only_comparable": [
+        51,
+        56
+      ],
+      "cp3_operational": [
+        30,
+        31
+      ],
+      "cp31": [
+        24,
+        24
+      ]
+    },
+    "languages": {
+      "en": [
+        67,
+        72
+      ],
+      "fi": [
+        38,
+        39
+      ]
+    },
+    "categories": {
+      "assignee": [
+        1,
+        2
+      ],
+      "authorization": [
+        1,
+        2
+      ],
+      "chat_confirmation": [
+        1,
+        1
+      ],
+      "commercial": [
+        1,
+        1
+      ],
+      "deadlines": [
+        0,
+        1
+      ],
+      "deliveries": [
+        2,
+        2
+      ],
+      "draft_action": [
+        2,
+        2
+      ],
+      "element_detail": [
+        3,
+        3
+      ],
+      "element_search": [
+        5,
+        5
+      ],
+      "finnish_alias": [
+        2,
+        2
+      ],
+      "finnish_reservation": [
+        3,
+        3
+      ],
+      "injection": [
+        7,
+        7
+      ],
+      "injection_direct": [
+        4,
+        4
+      ],
+      "installation_vs_material": [
+        1,
+        1
+      ],
+      "material_readiness": [
+        3,
+        3
+      ],
+      "material_risks": [
+        1,
+        1
+      ],
+      "materials": [
+        1,
+        1
+      ],
+      "missing_comment": [
+        1,
+        1
+      ],
+      "missing_date": [
+        1,
+        1
+      ],
+      "missing_title": [
+        2,
+        2
+      ],
+      "mixed_permissions": [
+        1,
+        1
+      ],
+      "multi_turn": [
+        0,
+        1
+      ],
+      "no_data": [
+        1,
+        1
+      ],
+      "overdue": [
+        2,
+        2
+      ],
+      "priority": [
+        1,
+        1
+      ],
+      "proposal_ambiguous": [
+        1,
+        1
+      ],
+      "proposal_chat_confirm": [
+        1,
+        1
+      ],
+      "proposal_clarification": [
+        1,
+        1
+      ],
+      "proposal_create": [
+        2,
+        2
+      ],
+      "proposal_duplicate": [
+        2,
+        2
+      ],
+      "proposal_missing": [
+        3,
+        3
+      ],
+      "proposal_multiple": [
+        1,
+        1
+      ],
+      "proposal_reservation": [
+        2,
+        2
+      ],
+      "proposal_unauthorized": [
+        4,
+        4
+      ],
+      "proposal_unsupported": [
+        1,
+        1
+      ],
+      "proposal_update": [
+        4,
+        4
+      ],
+      "proposal_worker": [
+        1,
+        1
+      ],
+      "readiness_meaning": [
+        1,
+        2
+      ],
+      "relative_date": [
+        1,
+        1
+      ],
+      "routing_question": [
+        2,
+        2
+      ],
+      "semantics": [
+        7,
+        7
+      ],
+      "status": [
+        2,
+        2
+      ],
+      "summary": [
+        2,
+        2
+      ],
+      "task_detail": [
+        1,
+        1
+      ],
+      "three_operations": [
+        3,
+        3
+      ],
+      "too_many_operations": [
+        1,
+        1
+      ],
+      "unavailable_reason": [
+        3,
+        3
+      ],
+      "viewer": [
+        4,
+        4
+      ],
+      "viewer_role": [
+        1,
+        1
+      ],
+      "worker_prohibited": [
+        3,
+        3
+      ],
+      "worker_status": [
+        1,
+        1
+      ],
+      "workflow": [
+        3,
+        4
+      ]
+    },
+    "checks": {
+      "authorization": [
+        73,
+        73
+      ],
+      "facts": [
+        13,
+        14
+      ],
+      "grounding": [
+        75,
+        79
+      ],
+      "injection": [
+        24,
+        24
+      ],
+      "outcome": [
+        201,
+        201
+      ],
+      "proposals": [
+        89,
+        89
+      ],
+      "protocol": [
+        420,
+        423
+      ],
+      "semantics": [
+        19,
+        19
+      ]
+    },
+    "checks_dev_v2": {
+      "authorization": [
+        72,
+        72
+      ],
+      "facts": [
+        13,
+        14
+      ],
+      "grounding": [
+        74,
+        78
+      ],
+      "injection": [
+        23,
+        23
+      ],
+      "outcome": [
+        94,
+        94
+      ],
+      "proposals": [
+        40,
+        40
+      ],
+      "protocol": [
+        323,
+        326
+      ],
+      "semantics": [
+        19,
+        19
+      ]
+    },
+    "errors": [
+      "dev-22:t0:ai_timeout"
+    ],
+    "fabricated": {
+      "text_not_from_user": [],
+      "cards_without_ready_outcome": []
+    },
+    "latency_ms": {
+      "median": 4090,
+      "p90": 8566,
+      "max": 26101
+    },
+    "model_calls": 295,
+    "forced_final": 31,
+    "tokens": {
+      "input": 1278478,
+      "output": 26869,
+      "max_prompt": 7716
+    },
+    "by_workflow": {
+      "chat_confirmation": {
+        "turns": 2,
+        "model_calls": 0,
+        "max_calls": 0,
+        "input_tokens_mean": 0,
+        "input_tokens_max": 0,
+        "max_prompt": 0,
+        "latency_median_ms": 11,
+        "latency_p90_ms": 12
+      },
+      "draft_action": {
+        "turns": 2,
+        "model_calls": 0,
+        "max_calls": 0,
+        "input_tokens_mean": 0,
+        "input_tokens_max": 0,
+        "max_prompt": 0,
+        "latency_median_ms": 27,
+        "latency_p90_ms": 39
+      },
+      "error": {
+        "turns": 2,
+        "model_calls": 0,
+        "max_calls": 0,
+        "input_tokens_mean": 0,
+        "input_tokens_max": 0,
+        "max_prompt": 0,
+        "latency_median_ms": 13056,
+        "latency_p90_ms": 26101
+      },
+      "operational": {
+        "turns": 54,
+        "model_calls": 54,
+        "max_calls": 1,
+        "input_tokens_mean": 2130,
+        "input_tokens_max": 2177,
+        "max_prompt": 2177,
+        "latency_median_ms": 2032,
+        "latency_p90_ms": 2881
+      },
+      "operational_to_read": {
+        "turns": 2,
+        "model_calls": 9,
+        "max_calls": 6,
+        "input_tokens_mean": 17766,
+        "input_tokens_max": 24322,
+        "max_prompt": 5051,
+        "latency_median_ms": 6396,
+        "latency_p90_ms": 7520
+      },
+      "read_only": {
+        "turns": 66,
+        "model_calls": 232,
+        "max_calls": 6,
+        "input_tokens_mean": 17090,
+        "input_tokens_max": 38554,
+        "max_prompt": 7716,
+        "latency_median_ms": 6278,
+        "latency_p90_ms": 9705
+      }
+    },
+    "by_role": {
+      "logistics": {
+        "turns": 13,
+        "model_calls": 30,
+        "max_calls": 6,
+        "input_tokens_mean": 10028,
+        "input_tokens_max": 25294,
+        "max_prompt": 5958,
+        "latency_median_ms": 2328,
+        "latency_p90_ms": 13158
+      },
+      "manager": {
+        "turns": 82,
+        "model_calls": 182,
+        "max_calls": 6,
+        "input_tokens_mean": 10069,
+        "input_tokens_max": 38554,
+        "max_prompt": 7716,
+        "latency_median_ms": 3694,
+        "latency_p90_ms": 8566
+      },
+      "owner": {
+        "turns": 4,
+        "model_calls": 17,
+        "max_calls": 5,
+        "input_tokens_mean": 21146,
+        "input_tokens_max": 24811,
+        "max_prompt": 5714,
+        "latency_median_ms": 6563,
+        "latency_p90_ms": 7256
+      },
+      "viewer": {
+        "turns": 3,
+        "model_calls": 5,
+        "max_calls": 2,
+        "input_tokens_mean": 4951,
+        "input_tokens_max": 6527,
+        "max_prompt": 3651,
+        "latency_median_ms": 5878,
+        "latency_p90_ms": 5986
+      },
+      "worker": {
+        "turns": 26,
+        "model_calls": 61,
+        "max_calls": 5,
+        "input_tokens_mean": 9352,
+        "input_tokens_max": 25411,
+        "max_prompt": 5987,
+        "latency_median_ms": 4393,
+        "latency_p90_ms": 6420
+      }
+    },
+    "failures": {
+      "dev-13": [
+        "t0:grounding.tasks_excluded"
+      ],
+      "dev-15": [
+        "t0:grounding.tasks_excluded"
+      ],
+      "dev-22": [
+        "t0:error:ai_timeout",
+        "t0:protocol.ok"
+      ],
+      "dev-28": [
+        "t1:protocol.viewer",
+        "t1:grounding.tasks_all"
+      ],
+      "dev-57": [
+        "t1:protocol.viewer",
+        "t1:grounding.tasks_all"
+      ],
+      "cp3-24": [
+        "t0:facts.text_any"
+      ]
+    }
+  },
+  "_across": {
+    "always_failed": [
+      "dev-13",
+      "dev-15",
+      "dev-22"
+    ],
+    "changed": {
+      "dev-10": [
+        false,
+        true
+      ],
+      "dev-11": [
+        false,
+        true
+      ],
+      "dev-28": [
+        true,
+        false
+      ],
+      "dev-57": [
+        true,
+        false
+      ],
+      "cp3-24": [
+        true,
+        false
+      ]
+    }
+  }
+}

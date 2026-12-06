@@ -1,0 +1,8 @@
+(EngineCore pid=1465210) INFO 12-05 18:26:27 [mxfp4.py:729] Using MARLIN Mxfp4 MoE backend.
+(EngineCore pid=1465210) INFO 12-05 18:26:29 [default_loader.py:543] Loading weights took 1.62 seconds
+(EngineCore pid=1465210) INFO 12-05 18:26:31 [model_runner.py:441] Model loading took 13.8 GiB memory and 5.168307 seconds
+(EngineCore pid=1465210) INFO 12-05 18:26:41 [monitor.py:62] [backbone] torch.compile took 7.35 s in total
+(EngineCore pid=1465210) INFO 12-05 18:26:42 [gpu_worker.py:795] Available KV cache memory: 11.63 GiB
+(EngineCore pid=1465210) INFO 12-05 18:26:56 [model_runner.py:1216] Graph capturing finished in 4 secs, took 0.43 GiB
+(EngineCore pid=1465210) INFO 12-05 18:26:58 [kv_cache_utils.py:1168] GPU KV cache size: 387,129 tokens, Maximum concurrency for 16,384 tokens per request: 23.63x
+(EngineCore pid=1465210) INFO 12-05 18:26:58 [core.py:451] init engine (profile, create kv cache, warmup model) took 26.69 s (compilation: 7.35 s)

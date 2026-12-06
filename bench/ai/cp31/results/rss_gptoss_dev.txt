@@ -1,0 +1,1 @@
+peak_total_MiB 4611 per_process 1465799/vllm:1680 1466105/python:14 1466106/VLLM::EngineCore:2918

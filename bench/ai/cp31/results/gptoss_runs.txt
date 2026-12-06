@@ -1,0 +1,15 @@
+18:34:17 runs start, HEAD 461969b
+18:36:59 run1 exit 0
+18:39:48 run2 exit 0
+18:39:57 medium start
+18:47:10 run3-medium exit 0
+18:47:18 final-code runs start, HEAD 10d9219
+18:49:55 run4 exit 0
+18:52:32 run5 exit 0
+18:52:34 medium final-code runs start, HEAD a774c40
+18:54:08 note: runs 6-7 (medium) loaded the working tree at 18:52:34 = commit a949c1e (resolve.py unchanged since 18:51:49; committed 18:54:08); run 5 loaded 10d9219 at 18:49:55, before the resolver edits
+18:59:31 run6-medium exit 0
+19:05:40 run7-medium exit 0
+19:05:44 low final-code runs start, HEAD a949c1e
+19:08:24 run8 exit 0
+19:11:05 run9 exit 0

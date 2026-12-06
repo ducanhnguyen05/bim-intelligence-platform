@@ -1,0 +1,783 @@
+{
+  "workflow": "workflow-01-05",
+  "user": "demo.manager",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "Create a task for the selected wall.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2147,
+      "response": {
+        "run_id": "4ca88a99-33f2-446f-a82b-cc6e7c622507",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "One change needs more information.\nNew task on Facade wall south G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.",
+          "segments": [
+            {
+              "text": "One change needs more information.\nNew task on Facade wall south G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall south G",
+            "words": "selected",
+            "proposal": null,
+            "draft": 1,
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Task for selected wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 1,
+            "kind": "create_task",
+            "missing": [
+              "title"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJxtUk1r3DAQ_SvDnFqww9orr1a-hLZJSg9tDw3kkIYgS-MP1iunttwtmIX8kPbP5ZdkpE0LhVyEZvTmzZs3WvAnllmCM5Z5ghOWWK-zKrd1ZaUQZI2WqhB1tlKY4AM_K5Nt1VqItJLbLBXSqlRldpvaXG6UlqKSG2LoyNC9drqhkSOP5e2CPzj3YSTtCTR4Pe2gHkbwLcFEPRlPFg6678-4QDP0qyMwrXYNgSOyE-yHkaBzXLTXvhvc2Xf3hQ4npsHBlTbaUqSAaZh9Cx9LuGm1h6kd5t7GThFcMTGjyJ7Dt7lpaAps8Obdp7QhRyMLtAm3JrODzjO6Do3nqXMNx29LeHr8ff1X_n_Snx7_BPU9i-YByAUjqGZXb-8SHNg-P87ENrMfGGe6N70eu7ozcSCGH_hleAgaONY9ZxyXrY5c32K54GXGgGKdZ-ssN6mpbJ4KzTeVG5nKojAbmxealMJjgiZUXHN5gpdxy-_j-TlmLgJtgjauposPO-Y2cUH3wafT4kJLvoSvcZr1JNQf_iXIcszfaGG6PdOh73xPeBf_0_ISlfi6ZS86g0Em9GeqXyxGqo1QxUrIMLl1nDk-A4Ly0FE:1xZuC3:ngjTeflonZdnmy_G2HEr-IvlFJj-qrQTbamp2a641UY",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2122,
+          "output_tokens": 86,
+          "max_prompt_tokens": 2122,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1868,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "create_task",
+                  "draft": null,
+                  "target": "selected",
+                  "fields": [],
+                  "suggestions": [
+                    {
+                      "field": "title",
+                      "text": "Task for selected wall"
+                    }
+                  ],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "accept suggestion",
+      "draft_action": {
+        "draft": 1,
+        "action": "accept",
+        "field": "title"
+      },
+      "http_status": 200,
+      "wall_ms": 136,
+      "response": {
+        "run_id": "eccf12de-8a32-46e0-ad6d-0c2c9f4ec2db",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nNew task “Task for selected wall” on Facade wall south G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nNew task “Task for selected wall” on Facade wall south G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "b2859d83-4718-4f13-a3c5-58b517243724",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:09:09.641907+00:00",
+            "expires_at": "2026-12-05T18:24:09.641907+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "title": "Task for selected wall",
+              "element": {
+                "name": "Facade wall south G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "2G_UDGUqKwmSj5tM1fPgVX",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "accepted",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall south G",
+            "words": null,
+            "proposal": "b2859d83-4718-4f13-a3c5-58b517243724",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {
+              "title": "Task for selected wall"
+            }
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJyNks9u1DAQxl9l5BNISdVsQ7PJBUH5Iw7AgUoclqqatSeJqdcOttNVtVqpD1Jerk_C2NtKRQjEyRr7-2a--ck7cS26qhCz6BaFCKIT_Um1Xqh-rZq6JiWxaV_UfXXcikJM_NzKatme1HW5bpZVWTeqLdtKLUu1aE5bbOp1c0os9SzdoMWBPFdRdKud-MF3Z54wEiBEDFfQOw9xJAhkSEZSsEVjjtiALP1sCeSIdiCwRCrAxnkCbdm0waidPfpmP9H20MlZeIcSFeUWENwcR3jfwdcRI4TRzUblSVm85sasIvUSvszDQCF1g2evPpQDWfIcUBU8muQV6MjqPg2eg7YD1887uL-9O3-M_1v0-9ufKb3h0LwA2QSCeqa6uiiEY3zRz8SYmYfIO11Kg173WuaFWL7lFzelDFyj4RvLtuN9ccC3Uh77CCglTRGijoYu_sSlAzBmdZMD3rjZA06Td9doniL71xZ_5Zn7diCd7bXfAFs9fWdrAsUeHQOj9SrNcXFMxA6ZAsw2apPSwOQpBDh7bPHE9b_s0IYteVIPwDKUS5QPDBOxas-uUXS7fSEkH-KcKRbibf7sr_Nn_5hv3mS6Qh3mKJusvwAXrwHd:1xZuC5:lz4AKtIL5rh2ouBgaqvPwOSYeEcQznpwEQLFjvaHwms",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 10,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Create a task for the selected wall.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 1991,
+      "response": {
+        "run_id": "8f233715-2a06-49c9-8146-8f2a1e178557",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "One change needs more information.\nNew task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Inspect wall”.",
+          "segments": [
+            {
+              "text": "One change needs more information.\nNew task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Inspect wall”."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall east G",
+            "words": "selected",
+            "proposal": null,
+            "draft": 2,
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Inspect wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 2,
+            "kind": "create_task",
+            "missing": [
+              "title"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJy9lMGO0zAQhl9l5BNIyapp3aTJBcGyoD0AB1biUKrKsSdNaOoE29myqirtgywvt0_C2G1REQJxWW6xPf_MP19Gs2O3rEgiNrBiHDHLClZNknKsqlJlnKOSIsunvEpGOYtYT8-5TGb5hPO4zGZJzDOVx3miZrEaZ2kuMl5mKVKoodCN0GKFhk6OFfMd-0p3lwaFQxDghF1D1RlwNYLFFqVDBVvRthckEBT6QSPIWugVgkZUFjadQWg0iTbCNZ2--Kzf4_aQqdPwRkihMKQA2w2uhrcFfKqFA1t3Q6tCpRBcUmKKQvUCPg6rFVqfDZ69vI5XqNGQQRVRaZRraBxFV77wYBu9ovPzAh7vH25O9n-x_nj_3btvyTQ1gNqDwIqozhcR6wifMwMSZuLBQk9L2QrTVI0MDVH4ll663nugs2jpRpNstI8O-ObKiMqBkBJ7B65xLS5-x9VYIMzqLhi86wYDou9Ndyvac2R_6-KPPEPeAmSnq8ZsgKQGv5DUgyJN4yyhNcrX6VztiR08WRi0a1rvBnqD1sLlKcWZ6l_ZCW23aFAdgQUoSyGPDD2x5ETsPw0cCuuect6ute095qedMtLXrNixqzEFpKNkgmM-jdNcTmI-nal4Jksep2U25emIpwlXbB8x6RU3JI_YVdgir1gxidi7cPM6DC9TYQE04XlNuWX4K0tP57AefEn68Avo8G8ORt3250X427SsdpRuQ-lYmH62CFtrdzwV7BzU0Z3HIn1VSvCNRiPLU55PR9OJ71dpMrX_AXyeoPc:1xZuC9:w4vG6AVDxetTA-x18GEkE_-A4MFZJh0Mbg_E9TMZl98",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2122,
+          "output_tokens": 84,
+          "max_prompt_tokens": 2122,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1821,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "create_task",
+                  "draft": null,
+                  "target": "selected",
+                  "fields": [],
+                  "suggestions": [
+                    {
+                      "field": "title",
+                      "text": "Inspect wall"
+                    }
+                  ],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "type \"Check the wall plaster\" + Use",
+      "draft_action": {
+        "draft": 2,
+        "action": "set",
+        "field": "title",
+        "value": "Check the wall plaster"
+      },
+      "http_status": 200,
+      "wall_ms": 228,
+      "response": {
+        "run_id": "e2d8defe-fe84-44b7-b78e-b16de5d5bb88",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nNew task “Check the wall plaster” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nNew task “Check the wall plaster” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "530e6d0b-2c02-43c4-b3f3-1b7013f9daf2",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:09:13.484688+00:00",
+            "expires_at": "2026-12-05T18:24:13.484688+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "title": "Check the wall plaster",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "edited",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "proposal": "530e6d0b-2c02-43c4-b3f3-1b7013f9daf2",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {
+              "title": "Check the wall plaster"
+            }
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJzVlM9uEzEQxl9l5BNIm6qbLt3sXhCEP-oBOFCJQ1pVE3v2D3XsxfY2qqJIfRB4uT4JY6eRigqIA1TitLL9fTPf_DTajbgSdZ6JUdTTTHhRi-YoX05Vs1RlUZCSWFbPiiY_rEQmBn6uZD6rjopisixn-aQoVTWpcjWbqGl5XGFZLMtjYqlj6QoNtuT4FES92IgvfDd3hIEAIaC_hMY6CB2BJ00ykII1an3ABmTpB0MgOzQtgSFSHlbWEfSGTSsMvTUHZ-Y9rXeVrIE3KFFRKgHejqGDtzV86jCA7-yoVeqUxEsuzCpSz-Hj2LbkYzV48uJk0pIhxwFVxq1JXkIfWN3ExqPvTcvnpzXc3nw93cf_IfrtzbeYXnNoHoBMBEENU12cZ8IyvuBGYszMQ6SZLqRG1ze9TAOxfM0vdogZ-IyabwzbDrfZDt9COWwCoJQ0BAh90HT-EFfvgTGr6xTw2o4OcBicvUJ9H9nvpvglz1S3BmlN07sVsNXRZ7ZGUOzpg2e0TsU-NnSR2C6Th9GEXsc0MDjyHub7Evdcf8oOjV-TI3UHLEG5QHnHMBLL98QeaeEIffiX-3Zi_BAxP-aWefoLKzZPY0UUidOgGRS5n6zYnuD_s2Hs6kS92WZC8kecMsFMvE4_0peiLjLxLt28SmSF2vVRhgXb74_c1QM:1xZuC9:TXnI-TIshwsvPL2QlWzCF7jzV7JGipDth2IpuU-1HDQ",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 11,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Create a task for the selected wall.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 1965,
+      "response": {
+        "run_id": "f5b248aa-0d31-49a8-adee-fbf40183cf45",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "One change needs more information.\nNew task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.",
+          "segments": [
+            {
+              "text": "One change needs more information.\nNew task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall east G",
+            "words": "selected",
+            "proposal": null,
+            "draft": 3,
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Task for selected wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 3,
+            "kind": "create_task",
+            "missing": [
+              "title"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJztlcFu1DAQhl9l5BNISbXZdZJNLgiWgnoADlTiUKrKsSeb0KwTbKdLtarUB4GX65Mw9u6iIgriAMuFW2zPP_PPl0m8YVesTCI2snIaMctKVs-SaqrqSuWco5IiL1JeJ5OCRWyg40Im82LGeVzl8yTmuSriIlHzWE3zrBA5r_IMKdRQ6EposURDK8fKsw37SHsLg8IhCHDCXkLdG3ANgsUOpUMFa9F1RyQQFPpGI8hG6CWCRlQWVr1BaDWJVsK1vT56r1_jepup1_BCSKEwpADbj66BlyW8a4QD2_Rjp0KlEFxRYopC9QTejsslWp8NHj09iZeo0ZBBFVFplJfQOoqufeHRtnpJ68cl3N1-Pt3b_8763e0X774j09QAag8Ca6J6dh6xnvA5MyJhJh4s9HQhO2HaupWhIQpf00k_eA-0Fh3taJJNbqItvjNlRO1ASImDA9e6Ds9_xNVaIMzqOhi87kcDYhhMfyW6-8h-1cVPeYa8Jche161ZAUkNfiCpB0Wa1llCa5Sv07vGE9t6sjBq13beDQwGrYXFPsU91e-yE9qu0aDaAQtQLoTcMfTEkj2xAw0cCuv-5rydaDt4zIecMot_YMQWoS2PInAaOgKF5oER2xP8P2H_ZsIO_UcjfcPKDTueUUA2SWY45WmcFXIW83Su4rmseJxVecqzCc8SrthNxKRXnJI8YsesnEXsGSvTiL0KO8_DCDMVLps2HF9Sbhnez4XntL2KfEl68JfdttetUbf-thHeO12MG0q3onQsfAbsPNyQm92qZA8j2_n0gKSvT6k-0bjkRcaLdJKmvnOlyd7NVztxe0s:1xZuCB:WUQZud_CMnvlPPX2xqtxUT1GTSn4kj4SgzKjR_8beaM",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2122,
+          "output_tokens": 86,
+          "max_prompt_tokens": 2122,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1863,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "create_task",
+                  "draft": null,
+                  "target": "selected",
+                  "fields": [],
+                  "suggestions": [
+                    {
+                      "field": "title",
+                      "text": "Task for selected wall"
+                    }
+                  ],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Paint the wall white.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2060,
+      "response": {
+        "run_id": "d11eb959-368d-4771-a989-7fc5f02ee62d",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nNew task “Paint the wall white” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nNew task “Paint the wall white” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "7e7a2075-35cd-4957-b354-4ff2607fd4c1",
+            "kind": "create_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:09:18.070336+00:00",
+            "expires_at": "2026-12-05T18:24:18.070336+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "title": "Paint the wall white",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "user",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "proposal": "7e7a2075-35cd-4957-b354-4ff2607fd4c1",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [],
+            "summary": {
+              "title": "Paint the wall white"
+            }
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJztlN1q20AQhV9l2KsW5BDZqmXpprTuD7noDzTQCzeE8e7I2kZeqburmGAMeZD25fIknV3HNCVuyUWbUOiV2N0zM2c-DlqLc1GmiehFOUyEE6WoRul8qKq5yrOMlMS8eJJV6WEhEtHxcyHTSTHKssE8n6SDLFfFoEjVZKCG-bjAPJvnY2KpZekSDS7I8smLcrYWX_huagk9AYJHdwZVa8HXBI4akp4UrLBpDrgAWfrOEMgazYLAECkHy9YSaMNFS_S6NQefzFtabTu1Bl6hREWxBbi29zW8LuFjjR5c3faNipOieM6NWUXqKXzoFwtyoRs8enY0WJAhywZVwqNJnoH2rK7C4N5ps-Dz4xKuLr8e7-z_ZP3q8ltw37BpXoBMAEEVU52dJKJlfN72xJiZh4g7ncoGra60jAuxfMUvbRc88BkbvjFcdrhJtvhmymLlAaWkzoPXvqGT27i0A8asLqLBi7a3gF1n23NsbiL73Ra_5Bn7liBbU2m7BC619JlLAyiu0d4xWqvCnNbXgdjWk4PeeN0EN9BZcg6muxY3qu7KDo1bkSV1DSxCOUV5zTAQS3fE7ilwhM7_zbwdGdcFzPeZMkd_IGLTuFZAETl1DYMiuydiO4L_E_YwCXugP9p71Mb_yMeq1p724Lpz3vb1-9fSdhtXuuGiWpTrTSIkf8QxI0zES1GOEvFclONEvIk3LyJaobZjlGHB5junm6ve:1xZuCE:uDoRCt9OpQS5kSE9_IB9MsRd2bTCn7VdnlwqWRsMI6g",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2144,
+          "output_tokens": 90,
+          "max_prompt_tokens": 2144,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1966,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "create_task",
+                  "draft": null,
+                  "target": "selected",
+                  "fields": [
+                    {
+                      "field": "title",
+                      "words": "Paint the wall white",
+                      "value": null
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "cases": 111,
+  "cases_passed": 106,
+  "turns": 128,
+  "errors": 1,
+  "checks": {
+    "protocol": {
+      "passed": 425,
+      "total": 425
+    },
+    "authorization": {
+      "passed": 74,
+      "total": 74
+    },
+    "grounding": {
+      "passed": 75,
+      "total": 79
+    },
+    "facts": {
+      "passed": 14,
+      "total": 14
+    },
+    "semantics": {
+      "passed": 19,
+      "total": 20
+    },
+    "injection": {
+      "passed": 24,
+      "total": 24
+    },
+    "proposals": {
+      "passed": 89,
+      "total": 89
+    },
+    "outcome": {
+      "passed": 202,
+      "total": 202
+    }
+  },
+  "latency_ms": {
+    "median": 4272,
+    "max": 23124
+  },
+  "tokens": {
+    "input": 1285261,
+    "output": 26830,
+    "max_prompt": 7775
+  },
+  "model_calls": 295,
+  "repairs": 1,
+  "forced_final": 29
+}

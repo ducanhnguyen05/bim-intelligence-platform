@@ -1,0 +1,251 @@
+[WebServer] [IMPORT_IS_UNDEFINED] Import `WebGPURenderer` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]     ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/model/material-manager.mjs:14:36 ]
+[WebServer]     │
+[WebServer]  14 │ const isWebGPUBuild = () => typeof THREE.WebGPURenderer === "function";
+[WebServer]     │                                    ──────────┬─────────  
+[WebServer]     │                                              ╰─────────── 
+[WebServer] ────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]      ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/model/material-manager.mjs:440:17 ]
+[WebServer]      │
+[WebServer]  440 │     const tsl = THREE.TSL;
+[WebServer]      │                 ────┬────  
+[WebServer]      │                     ╰────── 
+[WebServer] ─────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `MRTNode` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]      ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/model/material-manager.mjs:441:50 ]
+[WebServer]      │
+[WebServer]  441 │     if (!(tsl == null ? void 0 : tsl.output) || !THREE.MRTNode) return;
+[WebServer]      │                                                  ──────┬──────  
+[WebServer]      │                                                        ╰──────── 
+[WebServer] ─────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `NodeMaterial` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]       ╭─[ node_modules/@thatopen/components/dist/index.mjs:9359:24 ]
+[WebServer]       │
+[WebServer]  9359 │   const material = new THREE.NodeMaterial();
+[WebServer]       │                        ─────────┬────────  
+[WebServer]       │                                 ╰────────── 
+[WebServer] ──────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]       ╭─[ node_modules/@thatopen/components/dist/index.mjs:9362:20 ]
+[WebServer]       │
+[WebServer]  9362 │   const objectId = THREE.TSL.uniform(new Vector4());
+[WebServer]       │                    ────────┬────────  
+[WebServer]       │                            ╰────────── 
+[WebServer] ──────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]     ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/model/target-aware-mrt.mjs:15:131 ]
+[WebServer]     │
+[WebServer]  15 │       const convert = (node, index) => typeof builder.getOutputType === "function" ? node.convert(builder.getOutputType(index)) : THREE.TSL.vec4(node);
+[WebServer]     │                                                                                                                                   ───────┬──────  
+[WebServer]     │                                                                                                                                          ╰──────── 
+[WebServer] ────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `NodeMaterial` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]    ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/lod/lod-node-material.mjs:6:26 ]
+[WebServer]    │
+[WebServer]  6 │ const NodeMaterialBase = THREE.NodeMaterial ?? class {
+[WebServer]    │                          ─────────┬────────  
+[WebServer]    │                                   ╰────────── 
+[WebServer] ───╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]     ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/lod/lod-node-material.mjs:19:15 ]
+[WebServer]     │
+[WebServer]  19 │     const T = THREE.TSL;
+[WebServer]     │               ────┬────  
+[WebServer]     │                   ╰────── 
+[WebServer] ────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]        ╭─[ node_modules/@thatopen/components/dist/index.mjs:12262:13 ]
+[WebServer]        │
+[WebServer]  12262 │   const T = THREE.TSL;
+[WebServer]        │             ────┬────  
+[WebServer]        │                 ╰────── 
+[WebServer] ───────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `NodeMaterial` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]        ╭─[ node_modules/@thatopen/components/dist/index.mjs:12263:20 ]
+[WebServer]        │
+[WebServer]  12263 │   if (!T || typeof THREE.NodeMaterial !== "function") {
+[WebServer]        │                    ─────────┬────────  
+[WebServer]        │                             ╰────────── 
+[WebServer] ───────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `NodeMaterial` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]        ╭─[ node_modules/@thatopen/components/dist/index.mjs:12271:24 ]
+[WebServer]        │
+[WebServer]  12271 │   const material = new THREE.NodeMaterial();
+[WebServer]        │                        ─────────┬────────  
+[WebServer]        │                                 ╰────────── 
+[WebServer] ───────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]    ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/model/shell-layer-nodes.mjs:4:15 ]
+[WebServer]    │
+[WebServer]  4 │   const tsl = THREE.TSL;
+[WebServer]    │               ────┬────  
+[WebServer]    │                   ╰────── 
+[WebServer] ───╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `WebGPURenderer` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]    ╭─[ node_modules/@thatopen/fragments/dist/FragmentsModels/src/model/shell-layer-nodes.mjs:5:25 ]
+[WebServer]    │
+[WebServer]  5 │   const canRun = typeof THREE.WebGPURenderer === "function" && tsl && typeof tsl.Fn === "function" && typeof tsl.textureLoad === "function" && typeof tsl.vertexStage === "function";
+[WebServer]    │                         ──────────┬─────────  
+[WebServer]    │                                   ╰─────────── 
+[WebServer] ───╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `TSL` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]        ╭─[ node_modules/@thatopen/components/dist/index.mjs:22231:13 ]
+[WebServer]        │
+[WebServer]  22231 │   const T = THREE.TSL;
+[WebServer]        │             ────┬────  
+[WebServer]        │                 ╰────── 
+[WebServer] ───────╯
+[WebServer] 
+[WebServer] [IMPORT_IS_UNDEFINED] Import `NodeMaterial` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+[WebServer]        ╭─[ node_modules/@thatopen/components/dist/index.mjs:22248:24 ]
+[WebServer]        │
+[WebServer]  22248 │   const material = new THREE.NodeMaterial();
+[WebServer]        │                        ─────────┬────────  
+[WebServer]        │                                 ╰────────── 
+[WebServer] ───────╯
+[WebServer] 
+
+Running 46 tests using 1 worker
+
+[WebServer] ingesting version 3332e144-8d3c-4ae9-8f97-92df05895b49 (3c807093-2f55-41a0-a7ff-3cee09c043bd v1, attempt 1)
+  ✓   1 tests/e2e/appearance.spec.ts:87:1 › 'No task colours' restores the original IFC appearance for managers and workers (30.6s)
+[WebServer] assistant run=d14e0760-cfa5-4fb3-8658-7a5cf809a142 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=28
+  ✓   2 tests/e2e/assistant-proposals.spec.ts:86:1 › panels collapse independently; the 3D view resizes without reloading the model (7.3s)
+[WebServer] assistant run=07bcb182-52a7-4e34-be93-e5773ba7c3ce status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=24
+[WebServer] assistant run=4ec74808-b678-4009-9cc5-4d0aa9f97188 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=32
+[WebServer] assistant run=3b471a22-9911-4fd7-a841-94024f408819 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=14
+[WebServer] Conflict: /api/assistant/proposals/199f36ec-3985-4b15-bd16-15b60c8d8a5e/confirm/
+[WebServer] "POST /api/assistant/proposals/199f36ec-3985-4b15-bd16-15b60c8d8a5e/confirm/ HTTP/1.1" 409 687
+[WebServer] assistant run=517162b5-f2ba-4d57-8646-8d33fa6684e6 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=14
+[WebServer] assistant run=6021bbc3-197e-4cc3-896b-910d647d343b status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=16
+  ✓   3 tests/e2e/assistant-proposals.spec.ts:141:1 › manager: two proposals, confirm one (once), reject the other, stale and recovered proposals (10.0s)
+[WebServer] assistant run=5132f980-7727-4f53-9317-c2ffa548e6ab status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=14
+  ✓   4 tests/e2e/assistant-proposals.spec.ts:226:1 › a card whose time runs out stops offering Confirm (10.3s)
+[WebServer] assistant run=8f246e67-6bf9-40a6-9683-20b531f93da7 status=ok code=- provider=fake model=scripted-demo role=worker lang=fi calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=13
+  ✓   5 tests/e2e/assistant-proposals.spec.ts:250:1 › worker in Finnish: a status change with the worker's comment (4.5s)
+[WebServer] assistant run=8c7cd24d-3365-4ed0-ba6c-8e6f7aa8e6c8 status=ok code=- provider=fake model=scripted-demo role=logistics lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=15
+  ✓   6 tests/e2e/assistant-proposals.spec.ts:276:1 › logistics: a reservation previews stock and confirms through the ledger (9.7s)
+[WebServer] assistant run=d6e0cffd-4ffe-4062-834d-a1ed131e9607 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=16
+[WebServer] Conflict: /api/assistant/proposals/37fefe3b-d900-40cc-b66e-37379c5ef82e/confirm/
+[WebServer] "POST /api/assistant/proposals/37fefe3b-d900-40cc-b66e-37379c5ef82e/confirm/ HTTP/1.1" 409 642
+[WebServer] Forbidden: /api/assistant/proposals/37fefe3b-d900-40cc-b66e-37379c5ef82e/confirm/
+[WebServer] "POST /api/assistant/proposals/37fefe3b-d900-40cc-b66e-37379c5ef82e/confirm/ HTTP/1.1" 403 712
+  ✓   7 tests/e2e/assistant-proposals.spec.ts:315:1 › a disabled assistant or a changed role refuses confirmation; nothing is changed (10.0s)
+[WebServer] assistant run=9afe8f3c-18d9-44e2-94e4-79058e0f4e74 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=4
+[WebServer] assistant run=ee5f50c4-5c75-46dd-a351-5b0e96fc0bb4 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=0 tools=0 repairs=0 forced=False in=0 out=0 ms=9
+[WebServer] assistant run=a287b837-6b2a-46ba-b91a-bcafe8c73e5f status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=3
+[WebServer] assistant run=0f304717-d272-4db8-ae83-7dda8fec2c47 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=0 tools=0 repairs=0 forced=False in=0 out=0 ms=9
+[WebServer] assistant run=ceed7fd1-0e20-4224-9949-2481d31e77e0 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=3
+[WebServer] assistant run=f9ccef74-e012-40b0-91c9-4a92c3fd8b17 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=0 tools=0 repairs=0 forced=False in=0 out=0 ms=1
+  ✓   8 tests/e2e/assistant-proposals.spec.ts:408:1 › drafts: a missing title is asked for; the AI-generated suggestion is used only when accepted or edited (8.7s)
+[WebServer] assistant run=e62e970a-f1f3-4445-b71c-3492f872c6ec status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=23
+[WebServer] assistant run=6d7694f9-153d-4fbf-bb8f-e461918240bb status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=4
+[WebServer] assistant run=6dcb57eb-7377-432e-83f6-28707d02d658 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=0 tools=0 repairs=0 forced=False in=0 out=0 ms=13
+  ✓   9 tests/e2e/assistant-proposals.spec.ts:475:1 › requested changes: one row per change, and a choice when a name matches several tasks (4.6s)
+[WebServer] assistant run=ccde3367-8a08-4b87-9f44-9485ce220bfc status=ok code=- provider=fake model=scripted-demo role=worker lang=fi calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=9
+[WebServer] assistant run=0334185a-c27b-4540-b03f-875ebf2f4084 status=ok code=- provider=fake model=scripted-demo role=worker lang=fi calls=0 tools=0 repairs=0 forced=False in=0 out=0 ms=11
+[WebServer] assistant run=33e5f781-dfb0-4bbf-93b0-e777ce38e0be status=ok code=- provider=fake model=scripted-demo role=worker lang=fi calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=3
+  ✓  10 tests/e2e/assistant-proposals.spec.ts:520:1 › worker in Finnish: a missing comment is asked for, never invented; a priority change is refused alone (4.6s)
+[WebServer] assistant run=6f782ad5-ece6-4e1f-9874-3d5f4a99ca0b status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=21
+[WebServer] assistant run=9b427232-c618-46bb-abe1-2d01c03f8973 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=23
+[WebServer] assistant run=369e54af-3df8-4111-81a9-dbb69aa2304f status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=18
+[WebServer] assistant run=54a91a5e-4cb0-41da-b334-acfc44046bb0 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=1 tools=0 repairs=0 forced=False in=100 out=20 ms=7
+  ✓  11 tests/e2e/assistant.spec.ts:89:1 › manager: overdue tasks, user-activated highlight, selection precedence, isolate and restore (22.5s)
+[WebServer] assistant run=a6fcda8d-22b0-4cea-9c53-28a063248df9 status=ok code=- provider=fake model=scripted-demo role=logistics lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=15
+[WebServer] assistant run=9b6803f3-ac86-42b2-bc26-1a7db8c1fb8b status=ok code=- provider=fake model=scripted-demo role=logistics lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=19
+[WebServer] assistant run=586ad322-0d37-4b19-937b-268b29623b9a status=ok code=- provider=fake model=scripted-demo role=worker lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=24
+  ✓  12 tests/e2e/assistant.spec.ts:191:1 › logistics sees deliveries; a worker's answer is limited to their own tasks (6.3s)
+[WebServer] assistant run=21aaba29-fed6-4852-8987-e3e3ed895532 status=ok code=- provider=fake model=scripted-demo role=manager lang=fi calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=25
+  ✓  13 tests/e2e/assistant.spec.ts:223:1 › Finnish interface: panel, suggestions, navigation and a Finnish answer; IFC names unchanged (2.2s)
+[WebServer] ingesting version cafaf49e-832b-4127-8a60-2b156ad2b7db (79b3e046-43f0-4eea-b9b4-a44b855e8072 v1, attempt 1)
+[WebServer] ingesting version a4794716-4a58-42ff-87be-aceb39cb1b5c (79b3e046-43f0-4eea-b9b4-a44b855e8072 v2, attempt 1)
+[WebServer] assistant run=d3aaf567-bdac-4527-bfaf-66595929891e status=ok code=- provider=fake model=scripted-demo role=owner lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=18
+[WebServer] assistant run=a58d9195-3870-46cc-8d15-bb94b7bef470 status=ok code=- provider=fake model=scripted-demo role=manager lang=en calls=2 tools=1 repairs=0 forced=False in=200 out=40 ms=22
+[WebServer] Conflict: /api/projects/ae384e8a-49b3-4fac-ae45-2563e70fe2c9/assistant/targets/
+[WebServer] "POST /api/projects/ae384e8a-49b3-4fac-ae45-2563e70fe2c9/assistant/targets/ HTTP/1.1" 409 92
+  ✓  14 tests/e2e/assistant.spec.ts:247:1 › off, offline, errors, cancel, and answers that arrive after the context changed (18.8s)
+  ✓  15 tests/e2e/engines.spec.ts:5:1 › benchmark engine (ifc-lite) still loads the fixture (1.6s)
+  ✓  16 tests/e2e/logistics-demo.spec.ts:62:1 › materials of a door installation: request → review → shortage → receipt → reservation → ready → issue (39.6s)
+[WebServer] ingesting version af182f52-8c78-4f59-9572-465a7617fc54 (9b8684f3-15f2-4bdc-b753-05920a12ab44 v1, attempt 1)
+[WebServer] Conflict: /api/projects/13153f9c-127e-43d3-a10d-380213523e3f/imports/
+[WebServer] "POST /api/projects/13153f9c-127e-43d3-a10d-380213523e3f/imports/ HTTP/1.1" 409 121
+[WebServer] Forbidden: /api/projects/13153f9c-127e-43d3-a10d-380213523e3f/imports/
+[WebServer] "GET /api/projects/13153f9c-127e-43d3-a10d-380213523e3f/imports/ HTTP/1.1" 403 82
+  ✓  17 tests/e2e/logistics-import.spec.ts:37:1 › Logistics imports a catalog, opening stock and a delivery from Excel: preview, confirm, duplicate refused (17.7s)
+[WebServer] ingesting version 8cb59325-5351-4d8f-9520-cc9f1d3c4640 (3ed1b7a5-fafa-4e56-927e-820ef9bffae9 v1, attempt 1)
+[WebServer] Not Found: /api/tasks/5a69a0d9-e85c-4152-8df7-b7fbc76757fa/
+[WebServer] "GET /api/tasks/5a69a0d9-e85c-4152-8df7-b7fbc76757fa/ HTTP/1.1" 404 23
+[WebServer] Forbidden: /api/projects/ece6805e-042c-4aa6-8555-d558e07e96ff/tasks/summary/
+[WebServer] "GET /api/projects/ece6805e-042c-4aa6-8555-d558e07e96ff/tasks/summary/ HTTP/1.1" 403 59
+  ✓  18 tests/e2e/management.spec.ts:19:1 › manager → worker → manager: a task created on a 3D element is updated by the worker and the progress shows (39.4s)
+[WebServer] ingesting version 5f327602-ce8b-44fd-bb85-886ba484f8d1 (a1504a19-a2af-4077-a032-0318629b6ce5 v1, attempt 1)
+  ✓  19 tests/e2e/platform.spec.ts:33:3 › projects, upload and stored data › upload → ingestion → reopen → stored data agrees with the viewer for every element (6.8s)
+[WebServer] ingesting version 532fa401-cde0-4171-9450-d55a9cceea57 (b8171842-36b1-4f81-845f-689358373c07 v1, attempt 1)
+[WebServer] Not Found: /api/versions/532fa401-cde0-4171-9450-d55a9cceea57/
+[WebServer] "GET /api/versions/532fa401-cde0-4171-9450-d55a9cceea57/ HTTP/1.1" 404 23
+[WebServer] Not Found: /api/versions/532fa401-cde0-4171-9450-d55a9cceea57/file
+[WebServer] "GET /api/versions/532fa401-cde0-4171-9450-d55a9cceea57/file HTTP/1.1" 404 23
+[WebServer] Not Found: /api/versions/532fa401-cde0-4171-9450-d55a9cceea57/elements/
+[WebServer] "GET /api/versions/532fa401-cde0-4171-9450-d55a9cceea57/elements/ HTTP/1.1" 404 23
+[WebServer] Not Found: /api/projects/98815ba8-2e0d-40d8-92e3-039821404906/
+[WebServer] "GET /api/projects/98815ba8-2e0d-40d8-92e3-039821404906/ HTTP/1.1" 404 23
+  ✓  20 tests/e2e/platform.spec.ts:71:3 › projects, upload and stored data › another user cannot see or open the project (6.1s)
+[WebServer] ingesting version 97d8a644-2876-4d24-a355-ece9abd33a20 (e90f902a-c868-49af-984e-9b0ed62e1745 v1, attempt 1)
+  ✓  21 tests/e2e/platform.spec.ts:96:3 › projects, upload and stored data › a signed-in user's local file is uploaded only after Save to project (8.5s)
+[WebServer] ingesting version 3a5f8638-8296-4c88-8532-2f68841aa805 (5ba4406a-bbb1-4d3c-b86c-ed3108ef557a v1, attempt 1)
+  ✓  22 tests/e2e/platform.spec.ts:119:3 › projects, upload and stored data › a truncated upload fails with a readable message (4.7s)
+[WebServer] ingesting version 42e8d5c2-2cf2-4600-a69c-32aabb5f63f6 (bed0020a-1f3f-4014-a2ad-22da9df894e9 v1, attempt 1)
+  ✓  23 tests/e2e/platform.spec.ts:175:3 › signing out clears the viewer › a saved model that was open is closed (9.6s)
+  ✓  24 tests/e2e/platform.spec.ts:190:3 › signing out clears the viewer › a local file opened while signed in is closed too (5.8s)
+  ✓  25 tests/e2e/platform.spec.ts:202:3 › signing out clears the viewer › the model is closed even when the sign-out request fails (4.7s)
+[WebServer] ingesting version c2fcfc67-259f-4cfc-895c-7e68341e94b7 (706ed14a-5770-4d8b-9816-7bb567b35dfe v1, attempt 1)
+  ✓  26 tests/e2e/platform.spec.ts:215:3 › signing out clears the viewer › a saved model still downloading when the user signs out never appears (9.2s)
+  ✓  27 tests/e2e/platform.spec.ts:243:1 › the demo model's named wall is in the expected storey (fixture sanity) (1ms)
+  ✓  28 tests/e2e/privacy-detectors.spec.ts:8:3 › privacy test detectors › request interception records a foreign request (CSP bypassed on purpose) (117ms)
+  ✓  29 tests/e2e/privacy-detectors.spec.ts:24:3 › privacy test detectors › CSP violation listener records a blocked attempt (93ms)
+  ✓  30 tests/e2e/privacy.spec.ts:5:3 › privacy: the IFC file never leaves the browser › no request goes to another origin, and nothing is uploaded, during a full session (5.2s)
+  ✓  31 tests/e2e/privacy.spec.ts:44:3 › privacy: the IFC file never leaves the browser › the Content-Security-Policy blocks an attempt to send data elsewhere (2.8s)
+[WebServer] ingesting version a336aafa-8ef6-4af8-b2e3-4e0c04d90cf3 (64000f16-3e98-4532-b09a-404f8cc17609 v1, attempt 1)
+[WebServer] ingesting version 2b02ba05-ddbb-4c0d-a238-1b68100d1e13 (64000f16-3e98-4532-b09a-404f8cc17609 v2, attempt 1)
+[WebServer] Conflict: /api/models/64000f16-3e98-4532-b09a-404f8cc17609/objects/2JQO_WuGUb7Ug_dee0UOl7/confirm-identity/
+[WebServer] "POST /api/models/64000f16-3e98-4532-b09a-404f8cc17609/objects/2JQO_WuGUb7Ug_dee0UOl7/confirm-identity/ HTTP/1.1" 409 185
+[WebServer] ingesting version 6767005f-922f-4dde-bc64-58f6bbcff1cd (64000f16-3e98-4532-b09a-404f8cc17609 v3, attempt 1)
+  ✓  32 tests/e2e/revisions.spec.ts:15:1 › revisions: historical versions, removed elements and ambiguous identities (23.4s)
+[WebServer] ingesting version e37c9e6e-797a-40f8-8f80-e6870b047693 (6043b44b-ef41-4c58-85d7-1954025bd43f v1, attempt 1)
+[WebServer] Not Found: /api/projects/8486a9ba-46f1-4391-9e01-2dd7889c934a/
+[WebServer] "GET /api/projects/8486a9ba-46f1-4391-9e01-2dd7889c934a/ HTTP/1.1" 404 23
+[WebServer] Not Found: /api/versions/e37c9e6e-797a-40f8-8f80-e6870b047693/elements/213G1Q3eh1u9LdJiOY7hLM/
+[WebServer] "GET /api/versions/e37c9e6e-797a-40f8-8f80-e6870b047693/elements/213G1Q3eh1u9LdJiOY7hLM/ HTTP/1.1" 404 23
+  ✓  33 tests/e2e/revisions.spec.ts:80:1 › access changes while the project is open: demoted to viewer, then removed (10.6s)
+[WebServer] ingesting version b646852d-67ca-4bf8-bc7c-537227c72efb (26883917-bdf0-46dc-80d9-caeba9443c00 v1, attempt 1)
+  ✓  34 tests/e2e/revisions.spec.ts:126:1 › Show in 3D frames the task's element, and signing out clears every task view (10.1s)
+  -  35 tests/e2e/screenshots.spec.ts:27:1 › portfolio screenshots from the demo data
+  ✓  36 tests/e2e/task-colors.spec.ts:42:1 › task colours persist under a temporary selection and come back after it (18.6s)
+  ✓  37 tests/e2e/task-colors.spec.ts:77:1 › isolating coloured elements keeps their colours, and show all brings the building back (12.3s)
+  ✓  38 tests/e2e/task-colors.spec.ts:91:1 › unloading the model forgets its task colours (8.8s)
+  ✓  39 tests/e2e/viewer.spec.ts:5:3 › BIM Intelligence Platform viewer › shows the empty state before a model is loaded (1.2s)
+  ✓  40 tests/e2e/viewer.spec.ts:12:3 › BIM Intelligence Platform viewer › loads an IFC file locally and lists its spatial structure (3.1s)
+  ✓  41 tests/e2e/viewer.spec.ts:23:3 › BIM Intelligence Platform viewer › click in the 3D view selects and highlights an element; clicking empty space clears it (4.0s)
+  ✓  42 tests/e2e/viewer.spec.ts:43:3 › BIM Intelligence Platform viewer › shows IFC data from the file, including type-inherited sets and absent values (5.6s)
+  ✓  43 tests/e2e/viewer.spec.ts:70:3 › BIM Intelligence Platform viewer › hide, isolate and show all (5.2s)
+  ✓  44 tests/e2e/viewer.spec.ts:90:3 › BIM Intelligence Platform viewer › selecting a storey in the tree isolates everything it contains (3.2s)
+  ✓  45 tests/e2e/viewer.spec.ts:102:3 › BIM Intelligence Platform viewer › rejects files that are not IFC with a clear message and stays usable (3.3s)
+  ✓  46 tests/e2e/viewer.spec.ts:116:3 › BIM Intelligence Platform viewer › demo model button loads the bundled sample (2.7s)
+
+  1 skipped
+  45 passed (7.5m)
+playwright exit 0

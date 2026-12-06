@@ -1,0 +1,1474 @@
+{
+  "workflow": "workflow-08-09",
+  "user": "demo.manager",
+  "model": "gpt-oss-20b",
+  "turns": [
+    {
+      "question": "Set the priority of Install washbasin G-01 to high, the priority of Mount ceiling light G-02 to high, and the deadline of Fit two-gang light switch 1-01 to 2027-02-11.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 8088,
+      "response": {
+        "run_id": "9fb06c0d-92cf-4d53-94c1-570c997c29d6",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority low → high: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2026-12-17 → 2027-02-11: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority low → high: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2026-12-17 → 2027-02-11: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "65335d54-93de-4967-a340-9911d9077347",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:12:14.355568+00:00",
+            "expires_at": "2026-12-05T19:27:14.355568+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "low",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "674f841b-14c0-4796-a266-f16e71ed29fb",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T19:12:14.377360+00:00",
+            "expires_at": "2026-12-05T19:27:14.377360+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-02",
+                "status": "not_started",
+                "element": "1Lklx7t4NZu_xykuXE5rgG",
+                "element_name": "Ceiling light G-02"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "522e510f-72d6-46b2-9659-5e8faffe3350",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 3,
+            "created_at": "2026-12-05T19:12:14.394979+00:00",
+            "expires_at": "2026-12-05T19:27:14.394979+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Fit two-gang light switch 1-01",
+                "status": "not_started",
+                "element": "1FEjK7G69x7Y$jUDza0cCR",
+                "element_name": "Light switch 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-02-11",
+                  "from": "2026-12-17",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "65335d54-93de-4967-a340-9911d9077347",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "low",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-02",
+            "words": null,
+            "proposal": "674f841b-14c0-4796-a266-f16e71ed29fb",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Fit two-gang light switch 1-01",
+            "words": null,
+            "proposal": "522e510f-72d6-46b2-9659-5e8faffe3350",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-02-11",
+                "from": "2026-12-17",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJydU8lu2zAQ_ZUBz6LBRYulY9MFPaSX5pb2QFKkpUImXYqOYBgBcuoH9Nz-XL6kIzmJ0XQB2guhId-892bRkdyQhmdkTxqRkZE0JOe2EEXJat5WtRROcsNbVtYkIzt8rmQpGassrXLDaC6FpmuuclrW69JW3CntDEIjQrfKq42NGCXSXB_JZ7x7bxOkzsIu9iH26QDBwVs_JjUMMKmx02rsPbyhjEMK0PWbLvsFfxn2PoGx_dD7DQyISXOGOGco3y5ZrVUtguyc9bpH5SnQjXpKGqc-mQ74g5pgokIayvkKPSt0K8F0CLcjqGghItsBXIhwCPsIareL4UYNqw-er-BiAc4093fffl_R_d335lzIECa4__J1cdycuBswwbs-bgE1ov1kTQJ0HTyeIxgVW9QSz7T-1I2f1XyIWzX8l6B8Jvj3Ri6yT33HlpaUY0urRfrc4X8x8C6kbq7tcRZYbz_MM8Dy7DjCxSOFB6vQxpKGExwQjkO0ft5H63C5r8kVx-BKzIckHzMScKdT3FvcfVxSovw42WhbfJ8wDDsbVeqDVwPeeMTKW0zqSHOcmRqilVivq7qggtWa5sI5qq2saa5zW0hnuCvNSbAhBatFLl1LjZYVYnVOa1My_H2E1mWbs1yak6-G1K7Va2eRqFo7mjshaM1rRoUSuigrXjHtyG1GzOIEbWXkFWlYRl4sf_Pl8v0ST8S0WDeabv0c_gDyBzxd:1xZvB8:b28bszTGgtlE8bw5QCLKVaGExKfgtJqvMnoCPe6ph4A",
+        "provider": {
+          "name": "local",
+          "model": "gpt-oss-20b",
+          "label": "Local model (gpt-oss-20b)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "repairs": 1,
+          "forced_final": false,
+          "input_tokens": 3661,
+          "output_tokens": 1332,
+          "max_prompt_tokens": 1843,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 7937,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "invalid",
+            "errors": [
+              "cut off"
+            ]
+          },
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "to high",
+                      "value": "high"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Mount ceiling light G-02",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "to high",
+                      "value": "high"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Fit two-gang light switch 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "2027-02-11",
+                      "value": "2027-02-11"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Three changes please: Install washbasin G-01 priority low; Mount ceiling light G-02 priority high; Fit two-gang light switch 1-01 deadline 2027-02-12.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2796,
+      "response": {
+        "run_id": "fe96a66f-1148-4279-9591-68c02bcd7930",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-12: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-12: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "f5315710-995a-490a-858a-04753dcfb305",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:12:20.943032+00:00",
+            "expires_at": "2026-12-05T19:27:20.943032+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "low",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "7a0e96c5-508c-459b-b36d-eec344c57678",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T19:12:20.968884+00:00",
+            "expires_at": "2026-12-05T19:27:20.968884+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-02",
+                "status": "not_started",
+                "element": "1Lklx7t4NZu_xykuXE5rgG",
+                "element_name": "Ceiling light G-02"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "9d9af3ae-3d9d-453f-84f4-2288c65361ed",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 3,
+            "created_at": "2026-12-05T19:12:20.993465+00:00",
+            "expires_at": "2026-12-05T19:27:20.993465+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Fit two-gang light switch 1-01",
+                "status": "not_started",
+                "element": "1FEjK7G69x7Y$jUDza0cCR",
+                "element_name": "Light switch 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-02-12",
+                  "from": "2027-02-11",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "f5315710-995a-490a-858a-04753dcfb305",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-02",
+            "words": null,
+            "proposal": "7a0e96c5-508c-459b-b36d-eec344c57678",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Fit two-gang light switch 1-01",
+            "words": null,
+            "proposal": "9d9af3ae-3d9d-453f-84f4-2288c65361ed",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-02-12",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJyVU7lu3DAQ_ZUBa3HBQyut5C7OgRRO5c5JQVLDlQKZ3FBcLxaGAVf5gNTJz_lLMpJhG3YOwM2AM3yc9-bgNbtirSzYnrWqYBNrWSlxrdaVaGRXN1p5LZ3sRNWwgu3outaVFqJGXpdO8FIryzfSlLxqNhXW0hvrHUETQS9NMFtM5GXWXlyzbxQ77xMiuN6ELU6wG9FM2MLHMGUzjnAwU2_NNAT4wIWEXRpiGvIRxng4gbO4DxkcDuMQtjAO2z7PMPUE6yl2Au-HDPkQ-dY8wqbDkF0Pck7aoekoA4ISqqbnXKoVSTQkTj8KMwkhEfAIPiY4xn0Cs9uleGXG1ecgV3C6ACFHuLv9-Xf5d7e_2ufa4O77j7mW9j53Cy4GP6RLII6EX9FlIO0xkJ3AmdQRl3rB9a8uPGcLMV2aceGbiV9DqF8Q_r-dC-2fLZUL9VOHXyPgU8z9XNvDLKjeYZxnQOXhNMHpQ4oAaEjG8owmOBKchohhXj_0tMsX7FySc65mo9mXgkVa4Zz2SKtOO8lMmA6YsKP7A7lxh8nkIQYzUiQQVt_Qo56113OmllmjNpu6WXMlGstL5T23qBte2hLX2jvpK3dP2LK1aFSpfced1TVhbckbVwn6LcraqitFqd29rpY1vrMbj5So3nheeqV4IxvBlVF2XdWyFtazm4K5RQnJKtg71oqCvVk-79lyfkuWMB3VTaK7MLu_AX3iN2Q:1xZvBF:B2aTC_DYaZYzoBf8tZHGSf-pBfoKw2PaVJpCdHSBows",
+        "provider": {
+          "name": "local",
+          "model": "gpt-oss-20b",
+          "label": "Local model (gpt-oss-20b)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 1811,
+          "output_tokens": 428,
+          "max_prompt_tokens": 1811,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 2625,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "priority low",
+                      "value": "low"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Mount ceiling light G-02",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "priority high",
+                      "value": "high"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Fit two-gang light switch 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "deadline 2027-02-12",
+                      "value": "2027-02-12"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Change Install washbasin G-01 to low priority. Also make Mount ceiling light G-02 high priority, and move the deadline of Fit two-gang light switch 1-01 to 2027-02-13.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 3436,
+      "response": {
+        "run_id": "b4252358-90ae-4052-bcb0-bc7886da4f42",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-13: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-13: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "e1689541-20d8-4a47-a16a-124cfec2b0b7",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:12:24.606856+00:00",
+            "expires_at": "2026-12-05T19:27:24.606856+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "low",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "1fd100fa-3be2-41cd-a775-a158f219fd6f",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T19:12:24.636427+00:00",
+            "expires_at": "2026-12-05T19:27:24.636427+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-02",
+                "status": "not_started",
+                "element": "1Lklx7t4NZu_xykuXE5rgG",
+                "element_name": "Ceiling light G-02"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "9bbb48ac-8808-4a56-81a1-bfe7147b749b",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 3,
+            "created_at": "2026-12-05T19:12:24.663955+00:00",
+            "expires_at": "2026-12-05T19:27:24.663955+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Fit two-gang light switch 1-01",
+                "status": "not_started",
+                "element": "1FEjK7G69x7Y$jUDza0cCR",
+                "element_name": "Light switch 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-02-13",
+                  "from": "2027-02-11",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "e1689541-20d8-4a47-a16a-124cfec2b0b7",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-02",
+            "words": null,
+            "proposal": "1fd100fa-3be2-41cd-a775-a158f219fd6f",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Fit two-gang light switch 1-01",
+            "words": null,
+            "proposal": "9bbb48ac-8808-4a56-81a1-bfe7147b749b",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-02-13",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJztVT1v2zAQ_SsHzqIhkrJkKVObfqBDOmVLO5DU0VIrky4l2wiCAJn6Azq3fy6_pCe5cZC0bpGhQ4EuhEg93nv37kG6YltWiYRtWCUT1rOKZQLncp6npaiLUkmnhBV1mpcsYWt6XahcpWmBvMhsyjMlDV8InfG8XORYCKeNswSNBF1pr5cYaTew6uKKfaKz8yYigm20X2IP6w51jxW88f2guw52um-M7lsPr3kqYB3bENvhErqwO4GzsPEDWGy71i-ha5fNMMLkPayhsxN41Q4w7AJf6gOs37WDbUCMRWvUNVVAkKks6DoXckYSNYlTB2E6IkQCXoILES7DJoJer2PY6m72zosZnE5AGALc3nz9tfzbm2_VQ21w-_nL2Eu1r12BDd61cQXEEfED2gFIe_C09mB1rIlLPuI65sJDNh_iSncT30j8FEL1iPD3dk60P1sqJup7h58i4G0YmrG3u1lQv203zoDaw76H07sSHlCTjOkaTbAjOA0R_Rg_dJTlC3YuaHMux0Wx9wkLFOEhbpCiTplk2vc7jFjT-x1twxqjHtrgdUcnnrDqOtnn9oclR4JKTtFYD_bP4FnXB1jpj3g8tVMg7m4koH0Nq7Al1xu8NzS4P8WZqA82q_9B_stBVv9ukOlSw6qrsVLFjJaLRVHOuUxLwzPpHDeoSp6ZDOfKWeFyuyes2DwtZaZcza1RBWFNxkubp_TZl8bkdZZmyu51Vax0tVk4pELFwvHMSclLUaZcamnmeSGK1Dh2nTA7KSFZCXvJqjRhz6f_z9n0_IJWwtTUN4mu_bj9DpLgK-I:1xZvBI:2jagx3difdqw5PrHNeLR9x5L7-HHrCyqqj1liJAbvLA",
+        "provider": {
+          "name": "local",
+          "model": "gpt-oss-20b",
+          "label": "Local model (gpt-oss-20b)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 1875,
+          "output_tokens": 534,
+          "max_prompt_tokens": 1875,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 3276,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "low priority",
+                      "value": "low"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Mount ceiling light G-02",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "high priority",
+                      "value": "high"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Fit two-gang light switch 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "2027-02-13",
+                      "value": "2027-02-13"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Set the priority of Install washbasin G-01 to low, the priority of Mount ceiling light G-02 to high, and the deadline of Fit two-gang light switch 1-01 to 2027-02-14.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2837,
+      "response": {
+        "run_id": "363d144c-de43-4cd9-8ad4-9b904b8d1b2b",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-14: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-14: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "41777a10-330b-492b-b04f-8cdc8f76ec9d",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:12:27.752617+00:00",
+            "expires_at": "2026-12-05T19:27:27.752617+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "low",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "d564a39e-eeeb-4734-b67c-6d34d997ac17",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T19:12:27.767991+00:00",
+            "expires_at": "2026-12-05T19:27:27.767991+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-02",
+                "status": "not_started",
+                "element": "1Lklx7t4NZu_xykuXE5rgG",
+                "element_name": "Ceiling light G-02"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "f80974f6-1e47-44d2-9bb2-dd870f9fa13e",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 3,
+            "created_at": "2026-12-05T19:12:27.784694+00:00",
+            "expires_at": "2026-12-05T19:27:27.784694+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Fit two-gang light switch 1-01",
+                "status": "not_started",
+                "element": "1FEjK7G69x7Y$jUDza0cCR",
+                "element_name": "Light switch 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-02-14",
+                  "from": "2027-02-11",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "41777a10-330b-492b-b04f-8cdc8f76ec9d",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-02",
+            "words": null,
+            "proposal": "d564a39e-eeeb-4734-b67c-6d34d997ac17",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Fit two-gang light switch 1-01",
+            "words": null,
+            "proposal": "f80974f6-1e47-44d2-9bb2-dd870f9fa13e",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-02-14",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJztlr9u2zAQxl_lwFk0RFKWLGVq0z_okC7NlnagqKOlViZdSo4RBAEy9QE6ty_nJ8lJbhwkqVMERYYAWQSR-njfx7vfoHN2ygoRsRUrZMQ6VrBE4FRO0zgXVZYraZUwoorTnEVsSZ8zlao4zpBniYl5omTJZ0InPM1nKWbC6tIakgaSLrTTcwy06llxcs6-095xHRDB1NrNsYNli7rDAj64rtdtC2vd1aXuGgfveSxgGRofmv4MWr8-gCO_cj0YbNrGzaFt5nU_yOSNrKa9A3jX9NCvPZ_rnaxbN72pQQxFK9QVVUCQsczoOBdyQhE1hVO7YDogBBKegfUBzvwqgF4ugz_V7eSzExM4HIXQe9hc_vp7_M3l7-J2Ntj8-DncpdjWLsB4Z5uwAPII-BVND5TdO3p2YHSoyEve8drXhdtuzoeFbke_wfgxhuqO4cPtHG3vt1SM1jcdfkyAj76vh7tdz4Lu27TDDOh62HVweF3CAWqKMR6jCbYkpyGiG_BDSyyfsGNBi2M5PBT7EjFPCPdhhYQ6Mcm069YYsKLva1r6JQbdN97plnYcadVFtOX2T0v2gEqdorHu2j-BV23nYaG_4X5qRyCuT0SgXQULf0pdr_Gmod7-C2ey3rVZvYD8xCCrZw_yJ-xHxHYdJsQepDq6J9-LNB0YhrSF-T84Tl44fmKOk-fLMR2qWXE-VCpYqeVsluVTLuO85Im0lpeocp6UCU6VNcKmZmtYsGmcy0TZiptSZaQtE56bNKbfF1mWaZXEiTLbXAXLbVXOLFKhbGZ5YqXkuchjLrUsp2kmsri07CJiZkxCsSL2lhVxxF6P70fj-xt6kqaie1Poyg3LK2jmH7E:1xZvBL:bpF6Rts-frA5UqILwvfqYoMy0g6TpBGS8wkT1lgqbmg",
+        "provider": {
+          "name": "local",
+          "model": "gpt-oss-20b",
+          "label": "Local model (gpt-oss-20b)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 1877,
+          "output_tokens": 426,
+          "max_prompt_tokens": 1877,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 2589,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "low",
+                      "value": "low"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Mount ceiling light G-02",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "high",
+                      "value": "high"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Fit two-gang light switch 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "2027-02-14",
+                      "value": "2027-02-14"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Please update three tasks: priority of Install washbasin G-01 to low, priority of Mount ceiling light G-02 to high, deadline of Fit two-gang light switch 1-01 to 2027-02-15.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2906,
+      "response": {
+        "run_id": "80fb6855-7d69-4e77-9ca3-2d34c31e59ae",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-15: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+          "segments": [
+            {
+              "text": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-15: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "53d08d42-5c12-4180-9ee6-7c76c291cb59",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:12:30.895622+00:00",
+            "expires_at": "2026-12-05T19:27:30.895622+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "low",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "1484d7f4-3d90-47d1-a633-1233b7a49d69",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 2,
+            "created_at": "2026-12-05T19:12:30.926395+00:00",
+            "expires_at": "2026-12-05T19:27:30.926395+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Mount ceiling light G-02",
+                "status": "not_started",
+                "element": "1Lklx7t4NZu_xykuXE5rgG",
+                "element_name": "Ceiling light G-02"
+              },
+              "changes": [
+                {
+                  "to": "high",
+                  "from": "normal",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          },
+          {
+            "id": "bc21fbe9-ced8-4036-a7a4-31e7e57373d4",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 3,
+            "created_at": "2026-12-05T19:12:30.956132+00:00",
+            "expires_at": "2026-12-05T19:27:30.956132+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Fit two-gang light switch 1-01",
+                "status": "not_started",
+                "element": "1FEjK7G69x7Y$jUDza0cCR",
+                "element_name": "Light switch 1-01"
+              },
+              "changes": [
+                {
+                  "to": "2027-02-15",
+                  "from": "2027-02-11",
+                  "field": "deadline"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "deadline": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "53d08d42-5c12-4180-9ee6-7c76c291cb59",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 2,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Mount ceiling light G-02",
+            "words": null,
+            "proposal": "1484d7f4-3d90-47d1-a633-1233b7a49d69",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          },
+          {
+            "n": 3,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Fit two-gang light switch 1-01",
+            "words": null,
+            "proposal": "bc21fbe9-ced8-4036-a7a4-31e7e57373d4",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "2027-02-15",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJztlr1u2zAUhV_lgrNoiKR-LGZq0x90SFGg2dIOlERaamTSpegYQRAgUx-gc_tyfpJeyY2DJHUKt8gQIAthUof3HF5-MHhBzohkEVkSySPSE0kSplOeZnHB6rwQ3AhWsTrOChKRBX7ORSbiONc0T6qYJoKXdMpUQrNimumcGVWaCqUepXNl1Ux7nAUiTy7IV1w7brzWUDXKznQPi06rXkt4Z_ugug5Wqm9K1bcW3tKYwcK3zrfhHDq3OoAjt7QBKt12rZ1B186aMMj4jazBtQN40wYIK0dnaivrV22oGmBD0VqrGito4DHPcTtlfIIRFYYT22DKa_AoPAfjPJy7pQe1WHh3prrJJ8smcDgKIThYX_34c_z11U95Oxusv30fziI3tSVUzprWzwE9vP6iqwCY3Vkce6iUr9GL3_Ha1YXbbtb5uepGv8F4H0Nxx_Dhdo6291vKRuubDu8T4L0LzXC267vA87bdcAd4PN33cHhdwoJWGGPchjfYoRwvUdsBP22Q5RNyzHByzIdBkM8RcYhw8EuNqCOTRNl-pb2u8fsKp26hvQqts6rDFYtacRltuP3dkh2gYqfwWrftn8CLrncwV6d6N7UjENc7IlC2hrk7w643-qahzvwNZ7Tetlk8g_zIIIsnD_JHHUbEth1GxB6kOron34k0bhguaQPzf3CcPHP8yBwnT57jD-PTAZaLWoXhT3N4VgTVn_ZyH7T3w_ofcU6fcX5knNOnizNuaoi8GCpJUio-neZFSnlclDThxtBSi4ImZaJTYSpmsmpjKEkaFzwRpqZVKXLUlgktqizG1zgvy6xO4kRUm1ySFKYup0ZjoXxqaGI4pwUrYsoVL9MsZ3lcGnIZkWpMgrEi8prIOCIviUwicjT-foUjamo8N4au7TD9BbzXFpU:1xZvBO:fqLLTZcnFh_xroGiPvsiQoAa5bH1WTigpnMaFj8xCiE",
+        "provider": {
+          "name": "local",
+          "model": "gpt-oss-20b",
+          "label": "Local model (gpt-oss-20b)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 1877,
+          "output_tokens": 431,
+          "max_prompt_tokens": 1877,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 2657,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "low",
+                      "value": "low"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Mount ceiling light G-02",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "high",
+                      "value": "high"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                },
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Fit two-gang light switch 1-01",
+                  "fields": [
+                    {
+                      "field": "deadline",
+                      "words": "2027-02-15",
+                      "value": "2027-02-15"
+                    }
+                  ],
+                  "suggestions": [],
+                  "not_supported": ""
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared",
+              "prepared",
+              "prepared"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

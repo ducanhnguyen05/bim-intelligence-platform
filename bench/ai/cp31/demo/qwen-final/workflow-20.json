@@ -1,0 +1,248 @@
+{
+  "workflow": "workflow-20",
+  "user": "demo.manager",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "Which tasks are overdue? Highlight their elements in the model.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 6956,
+      "response": {
+        "run_id": "2bcbc0e7-a242-4c10-8840-f0d610bb3133",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "There are 2 overdue tasks:\n\n1. [T1] \"Hang door G-01\" — not started, deadline 2026-12-03, assignee demo.installer, element [E1] (Door G-01, Ground Floor)\n2. [T2] \"Install socket outlet 1-01\" — blocked, deadline 2026-12-04, assignee demo.electrician, element [E2] (Socket outlet 1-01, First Floor)\n\nHighlighting elements [E1] and [E2] in the 3D model.",
+          "segments": [
+            {
+              "text": "There are 2 overdue tasks:\n\n1. "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " \"Hang door G-01\" — not started, deadline 2026-12-03, assignee demo.installer, element "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": " (Door G-01, Ground Floor)\n2. "
+            },
+            {
+              "ref": "T2"
+            },
+            {
+              "text": " \"Install socket outlet 1-01\" — blocked, deadline 2026-12-04, assignee demo.electrician, element "
+            },
+            {
+              "ref": "E2"
+            },
+            {
+              "text": " (Socket outlet 1-01, First Floor)\n\nHighlighting elements "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": " and "
+            },
+            {
+              "ref": "E2"
+            },
+            {
+              "text": " in the 3D model."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-03",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+                "name": "Architecture and MEP"
+              },
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "T2": {
+            "kind": "task",
+            "title": "Install socket outlet 1-01",
+            "status": "blocked",
+            "priority": "high",
+            "deadline": "2026-12-04",
+            "overdue": true,
+            "assignee": "demo.electrician",
+            "material_readiness": {
+              "state": "not_ready",
+              "missing_requirements": 2,
+              "at_risk": true
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+                "name": "Architecture and MEP"
+              },
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "version_number": 1,
+              "global_id": "0GnFUszbMGYG34bExcO3WS",
+              "ifc_class": "IFCOUTLET",
+              "name": "Socket outlet 1-01",
+              "storey": "First Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "name": "Architecture and MEP"
+            },
+            "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+            "version_number": 1,
+            "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+            "ifc_class": "IFCDOOR",
+            "name": "Door G-01",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          },
+          "E2": {
+            "kind": "element",
+            "model": {
+              "id": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "name": "Architecture and MEP"
+            },
+            "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+            "version_number": 1,
+            "global_id": "0GnFUszbMGYG34bExcO3WS",
+            "ifc_class": "IFCOUTLET",
+            "name": "Socket outlet 1-01",
+            "storey": "First Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "T1",
+          "T2",
+          "E1",
+          "E2"
+        ],
+        "viewer_action": {
+          "type": "highlight",
+          "targets": [
+            {
+              "ref": "E1",
+              "model": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            },
+            {
+              "ref": "E2",
+              "model": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "global_id": "0GnFUszbMGYG34bExcO3WS"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "viewer_targets": {
+          "source": "suggestion",
+          "suggested": "highlight",
+          "requested": true,
+          "targets": [
+            {
+              "ref": "E1",
+              "model": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            },
+            {
+              "ref": "E2",
+              "model": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "global_id": "0GnFUszbMGYG34bExcO3WS"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "operations": [],
+        "unavailable": [],
+        "workflow": "read_only",
+        "drafts": [],
+        "conversation": "eJxtU8tu2zAQ_BWCpxQQDZKiJFKXAoWdpIeeaqAHKyj4WFlCZKqV5ASFEaAf0S_sl3Ql107R9qDHkrOzs8PliT7RUiT0SEuZ0JGWVKauMAIC98rx4LVITRYKyGlCv-B2VgjldZEyWcuCqbrmzOQyZ9I4YYRTta85QgeEHmy0exgwmmi5O9GvuPapaX1DJjs-jsQOQPonGMIR3pL7dt90-ExkaqAdCHRwgDiNpI3zCjn0AboVcllk2TaAuXO-vDCcOcsqVlGsyG4rHkhF723ck9D3A7ljXFSU_Pz-g8R-IuNkhwlCQgLY0LURiTg2ISTjaULsOLb7CIC7h37VRkR3HQzJRRTZbZD-Zn0hTsjd0B9jILcdLr2popwVyFnB-3MyGXv_CBPpj1OHH_GqxnXzzn-VqL-VYHk_Da1vbfxTCxa6-fgPf0Ju22GcrpqqeLW4RVeu_i69WBS_EP12O12_Gt6hieg5xPlYocYZ2dGtwGAzv7Zy_pP0IaE9zkdtuxFwkPDEqY3jM55TQMAzhgM2-LmP3TeMI0L5C-Y0tDzNbIj2wmVF0CyzTjOlsoLp1Blmg9Q5975W0pyLltT4TAJkjnkOhimpNHOYwYoQuBYaJ9OmZ20lrWWuTVFnLBUgmcqsYY4rwVSRyRoLQlgUbmasCbrQyiE2z5G3dqiBe860BKmlNIUTmr4k1C-qlyuzWd7vlkv0AZtK6HpuLaEBfcIGQ5zDXylX_wE:1xZvam:WgXyYIBClaCJS7oXr2o4J5PvBA_vtnUHcZ8K_FI16wU",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 2,
+          "tool_calls": 1,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 9214,
+          "output_tokens": 308,
+          "max_prompt_tokens": 4859,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 6678,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 17,
+              "records": 2
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "overdue": true,
+              "limit": 50
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

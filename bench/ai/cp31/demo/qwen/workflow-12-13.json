@@ -1,0 +1,334 @@
+{
+  "workflow": "workflow-12-13",
+  "user": "demo.electrician",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "Change the priority of my task Install socket outlet 1-01 to low.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2146,
+      "response": {
+        "run_id": "39998bf1-5d2c-45b6-acf8-1a1b7229497f",
+        "status": "not_permitted",
+        "language": "en",
+        "answer": {
+          "text": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks.",
+          "segments": [
+            {
+              "text": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "not_permitted",
+            "target": null,
+            "words": null,
+            "proposal": null,
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": "fields",
+            "detail": {
+              "fields": [
+                "priority"
+              ]
+            },
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJxlUbtuwzAM_BWCsx3YjRs_xj6GDu0UoENaFIpEx0Yc0ZXkGEHQfy-tdOsiiafj8XS64hmbPMEJm3WCHhtsda2rdZ3dl0WWV21bKV1QsSkxwVGua51X9boo0n1Z5WlRmjqtc1Ol5q7c1Kos9uWGhOqEOrM7kpMiYLO74rdAj52yB4LQEYyuZ9eHC3ALpwsE5Y_wYn1QwwCe9ZEC8BQG2fI0yyEwDDyvRE2JzhuDjlIeOnUm2BNZUaRROTKrD7td1G6MBi48OXA8EBiWBssBZAjPN0JvD__8qGhnBe_xBR60sn9qkSomw-QXolS9A55tbPCLvUFo4pDskgK1EunuM0GW7IKbSDKWNFA8fI3kTn0IZIQ4C8YCqNCzVYMgVhqyH-nssLn-JKhlw61gCT7H9SH-22s8Py3cBM1tlrFL-QvL45K2:1xZuDE:3hR0rM3CeI8BXWnIXcwm0S5Jwe-Qa8LFnfJ-Du6GrEc",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2128,
+          "output_tokens": 87,
+          "max_prompt_tokens": 2128,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1882,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install socket outlet 1-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "to low",
+                      "value": "low"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "not_permitted"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Change the priority of my task Install socket outlet 1-01 to low.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2045,
+      "response": {
+        "run_id": "ad3d8ded-a4b3-4fa3-ac4b-bc80a13ac608",
+        "status": "not_permitted",
+        "language": "en",
+        "answer": {
+          "text": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks.",
+          "segments": [
+            {
+              "text": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "not_permitted",
+            "target": null,
+            "words": null,
+            "proposal": null,
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": "fields",
+            "detail": {
+              "fields": [
+                "priority"
+              ]
+            },
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJztULtuwzAM_BWCsxzYiRs_xj6GDu0UoENaFIpFx0Yc0ZXkGEGQfy_tdOvWuYsono7H013whGWicMBypdBjiXVVVPmqiO-yNE7yus51lVK6zlBhL89FleTFKk2jXZYnUZqZIioSk0dmma0LnaW7bE1CdUId2R3ISROw3F7wS6CHRts9QWgIeteya8MZuIbjGYL2B3i2PuiuA8_VgQLwEDopSRQnEBg6HheipkXnlaGapTw0-kSwI7KiSL12ZBbvdjOp3RglnHlw4LgjMCwDlgPIEh5vhNbuf_nRs50FvM0_8FBp-6M2U8VkGPxElK51wKOdB_xkrxOaOCQ7pUC1RLr9UMiSXXADScaSBoqHz57csQ2BjBBHwVgAHVq2uhPEykB8Vf-x_SU2mWywvFwVVlJwI5jCp_m8x3Kp8GW-P84Ro7ntMnZqvwErBv1J:1xZuDH:_ZEBfzeYyPoovSFpt_KZmB2N9TZdZKkhFTEEgOWRDog",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2128,
+          "output_tokens": 87,
+          "max_prompt_tokens": 2128,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1882,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install socket outlet 1-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "to low",
+                      "value": "low"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "not_permitted"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Change the priority of my task Install socket outlet 1-01 to low.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2023,
+      "response": {
+        "run_id": "b504751e-c55b-4bfc-8d00-66bfe7e60bdc",
+        "status": "not_permitted",
+        "language": "en",
+        "answer": {
+          "text": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks.",
+          "segments": [
+            {
+              "text": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "not_permitted",
+            "target": null,
+            "words": null,
+            "proposal": null,
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": "fields",
+            "detail": {
+              "fields": [
+                "priority"
+              ]
+            },
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJztVLtuwzAM_BWCsx3YjRs_xj6GDu0UoENaFIpFx0Yc0ZXkGEGQfy-tdOveKYskno7H0w064xGrNMIRq2WEDits6rIulmVyn2dJWjRNoeqMslWOEQ5yXdZpUS6zLN7mRRpnuS7jMtVFrO_yVanybJuvSKhWqBPbPVkpPFabM34L9NgqsyPwLcFgO7adPwE3cDiBV24PL8Z51ffguN6TBx59L1saJyl4hp6nhagp0XljqIOUg1YdCbZERhRpUJb04sOsZ7Uro4ITjxYs9wSapcGwBxnC05XQmd0fPyrYWcB7eIGDWplftUAVk350M1GqzgJPJjS42V4vNHFIZk6BGol08xkhS3bejiQZSxooHr4GsofOe9JCnARjAZTv2KheECMNySW6xXaL7d9ik84Wq_Mlwlo2XAsW4XNYH8L_8BrOTyFi1NdZ2szlDwkWZ-s:1xZuDJ:HdEs6DyR2T54k3QYNoz6aldot1cJQ_3QeDmhDk4HU98",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2128,
+          "output_tokens": 87,
+          "max_prompt_tokens": 2128,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1882,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install socket outlet 1-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "to low",
+                      "value": "low"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "not_permitted"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

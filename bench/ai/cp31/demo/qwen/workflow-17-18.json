@@ -1,0 +1,338 @@
+{
+  "workflow": "workflow-17-18",
+  "user": "demo.manager",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "What has to be done in the task Install washbasin G-01?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 7043,
+      "response": {
+        "run_id": "e086e4b9-cae1-4b30-ae4c-8cf06818008a",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "The task \"Install washbasin G-01\" [T1] has no specific instructions recorded. The task is blocked because the wall bracket has not been delivered yet, as noted in the task history. The element is a washbasin (IFCSANITARYTERMINAL) on Ground Floor [E1].",
+          "segments": [
+            {
+              "text": "The task \"Install washbasin G-01\" "
+            },
+            {
+              "ref": "T1"
+            },
+            {
+              "text": " has no specific instructions recorded. The task is blocked because the wall bracket has not been delivered yet, as noted in the task history. The element is a washbasin (IFCSANITARYTERMINAL) on Ground Floor "
+            },
+            {
+              "ref": "E1"
+            },
+            {
+              "text": "."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Install washbasin G-01",
+            "status": "blocked",
+            "priority": "high",
+            "deadline": "2026-12-19",
+            "overdue": false,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "not_defined",
+              "missing_requirements": 0,
+              "at_risk": false
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "442866e9-26df-4364-9e2e-de4880e91fb5",
+                "name": "Architecture and MEP"
+              },
+              "version": "780ce3fc-75cb-4d07-85d4-54f0cabebd80",
+              "version_number": 1,
+              "global_id": "0eUtljexOcFYQNcs1kNz1a",
+              "ifc_class": "IFCSANITARYTERMINAL",
+              "name": "Washbasin G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "E1": {
+            "kind": "element",
+            "model": {
+              "id": "442866e9-26df-4364-9e2e-de4880e91fb5",
+              "name": "Architecture and MEP"
+            },
+            "version": "780ce3fc-75cb-4d07-85d4-54f0cabebd80",
+            "version_number": 1,
+            "global_id": "0eUtljexOcFYQNcs1kNz1a",
+            "ifc_class": "IFCSANITARYTERMINAL",
+            "name": "Washbasin G-01",
+            "storey": "Ground Floor",
+            "has_geometry": true,
+            "identity": "verified"
+          }
+        },
+        "evidence": [
+          "T1",
+          "E1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "442866e9-26df-4364-9e2e-de4880e91fb5",
+              "version": "780ce3fc-75cb-4d07-85d4-54f0cabebd80",
+              "global_id": "0eUtljexOcFYQNcs1kNz1a"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "operations": [],
+        "unavailable": [],
+        "workflow": "read_only",
+        "drafts": [],
+        "conversation": "eJxtUl1r2zAU_SviPm1gFctWItsvI9vSEVj70AXGSMPQx3Vt6kqdpTSE0P--a2cbfdiL4Ogc3XPuvTrDCzQigwM0RQYRGpC507Z0Za4WdWmtWriqKNqFhgyeia6tqOpSSm5UJbhUrua1cBV3hVrWWkmjlkjSkaRP2usHHAklaHZn-EV33zudWKcjS4EZZC54ZL1nqUOWdHxkGx-THgZ21LEzOhL1hefiA9XQ9Hr7V3YP_xfeA9ttxX528IHFZ7R921uyiGk82NQHH9mINowO3RX7V6-PzAzBPqKjVFYfIs6RjpODGTUR6U_NRAL0zOHQv-BI-hOmjF0oQm976fqYwni62OCAT-jT5KTfhH63uf70bXW72a7ufmzXdzeb29XX9yxQN2M4eMeuhxBGtluL_RXNYND-gcaAfpowtrSuHWwFgbWAfQaBFtTqISJtkkYO2sfjlJEER4Ijavcz-OFE2JM0f6U3HTTnqUYDCyVrI43hTuWKS6ELXrVFy7Gsq9K1RNbFxaoB4aRxpXRc6rzmsqgXvMpR8mqphCs0fQKj4DUDO1eff9h6Pj_O5w2ZZ_B5ipCBoy4oiPMT_A0ZmMNM:1xZuE5:3h-7ipUvJpozG3O2s266w-8WQXeIfbfOWu86wjTH47c",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 5,
+          "tool_calls": 4,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 25767,
+          "output_tokens": 297,
+          "max_prompt_tokens": 5758,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 6833,
+          "tools": [
+            {
+              "name": "search_tasks",
+              "outcome": "ok",
+              "ms": 16,
+              "records": 1
+            },
+            {
+              "name": "get_task",
+              "outcome": "ok",
+              "ms": 46,
+              "records": 1
+            },
+            {
+              "name": "get_element",
+              "outcome": "ok",
+              "ms": 20,
+              "records": 1
+            },
+            {
+              "name": "get_element",
+              "outcome": "duplicate",
+              "ms": 0,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_tasks",
+            "args": {
+              "text": "Install washbasin G-01"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_task",
+            "args": {
+              "task": "T1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E1"
+            },
+            "outcome": "duplicate"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "question": "Set the priority of Install washbasin G-01 to normal.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2099,
+      "response": {
+        "run_id": "58a623e3-c5d9-46dc-aaaa-0a91931b773f",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: priority high → normal: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: priority high → normal: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "eaf17b76-f327-4adf-b3d0-0342a010b17b",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T18:11:15.854399+00:00",
+            "expires_at": "2026-12-05T18:26:15.854399+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "normal",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "eaf17b76-f327-4adf-b3d0-0342a010b17b",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "normal",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [],
+        "conversation": "eJx1U8tqG0EQ_JVmTgnsmn3J-7gEx5GDIHbAFoQgiTA706udeDWjzIwshDD4lA_IOfk5f0l6V3Lig30RtLq6q7pqZ8_uWBUHbMOqJGCOVSyLJBepTKN8VKZC5CNZJEkz4ixga2qXIi7KNMvCOi_iMMtlGZaxLEKZ5Kclz7M6P0WCWoKuuOZLtFR5Vs327Af996XlHlruwBuoEaTRCEqDbxE8d7cw0c7zroMtd23NHbU-hlH8jnZwmp4-websZeCcwWwaLwYGbcCtUahGCaJw3m6EV0Y7sCiMlShP4N8-5aDujLhFSaoE3zgcJG17htpyavjjTk8A1CCxU3doCb9DH8ChRdXzW1rlvLG7Aw12uELteyb-TPSbycX5zdnVZHp2_XU6vr6cXJ19eguGrrFmoyVcdMZYmI3jxQl50HG9JBtQ9w5jQ3HN2DSmYhyzRcAMBdTwziElSZYzrt2210iALZUWufxmdLejWhM0ug8OodzQdb3qtVXGKr8D07wSRB-bNnbFu5NjJJ8pQNGSLuxP6yl20JDkndlY4Ou1NXcEnuvzA4bmHx9-v7z88eFP9V9Dq5YtPP78deSrDrsrEEY3yq6AOCx-R0GW-t4w5R0IbiVxXRnfKr086nKw0V51vSLajs7B-dOKZ1Ovu3s0lr6fV3w1a7S8_7R4d3Q2vqehllX7fr5iozwr66yuQ5lHeZjFPAmLJmlCTMsilQ01y-QQYsVimdUyzWSY8agMs6QchUWEWVic5rFMOD2vOmf3ARPD9uHtjoff98MLvqRYA_ZhCJdJuoCESN2XfwGpOzv0:1xZuE7:gKavYgPg7XJpC_-bNnA30UoCe5hmtypkqpgVTfR45Mc",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2159,
+          "output_tokens": 86,
+          "max_prompt_tokens": 2159,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1895,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "priority",
+                      "words": "normal",
+                      "value": "normal"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

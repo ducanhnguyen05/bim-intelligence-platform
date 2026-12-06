@@ -1,0 +1,195 @@
+{
+  "workflow": "workflow-16",
+  "user": "demo.manager",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "What do the door hinges cost and who supplies them?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 7319,
+      "response": {
+        "run_id": "c05c1d9c-29b4-404e-8fb3-f9f111d1d2d7",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "Your role does not give access to unit prices, suppliers.",
+          "segments": [
+            {
+              "text": "Your role does not give access to unit prices, suppliers."
+            }
+          ]
+        },
+        "references": {
+          "T1": {
+            "kind": "task",
+            "title": "Hang door G-01",
+            "status": "not_started",
+            "priority": "normal",
+            "deadline": "2026-12-03",
+            "overdue": true,
+            "assignee": "demo.installer",
+            "material_readiness": {
+              "state": "ready",
+              "missing_requirements": 0,
+              "at_risk": false
+            },
+            "element": {
+              "kind": "element",
+              "model": {
+                "id": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+                "name": "Architecture and MEP"
+              },
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "version_number": 1,
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1",
+              "ifc_class": "IFCDOOR",
+              "name": "Door G-01",
+              "storey": "Ground Floor",
+              "has_geometry": true,
+              "identity": "verified"
+            }
+          },
+          "M1": {
+            "kind": "material",
+            "code": "HINGE-EI30",
+            "name": "Certified fire door hinge",
+            "unit": "pcs",
+            "category": "Door hardware",
+            "on_hand": "20",
+            "reserved": "6",
+            "available": "14",
+            "incoming": "10",
+            "overdue_incoming": "10",
+            "next_expected": null,
+            "shortage": "0"
+          }
+        },
+        "evidence": [
+          "M1",
+          "T1"
+        ],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [
+            {
+              "ref": "T1",
+              "model": "89354f73-35a6-4b81-92ed-d95d148f5ecd",
+              "version": "f5d88624-12f7-465d-9473-5b78178355fb",
+              "global_id": "29Oz_uSrt$mG0nHGPaQxh1"
+            }
+          ],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "operations": [],
+        "unavailable": [
+          {
+            "topic": "door hinge cost",
+            "reason": "not_permitted",
+            "source": "server",
+            "corrected_from": "not_available"
+          },
+          {
+            "topic": "door hinge supplier",
+            "reason": "not_permitted",
+            "source": "server",
+            "corrected_from": "not_available"
+          }
+        ],
+        "workflow": "read_only",
+        "drafts": [],
+        "conversation": "eJw1UctqwzAQ_BWxZ6tYimxJvhRKe8wtUEooRdbDNjiSK9sJJeTfu3bpZcXszox2pDtcoWEFrNDwAmZowFvJde0qww5eK-Gs81IE66GACceVZMIqeaA8cElFCCXVNa8p1y3TrEVmKJGakXox0XQ-I1qgOd_hG3vvvVmIS2TpPR4pk36InZ-JTfNCTHTk1icyr9M0DthF1uUZ9QaVH2nNJKdx0-EopoV0w9UTY62fkZrIGoeFTHlAXPx75PkJ9aOJ3RYtbpv5gDHPcGQITgw-C0gYLJhx9vgCuCqYON989g4JN4TZG_eV4viDOCK1fKCmh-a-eeCLqDaUUnDqmGqpsN5QE4SmVgrFg2TSMP13FTpb1lbSKVqZVlEhKknVodXUOK7q0toguIZHAXZzP-0_87bXl70e9_q6rVCAwxS4iIsb_AVRQoHw:1xZvce:sZxxd3OsrsOol3aZolgwjmCLTWSsCxsyWlmircKOTPg",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 5,
+          "tool_calls": 4,
+          "repairs": 0,
+          "forced_final": true,
+          "input_tokens": 24352,
+          "output_tokens": 307,
+          "max_prompt_tokens": 5373,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 7027,
+          "tools": [
+            {
+              "name": "search_materials",
+              "outcome": "ok",
+              "ms": 8,
+              "records": 1
+            },
+            {
+              "name": "get_material_risks",
+              "outcome": "ok",
+              "ms": 31,
+              "records": 1
+            },
+            {
+              "name": "get_element",
+              "outcome": "ok",
+              "ms": 22,
+              "records": 1
+            },
+            {
+              "name": "search_tasks",
+              "outcome": "empty",
+              "ms": 24,
+              "records": 0
+            }
+          ]
+        },
+        "trace": [
+          {
+            "name": "search_materials",
+            "args": {
+              "query": "door hinge"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_material_risks",
+            "args": {
+              "material": "M1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "get_element",
+            "args": {
+              "element": "E1"
+            },
+            "outcome": "ok"
+          },
+          {
+            "name": "search_tasks",
+            "args": {
+              "text": "door hinge"
+            },
+            "outcome": "empty"
+          },
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          },
+          {
+            "event": "restriction_explained"
+          }
+        ]
+      }
+    }
+  ]
+}

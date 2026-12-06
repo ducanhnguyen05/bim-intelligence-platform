@@ -1,0 +1,757 @@
+{
+  "workflow": "workflow-06-07",
+  "user": "demo.installer",
+  "model": "Qwen3.5-9B",
+  "turns": [
+    {
+      "question": "Mark my task Install washbasin G-01 as blocked.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2158,
+      "response": {
+        "run_id": "7a950616-9a08-49ad-9d65-aa13dd972591",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment.",
+          "segments": [
+            {
+              "text": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "needs_input",
+            "target": "Install washbasin G-01",
+            "words": "Install washbasin G-01",
+            "proposal": null,
+            "draft": 1,
+            "missing": [
+              "comment"
+            ],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {
+              "comment_for": "blocked"
+            },
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 1,
+            "kind": "update_task",
+            "missing": [
+              "comment"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJxtUstu3DAM_BWBZzuQba0d-VKgDxQ9BL0UKIo0CGQ9YsO2tJXk3RaLBfIh7c_lS0ppN7fcSA3JGQ51ggP0VQEb9KyAAD3wRrC2M1xzqlSlG0F37Y5JAwXsEd51FZO3XVPWpu5KZgwteVu3Zc2HilcDM9JQLPVYenR-1h6TCP39CX7h053wM1n_kCjCTL7YEMWykKMI4yDCZMnnklZEBDIsTs5a3WCvwK6vVhM5CvukidVaBbI6r8lkjfOriJOzNz_thwseHXl5_vv25Jfnfz35PopIpivFZJ9IHHWW8478cJsnKBoJBM4P4qBVUvNaQaRbV21jkrUgGyrTNu2qDRp3_1CAQ4ei3zQ6iTtDFvsoF-EnM8msFMuPiLi99jkXC75YbKNn7B-hP8G3CgvqRilZaVo2dW1KVjFT8tualwMfKB1a2dR4kXMBMnfkE37CIQW8z_Fdjj-msQWobP-UgRlnb3slon5MK12OkygxSNffwuViSeTbLiJ6SKSIxS2kCFO4Xuz6SfKUM1KvSA1X2-Ahf7DTRXWySyY12PIbpXW83VHKWJN8UBZfzv8B77jJgg:1xZvb5:M3tTEsNtY3U7cXBi7ur1Da65wYUI06TEwBI8B5ZUdL4",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2125,
+          "output_tokens": 86,
+          "max_prompt_tokens": 2125,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1862,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "status",
+                      "words": "blocked",
+                      "value": "blocked"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "type \"The wall bracket has not been delivered yet.\" + Use",
+      "draft_action": {
+        "draft": 1,
+        "action": "set",
+        "field": "comment",
+        "value": "The wall bracket has not been delivered yet."
+      },
+      "http_status": 200,
+      "wall_ms": 196,
+      "response": {
+        "run_id": "7f74a13b-de28-4f35-a1c5-1d8c3c7b4ff3",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "e46ea222-682e-4a9d-b323-d2901f2bd702",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:39:04.189924+00:00",
+            "expires_at": "2026-12-05T19:54:04.189924+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "not_started",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "blocked",
+                  "from": "not_started",
+                  "field": "status"
+                }
+              ],
+              "comment": "The wall bracket has not been delivered yet.",
+              "warnings": [],
+              "provenance": {
+                "status": "draft",
+                "target": "user",
+                "comment": "edited"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "e46ea222-682e-4a9d-b323-d2901f2bd702",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "blocked",
+                "from": "not_started",
+                "field": "status"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJyVk0tu2zAQhq8y4FoK9LIdaVMgaVF0kXZToCjcIBiRw0i1RLokbcMwDGTVA3TdXM4n6UiygQDJphuB5Dz-fz5SB7EVVRqJjaiKSHhRiTLHYr7QJZWJUinlmMzms0JqEYk1h2eLtJDXizzOdLaIC62TuJxn8zgr67RM60JLnXCq49SddStyvAmiWh7ELz66Q7eCfg8B_Qo-GR-w62CHvqnRtwY-xkkK6KHurFyRuuJa5KovhkA2aB4JDJHy0FtH0BptXY-htebqh7md4sHC6env251PT88VfGswQHuWaM0jhIZGO-_gu904YNMsgNzf45bU4OaSAdL2PZkw2OpYjZ2RGWYlzeCW95GwTCi4DTFJnlmMZh9kh67VrRydcvqOI3ZNbtxjxyeGy5JjNCFaKoc6gKdw0bt_jYEHcIRqD4wA9oNvXK-d3WL3Hyg4EDYejA3D0gWe9vT7zwV-NSlU7MLo1vXASo5-kmR8AazhrweJTrHiZxuageXkzsPGhLYbfMHakfdwe2nxouptiOJrKl6DRON35Eid6Y2EHlCegQ740iNXNaI6DA0qkeVKyZSSOM8yHRdpoePyOivjuqyTpJ7LPOMHfYyEHCvGP-AD30EkbkSVReJuXL8fb0Wo6W6VGVT-AVpNBw8:1xZvb6:fmC5ahCXV2Lqzb4gwGarWg3Sycl1D5NxffiHnrCUNhw",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 11,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Mark my task Install washbasin G-01 as blocked.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2056,
+      "response": {
+        "run_id": "84535708-adb6-4571-a50f-9d004f247de4",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment.",
+          "segments": [
+            {
+              "text": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "needs_input",
+            "target": "Install washbasin G-01",
+            "words": "Install washbasin G-01",
+            "proposal": null,
+            "draft": 2,
+            "missing": [
+              "comment"
+            ],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {
+              "comment_for": "blocked"
+            },
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 2,
+            "kind": "update_task",
+            "missing": [
+              "comment"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJztlM2O0zAQx19lNOdkla-mm1yQWBDisHBBQqisKscf29DELrbTUlWV9sQDcIaX65MwTloJacuBO5fKznjm_59fxz7gFus0wgHrIkKHNVY5K8q5qmSVCJHKnCWzclZwhRFuKDybpwW_nedxprJ5XCiVxFWZlXFWNWmVNoXiKqGjlo7ujF1LSxuP9eKAX-nTPbNr6PfgmVvDW-086zrYMbdqmGs1vImTFJiDpjN8LcUN5TLKeq8l8BXTjxK0lMJBb6yEVitje-Zbo28-67sp7g2cnn5er3x6-lXDxxXz0J4lWv0IfiVHOy_gkxkskGkSYFTfsa0Uwc3lBHDT91L7YKsjNXImdehVKgK3eIjQECFvB0kkqWcczS55x2yrWj46peM7ipiNtOOedfRFU1pyjCZEC2GZ8uCkv-g9PMdADVjJxB4IAeyDb7bZWLNl3T-goIAfHGjjw9J66vb0_ccFfj0p1ORCq9b2QEpWfpGc8Hkwmn4dcGYFKb4zfhVYTu4cDNq3XfAFGyudg7tLiT-yrkPEDyk-B8m020krxZneSGjJ-BlowJde8P2fsL9PGOWvsD4ExjVmuRA8lUmcZ5mKi7RQcXWbVXFTNUnSlDzP6M4fI-RjxvhIvKYiEb7EOo_wfly_GgcXxXjBW6yzCNdUe9gI5uUytDRd_yBJi_C-DG56E4LJ6xQpug2i03yGFW3x_I-dn6GxypGk-zA0Z2xhcsL5yXXAxYMbSvlG_udVOUuSoigDB6HJ7PE3_wydhQ:1xZvb8:shprkU-CrRLmhrZu8NmHHotaKcYLWVFsDCfTxQoyYuc",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2144,
+          "output_tokens": 86,
+          "max_prompt_tokens": 2144,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1869,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "status",
+                      "words": "blocked",
+                      "value": "blocked"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "type \"The wall bracket has not been delivered yet.\" + Use",
+      "draft_action": {
+        "draft": 2,
+        "action": "set",
+        "field": "comment",
+        "value": "The wall bracket has not been delivered yet."
+      },
+      "http_status": 200,
+      "wall_ms": 157,
+      "response": {
+        "run_id": "79e6f9dd-4780-4b10-8c52-f3f7f3afa613",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "e7c358b4-13b2-49bb-bb60-a1bd9b04e45a",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:39:06.743191+00:00",
+            "expires_at": "2026-12-05T19:54:06.743191+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "not_started",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "blocked",
+                  "from": "not_started",
+                  "field": "status"
+                }
+              ],
+              "comment": "The wall bracket has not been delivered yet.",
+              "warnings": [],
+              "provenance": {
+                "status": "draft",
+                "target": "user",
+                "comment": "edited"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "e7c358b4-13b2-49bb-bb60-a1bd9b04e45a",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "blocked",
+                "from": "not_started",
+                "field": "status"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJztlM2K2zAQx19l0Nle_JVk7Uuh21J62PZSKCVdlrE0WruxpVRSEkII7KkP0HP7cnmSju0ECruXHnrbi5E1H____CR0EFtRpZHYiKqIhBeVKHMs5gtdUpkolVKOyWw-K6QWkVhzeLZIC3m9yONMZ4u40DqJy3k2j7OyTsu0LrTUCac6Tt1ZtyLHP0FUy4P4zlu36FbQ7yGgX8F74wN2HezQNzX61sC7OEkBPdSdlStSV1yLXPXREMgGzQOBIVIeeusIWqOt6zG01lx9NTdTPFg4Pf56vvPp8XcFnxsM0J4lWvMAoaHRziv4YjcO2DQLIPf3uCU1uLlkgLR9TyYMtjpWY2dkhllJM7jlXSQsEwpuQ0ySZxaj2XvZoWt1K0ennL7jiF2TG_-x4x3DZckxmhAtlUMdwFO46N09xcADOEK1B0YA-8E3rtfObrH7BxQcCBsPxoZh6QJPe_rx8wK_mhQqdmF063pgJUffSDK-ANbw14NEp1jxgw3NwHJy52FjQtsNvmDtyHu4ubT4q-p5iOJTKp6CRON35Eid6Y2E7lGegQ740gu-lxv2csP-0w3jqkZUh6FBJbJcKZlSEudZpuMiLXRcXmdlXJd1ktRzmWf8ZB4jIceK8Y19y2cQidfjS3s7rt-MpyLUdLbKiCo7_gHzpdr_:1xZvb8:b1nBVqKykAyK-JjML-xCVYmSXHTHPFYgcTYXndwMogY",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 11,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "Mark my task Install washbasin G-01 as blocked.",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 2020,
+      "response": {
+        "run_id": "dba90f0e-0398-4243-980c-daaaeb55ac30",
+        "status": "needs_clarification",
+        "language": "en",
+        "answer": {
+          "text": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment.",
+          "segments": [
+            {
+              "text": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": true,
+        "operations": [
+          {
+            "n": 1,
+            "kind": "update_task",
+            "state": "needs_input",
+            "target": "Install washbasin G-01",
+            "words": "Install washbasin G-01",
+            "proposal": null,
+            "draft": 3,
+            "missing": [
+              "comment"
+            ],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {
+              "comment_for": "blocked"
+            },
+            "changes": [],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "operational",
+        "drafts": [
+          {
+            "id": 3,
+            "kind": "update_task",
+            "missing": [
+              "comment"
+            ],
+            "choice": null,
+            "expires_in": 900
+          }
+        ],
+        "conversation": "eJztlc9u00AQxl9lNGe78r8ktS9IFIQ4FC5ICJWqWu_ONib2bthdJ1RVpJ54AM7wcn0SZu1EQqIXTlx6iXY9O_N988tIc487bPIER2yqBD02WJeiWq50TXWmVE6lyBbLRSU1Jrjl8GKVV_J8VaaFLlZppXWW1stimRZ1m9d5W2mpM37q-Oneug05vgRsru7xK3-6FG4Dwx0E4Tfw1vgg-h72wq9b4TsDb9IsB-Gh7a3ckDrjXMFZ7w2BXAtzS2CIlIfBOoLOaOsGETprzj6bizkeLDw-_Hy68uPDrwY-rkWA7ijRmVsIa5rsvIBPdnTApllAcH0vdqSim9MLkHYYyIRoq2c1dkYm9kqawV1dJ2iZUHAjMUnuGSezN7IXrtOdnJzy8z1H7JbcdBc9fzGclh2SGdGVckIH8BROetd_Y-AGHAl1B4wA7qJvsd06uxP9P6DgQBg9GBvi0QXu9vH7jxP8ZlZo2IXRnRuAlRx9Icn4AljDvx6kcIoV39mwjixndx5GE7o--oKtI-_h4lTij6ynIeKHHP8GKYzfkyN1pDcRuhHyCDTiy0_4nifsecKeJ-x_TRjnr7G5j4wbLEqlZE5ZWhaFTqu80ml9XtRpW7dZ1i5lWfBWOSQop4xpDb3mIgm-xGaR4OV0fjUNLqpphXTYlAluuPa4VSLQTWxpXjBRkg9xg41-3jrR5NMUObqLovN8xhNf8fiPHRfdVOXA0kMcmiO2ODnx_ew64pLRDad8Y_-rernIsqqqIwdl2OzhNybAcYg:1xZvbB:uCDihhSu3uWnuwmHaF9BHO4yd-XtHp0dW8f4DUAhUUs",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 2144,
+          "output_tokens": 86,
+          "max_prompt_tokens": 2144,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 1879,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "extract_operations",
+            "outcome": "ok",
+            "args": {
+              "request": "change",
+              "operations": [
+                {
+                  "kind": "update_task",
+                  "draft": null,
+                  "target": "Install washbasin G-01",
+                  "fields": [
+                    {
+                      "field": "status",
+                      "words": "blocked",
+                      "value": "blocked"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "event": "outcomes",
+            "states": [
+              "needs_input"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "control": "type \"The wall bracket has not been delivered yet.\" + Use",
+      "draft_action": {
+        "draft": 3,
+        "action": "set",
+        "field": "comment",
+        "value": "The wall bracket has not been delivered yet."
+      },
+      "http_status": 200,
+      "wall_ms": 136,
+      "response": {
+        "run_id": "06bf6722-38e0-4122-853f-6a6876f615a8",
+        "status": "answered",
+        "language": "en",
+        "answer": {
+          "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+          "segments": [
+            {
+              "text": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [
+          {
+            "id": "299710d4-fdae-46b7-b97a-a24e3c238094",
+            "kind": "update_task",
+            "state": "pending",
+            "sequence": 1,
+            "created_at": "2026-12-05T19:39:09.275251+00:00",
+            "expires_at": "2026-12-05T19:54:09.275251+00:00",
+            "seconds_left": 899,
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "not_started",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "blocked",
+                  "from": "not_started",
+                  "field": "status"
+                }
+              ],
+              "comment": "The wall bracket has not been delivered yet.",
+              "warnings": [],
+              "provenance": {
+                "status": "draft",
+                "target": "user",
+                "comment": "edited"
+              }
+            },
+            "result": null,
+            "failure_code": null,
+            "stale": false,
+            "decided_at": null
+          }
+        ],
+        "operation": true,
+        "operations": [
+          {
+            "n": 0,
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "proposal": "299710d4-fdae-46b7-b97a-a24e3c238094",
+            "draft": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": [],
+            "choice": null,
+            "reason": null,
+            "detail": {},
+            "changes": [
+              {
+                "to": "blocked",
+                "from": "not_started",
+                "field": "status"
+              }
+            ],
+            "summary": {}
+          }
+        ],
+        "unavailable": [],
+        "workflow": "draft_action",
+        "drafts": [],
+        "conversation": "eJztlc2K2zAQx19l0Nle_BVn7Uuh21J62PZSKGW7LGNptHZjS6mkJIQQ2FMfoOf25fIkHTsJFHYvPRZyEZLm6z8_DWgn1qJOI7ESdREJL2pR5ViUc11RlSiVUo7JrJwVUotILNk8m6eFvJ7ncaazeVxoncRVmZVxVjVplTaFljphV8euG-sW5PgQRH23E9_56hbdAoYtBPQLeG98wL6HDfq2Qd8ZeBcnKaCHprdyQeqKY5GjPhoC2aJ5JDBEysNgHUFntHUDhs6aq6_m5mgPFg5Pv17OfHj6XcPnFgN0pxKdeYTQ0iTnFXyxKwcsmgsg5_e4JjWqOXuAtMNAJoyyeq7GysiMvZJmcHf3kbBMKLgVMUnuWUxiH2SPrtOdnJSy-4YtdkluOmPPN4bDkn10RHSnHOoAnsK53v1zDNyAI1RbYASwHXXjcunsGvt_QMGGsPJgbBi3LnC3hx8_z_DrY4WaVRjduQG4kqNvJBlfAGt49SDRKa74wYZ2ZHlU52FlQtePumDpyHu4Oaf4K-pliOJTKp6DROM35Eid6E2EHlCegI740jO-y4RdJuwyYZcJ-y8njKNaUe_GBLXIcqVkSkmcZ5mOi7TQcXWdVXFTNUnSlDLP-FPeR0JOEdMv_pbfIBKvRV1G4nbav5leRajj2yoj6nz_B6Vdrv4:1xZvbB:ZwZoExUxM8HZOKq0JPMLdYILqgo1s3x5xxQumx5UcdA",
+        "provider": {
+          "name": "local",
+          "model": "qwen3.5-9b",
+          "label": "Local model (Qwen3.5-9B)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "max_prompt_tokens": 0,
+          "token_count": "",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 11,
+          "tools": []
+        },
+        "trace": [
+          {
+            "event": "outcomes",
+            "states": [
+              "prepared"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+2026-12-05T18:18:38Z revision check: HF API main sha = 6cee5e81ee83917806bbde320786a8fb61efebee (= pinned), license apache-2.0, lastModified 2025-08-26T17:25:47Z, pinned revision HTTP 200
+18:18:38 stop qwen pid 1376298
+2 MiB, 0 %
+18:18:45 GPU idle
+hf-cache MiB before: 18438	/home/user/persistent/llm/hf-cache
+18:18:45 download start
+18:21:59 download done in 194 s
+102K	/home/user/persistent/llm/hf-cache/hub/models--openai--gpt-oss-20b
+160K	/home/user/persistent/llm/hf-cache/hub/models--openai--gpt-oss-20b
+31G	/home/user/persistent/llm/hf-cache/hub/blobs
+hf-cache MiB after: 31592	/home/user/persistent/llm/hf-cache
+disk free 4.3T
+18:21:59 cold start
+gpt-oss weights on disk: 13G	total
+18:25:26 cold start ended in 207 s
+(EngineCore pid=1463171) ERROR 12-05 18:25:24 [core.py:1757] Traceback (most recent call last):
+Traceback (most recent call last):
+after load: 15226 MiB
+18:25:26 done
+18:25:53 attempt 1 failed at warm-up (FlashInfer JIT, no CUDA toolkit); weights loaded cold from NFS in 117.93 s (Model loading 13.8 GiB, 123.25 s); torch.compile 17.08 s; log kept as serve-gpt-oss-attempt1-flashinfer.log. Attempt 2: --attention-backend TRITON_ATTN
+18:25:58 start attempt 2 (weights in page cache)
+18:27:02 attempt 2 ended in 64 s: Application startup complete
+after load: 26696 MiB
+18:27:27 cold start (weights evicted from page cache with POSIX_FADV_DONTNEED; compile caches kept)
+18:30:10 cold start ended in 163 s: Application startup complete
+(EngineCore pid=1466106) INFO 12-05 18:29:53 [default_loader.py:543] Loading weights took 117.76 seconds
+(EngineCore pid=1466106) INFO 12-05 18:29:55 [model_runner.py:441] Model loading took 13.8 GiB memory and 121.008496 seconds
+(EngineCore pid=1466106) INFO 12-05 18:30:06 [core.py:451] init engine (profile, create kv cache, warmup model) took 11.00 s (compilation: 0.32 s)

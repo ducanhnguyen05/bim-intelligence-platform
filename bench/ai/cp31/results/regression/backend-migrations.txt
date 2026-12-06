@@ -1,0 +1,2 @@
+No changes detected
+makemigrations exit 0

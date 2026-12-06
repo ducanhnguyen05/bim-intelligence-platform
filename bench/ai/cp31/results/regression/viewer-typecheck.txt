@@ -1,0 +1,5 @@
+
+> @bim-intelligence-platform/viewer@0.4.0 typecheck
+> tsc --noEmit && tsc --noEmit -p tests/e2e/tsconfig.json
+
+typecheck exit 0

@@ -1,0 +1,10 @@
+19:14:57 stop gpt-oss pid 1465799
+2 MiB, 0 %
+19:15:04 GPU idle; start qwen
+19:17:37 qwen start ended in 153 s: Application startup complete
+(EngineCore pid=1491642) INFO 12-05 19:15:34 [cuda.py:549] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=1491642) INFO 12-05 19:17:09 [default_loader.py:543] Loading weights took 95.05 seconds
+(EngineCore pid=1491642) INFO 12-05 19:17:11 [model_runner.py:441] Model loading took 16.71 GiB memory and 98.427953 seconds
+(EngineCore pid=1491642) INFO 12-05 19:17:34 [core.py:458] init engine (profile, create kv cache, warmup model) took 22.90 s
+after load: 26930 MiB
+19:17:37 done

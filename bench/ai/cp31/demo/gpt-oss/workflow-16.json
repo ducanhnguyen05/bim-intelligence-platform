@@ -1,0 +1,83 @@
+{
+  "workflow": "workflow-16",
+  "user": "demo.manager",
+  "model": "gpt-oss-20b",
+  "turns": [
+    {
+      "question": "What do the door hinges cost and who supplies them?",
+      "lang": "en",
+      "http_status": 200,
+      "wall_ms": 4625,
+      "response": {
+        "run_id": "c23be8e3-ef07-4925-bbbb-b318a9257826",
+        "status": "not_permitted",
+        "language": "en",
+        "answer": {
+          "text": "I'm sorry, but I can't provide information about the cost or the supplier of the door hinges, as that data is restricted for my role.",
+          "segments": [
+            {
+              "text": "I'm sorry, but I can't provide information about the cost or the supplier of the door hinges, as that data is restricted for my role."
+            }
+          ]
+        },
+        "references": {},
+        "evidence": [],
+        "viewer_action": null,
+        "viewer_targets": {
+          "source": "references",
+          "suggested": null,
+          "requested": false,
+          "targets": [],
+          "skipped": [],
+          "more": 0
+        },
+        "uncertainty": "none",
+        "proposals": [],
+        "operation": false,
+        "operations": [],
+        "unavailable": [
+          {
+            "topic": "price",
+            "reason": "not_permitted",
+            "source": "model"
+          },
+          {
+            "topic": "supplier",
+            "reason": "not_permitted",
+            "source": "model"
+          }
+        ],
+        "workflow": "read_only",
+        "drafts": [],
+        "conversation": "eJxdUbtuwzAM_BWCSxa5cBzHjr0UKNohQ7cCHYIioPWIBdiSKykJgiD_Xtrt1EUUT8c7krrjBdu1wDO2hcCILebVdluUHTVSN7TtGlPUJKVUKHDi53pTbfK81lldyjwrN0WX7dZUZlWzq3S9NtQZydTA1JEcnXTgLGF7uOM3Y589JVAeUq85-AC9dScdQfqYgJyCa-8hnqdpsIwya3zmeuLK_WqE6EO4CejOCfYgya0STMFfrNJgnfFhpGS9A-o8M2aLRZZd5vufagBv_tsLoNlsbo0SgY0QdEzByqQVsC6MNwh-0E_cy0DuxO1oN0-pDa_s8CXQ824MDVHzEnladD4dJx1Gm1iCmVfGgiZ19G64ce6Ynz-4sMf2_hAoOeAHYwLflvNl-Zb35f46cwWqXyvl5vQHbBSHaA:1xZvCT:PcmiOklGkGqd4vd1kfb09T8_qIGqHXEBK4KL7UE6ejw",
+        "provider": {
+          "name": "local",
+          "model": "gpt-oss-20b",
+          "label": "Local model (gpt-oss-20b)",
+          "is_ai": true
+        },
+        "usage": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "repairs": 0,
+          "forced_final": false,
+          "input_tokens": 3218,
+          "output_tokens": 723,
+          "max_prompt_tokens": 3218,
+          "token_count": "tokenizer",
+          "history_turns_dropped": 0,
+          "results_compacted": 0,
+          "duration_ms": 4324,
+          "tools": []
+        },
+        "trace": [
+          {
+            "name": "final_answer",
+            "outcome": "ok",
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+17:23:19
+1376915 1376298 rss_MiB=2717 etime=03:47:38 VLLM::EngineCore  
+1376298 1 rss_MiB=1846 etime=03:48:02 /home/user/persistent/llm/venv/bin/python /home/user/persistent/llm/venv/bin/vllm serve
+               total        used        free      shared  buff/cache   available
+Mem:          773577       57186       59314        1430      657076      707540
+27338 MiB, 100 %
+cgroup memory.current MiB=45219
+cgroup memory.peak MiB=46088

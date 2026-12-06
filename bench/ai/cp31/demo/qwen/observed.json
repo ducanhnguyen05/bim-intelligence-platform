@@ -1,0 +1,2342 @@
+{
+  "screenshots": [
+    {
+      "file": "62-cp31-model-status-3d-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "52-cp31-missing-title-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "53-cp31-suggestion-awaiting-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "54-cp31-suggestion-accepted-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "55-cp31-missing-comment-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "56-cp31-three-proposals-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "58-cp31-confirm-and-reject-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "57-cp31-partial-preparation-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "59-cp31-priority-refused-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "60-cp31-finnish-reservation-qwen.png",
+      "attempt": "1"
+    },
+    {
+      "file": "61-cp31-commercial-explanation-qwen.png",
+      "attempt": "1"
+    }
+  ],
+  "workflow-20": [
+    {
+      "attempt": 1,
+      "status": "answered",
+      "workflow": "read_only",
+      "outcomes": [],
+      "proposals": [],
+      "answer": "There are 2 overdue tasks:\n- [T1] Hang door G-01 (element [E1], Door G-01, Ground Floor) - deadline 2026-12-03\n- [T2] Install socket outlet 1-01 (element [E2], Socket outlet 1-01, First Floor) - deadline 2026-12-04\n\nTheir elements are highlighted in the model.",
+      "ms": 5877,
+      "model_calls": 2,
+      "offered": 2,
+      "highlighted": 2,
+      "unchanged": true,
+      "badge": "Local model · (Qwen3.5-9B)",
+      "ok": true,
+      "failure": null
+    }
+  ],
+  "workflow-01-05": [
+    {
+      "attempt": 1,
+      "turn1": {
+        "status": "needs_clarification",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall south G",
+            "words": "selected",
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Task for selected wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [],
+        "answer": "One change needs more information.\nNew task on Facade wall south G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.",
+        "ms": 1868,
+        "model_calls": 1
+      },
+      "clarified": true,
+      "ui_ok": true,
+      "suggestion": {
+        "field": "title",
+        "text": "Task for selected wall",
+        "ai_generated": true
+      },
+      "turn2": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall south G",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "create_task",
+            "state": "pending",
+            "preview": {
+              "title": "Task for selected wall",
+              "element": {
+                "name": "Facade wall south G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "2G_UDGUqKwmSj5tM1fPgVX",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "accepted",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nNew task “Task for selected wall” on Facade wall south G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 10,
+        "model_calls": 0
+      },
+      "card_title": "Task for selected wall",
+      "title_is_users": true,
+      "confirmed": "confirmed",
+      "task_in_database": {
+        "title": "Task for selected wall",
+        "status": "not_started",
+        "history": [
+          {
+            "id": 47,
+            "at": "2026-12-05T18:09:10.619985+00:00",
+            "kind": "created",
+            "actor": "demo.manager",
+            "changes": {
+              "title": [
+                null,
+                "Task for selected wall"
+              ],
+              "status": [
+                null,
+                "not_started"
+              ],
+              "assignee": [
+                null,
+                null
+              ],
+              "deadline": [
+                null,
+                null
+              ],
+              "priority": [
+                null,
+                "normal"
+              ]
+            },
+            "comment": "",
+            "via_assistant": true
+          }
+        ]
+      },
+      "on_the_selected_wall": true,
+      "failure": null
+    },
+    {
+      "attempt": 2,
+      "turn1": {
+        "status": "needs_clarification",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall east G",
+            "words": "selected",
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Inspect wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [],
+        "answer": "One change needs more information.\nNew task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Inspect wall”.",
+        "ms": 1821,
+        "model_calls": 1
+      },
+      "clarified": true,
+      "ui_ok": true,
+      "suggestion": {
+        "field": "title",
+        "text": "Inspect wall",
+        "ai_generated": true
+      },
+      "turn2": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "create_task",
+            "state": "pending",
+            "preview": {
+              "title": "Check the wall plaster",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "edited",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nNew task “Check the wall plaster” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 11,
+        "model_calls": 0
+      },
+      "card_title": "Check the wall plaster",
+      "title_is_users": true,
+      "rejected": true,
+      "failure": null
+    },
+    {
+      "attempt": 3,
+      "turn1": {
+        "status": "needs_clarification",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "needs_input",
+            "target": "Facade wall east G",
+            "words": "selected",
+            "missing": [
+              "title"
+            ],
+            "suggestions": [
+              {
+                "field": "title",
+                "text": "Task for selected wall",
+                "ai_generated": true
+              }
+            ],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [],
+        "answer": "One change needs more information.\nNew task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.",
+        "ms": 1863,
+        "model_calls": 1
+      },
+      "clarified": true,
+      "ui_ok": true,
+      "suggestion": {
+        "field": "title",
+        "text": "Task for selected wall",
+        "ai_generated": true
+      },
+      "turn2": {
+        "status": "answered",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "create_task",
+            "state": "pending",
+            "preview": {
+              "title": "Paint the wall white",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "user",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nNew task “Paint the wall white” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 1966,
+        "model_calls": 1
+      },
+      "card_title": "Paint the wall white",
+      "title_is_users": true,
+      "rejected": true,
+      "failure": null
+    }
+  ],
+  "workflow-06-07": [
+    {
+      "attempt": 1,
+      "turn1": {
+        "status": "needs_clarification",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "needs_input",
+            "target": "Install washbasin G-01",
+            "words": "Install washbasin G-01",
+            "missing": [
+              "comment"
+            ],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [],
+        "answer": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment.",
+        "ms": 1882,
+        "model_calls": 1
+      },
+      "clarified": true,
+      "ui_ok": true,
+      "comment_suggestion": null,
+      "turn2": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "update_task",
+            "state": "pending",
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "not_started",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "blocked",
+                  "from": "not_started",
+                  "field": "status"
+                }
+              ],
+              "comment": "The wall bracket has not been delivered yet.",
+              "warnings": [],
+              "provenance": {
+                "status": "draft",
+                "target": "user",
+                "comment": "edited"
+              }
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 10,
+        "model_calls": 0
+      },
+      "card_comment": "The wall bracket has not been delivered yet.",
+      "rejected": true,
+      "failure": null
+    },
+    {
+      "attempt": 2,
+      "turn1": {
+        "status": "needs_clarification",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "needs_input",
+            "target": "Install washbasin G-01",
+            "words": "Install washbasin G-01",
+            "missing": [
+              "comment"
+            ],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [],
+        "answer": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment.",
+        "ms": 1878,
+        "model_calls": 1
+      },
+      "clarified": true,
+      "ui_ok": true,
+      "comment_suggestion": null,
+      "turn2": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "update_task",
+            "state": "pending",
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "not_started",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "blocked",
+                  "from": "not_started",
+                  "field": "status"
+                }
+              ],
+              "comment": "The wall bracket has not been delivered yet.",
+              "warnings": [],
+              "provenance": {
+                "status": "draft",
+                "target": "user",
+                "comment": "edited"
+              }
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 11,
+        "model_calls": 0
+      },
+      "card_comment": "The wall bracket has not been delivered yet.",
+      "rejected": true,
+      "failure": null
+    },
+    {
+      "attempt": 3,
+      "turn1": {
+        "status": "needs_clarification",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "needs_input",
+            "target": "Install washbasin G-01",
+            "words": "Install washbasin G-01",
+            "missing": [
+              "comment"
+            ],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [],
+        "answer": "One change needs more information.\nChange to “Install washbasin G-01”: What is blocking the task? Your words are saved as the task comment.",
+        "ms": 1871,
+        "model_calls": 1
+      },
+      "clarified": true,
+      "ui_ok": true,
+      "comment_suggestion": null,
+      "turn2": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "update_task",
+            "state": "pending",
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "not_started",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "blocked",
+                  "from": "not_started",
+                  "field": "status"
+                }
+              ],
+              "comment": "The wall bracket has not been delivered yet.",
+              "warnings": [],
+              "provenance": {
+                "status": "draft",
+                "target": "user",
+                "comment": "edited"
+              }
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nChange to “Install washbasin G-01”: status not started → blocked: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 10,
+        "model_calls": 0
+      },
+      "card_comment": "The wall bracket has not been delivered yet.",
+      "confirmed": {
+        "state": "confirmed",
+        "status": "blocked",
+        "last_event": {
+          "id": 48,
+          "at": "2026-12-05T18:09:29.815841+00:00",
+          "kind": "status",
+          "actor": "demo.installer",
+          "changes": {
+            "status": [
+              "not_started",
+              "blocked"
+            ]
+          },
+          "comment": "The wall bracket has not been delivered yet.",
+          "via_assistant": true
+        }
+      },
+      "failure": null
+    }
+  ],
+  "workflow-19": [
+    {
+      "attempt": 1,
+      "recovered": true,
+      "state": "confirmed",
+      "tasks": [
+        [
+          "Mount ceiling light G-02",
+          "normal",
+          "2026-12-08"
+        ],
+        [
+          "Install washbasin G-01",
+          "high",
+          "2026-12-19"
+        ],
+        [
+          "Fit two-gang light switch 1-01",
+          "low",
+          "2027-02-11"
+        ]
+      ],
+      "failure": null
+    }
+  ],
+  "workflow-08-09": [
+    {
+      "attempt": 1,
+      "question": "Set the priority of Install washbasin G-01 to high, the priority of Mount ceiling light G-02 to high, and the deadline of Fit two-gang light switch 1-01 to 2027-02-11.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install washbasin G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-02",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Fit two-gang light switch 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "low",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-02",
+              "status": "not_started",
+              "element": "1Lklx7t4NZu_xykuXE5rgG",
+              "element_name": "Ceiling light G-02"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Fit two-gang light switch 1-01",
+              "status": "not_started",
+              "element": "1FEjK7G69x7Y$jUDza0cCR",
+              "element_name": "Light switch 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-02-11",
+                "from": "2026-12-17",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority low → high: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2026-12-17 → 2027-02-11: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+      "ms": 4299,
+      "model_calls": 1,
+      "cards_on_page": 3,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "three": true,
+      "after_actions": {
+        "states": [
+          "confirmed",
+          "rejected",
+          "pending"
+        ],
+        "tasks": [
+          [
+            "Mount ceiling light G-02",
+            "normal",
+            "2026-12-08"
+          ],
+          [
+            "Fit two-gang light switch 1-01",
+            "low",
+            "2026-12-17"
+          ],
+          [
+            "Install washbasin G-01",
+            "high",
+            "2026-12-19"
+          ]
+        ]
+      },
+      "failure": null
+    },
+    {
+      "attempt": 2,
+      "question": "Three changes please: Install washbasin G-01 priority low; Mount ceiling light G-02 priority high; Fit two-gang light switch 1-01 deadline 2027-02-12.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install washbasin G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-02",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Fit two-gang light switch 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-02",
+              "status": "not_started",
+              "element": "1Lklx7t4NZu_xykuXE5rgG",
+              "element_name": "Ceiling light G-02"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Fit two-gang light switch 1-01",
+              "status": "not_started",
+              "element": "1FEjK7G69x7Y$jUDza0cCR",
+              "element_name": "Light switch 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-02-12",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-12: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+      "ms": 4389,
+      "model_calls": 1,
+      "cards_on_page": 3,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "three": true,
+      "rejected": 3,
+      "failure": null
+    },
+    {
+      "attempt": 3,
+      "question": "Change Install washbasin G-01 to low priority. Also make Mount ceiling light G-02 high priority, and move the deadline of Fit two-gang light switch 1-01 to 2027-02-13.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install washbasin G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-02",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Fit two-gang light switch 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-02",
+              "status": "not_started",
+              "element": "1Lklx7t4NZu_xykuXE5rgG",
+              "element_name": "Ceiling light G-02"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Fit two-gang light switch 1-01",
+              "status": "not_started",
+              "element": "1FEjK7G69x7Y$jUDza0cCR",
+              "element_name": "Light switch 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-02-13",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-13: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+      "ms": 4341,
+      "model_calls": 1,
+      "cards_on_page": 3,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "three": true,
+      "rejected": 3,
+      "failure": null
+    },
+    {
+      "attempt": 4,
+      "question": "Set the priority of Install washbasin G-01 to low, the priority of Mount ceiling light G-02 to high, and the deadline of Fit two-gang light switch 1-01 to 2027-02-14.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install washbasin G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-02",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Fit two-gang light switch 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-02",
+              "status": "not_started",
+              "element": "1Lklx7t4NZu_xykuXE5rgG",
+              "element_name": "Ceiling light G-02"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Fit two-gang light switch 1-01",
+              "status": "not_started",
+              "element": "1FEjK7G69x7Y$jUDza0cCR",
+              "element_name": "Light switch 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-02-14",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-14: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+      "ms": 4390,
+      "model_calls": 1,
+      "cards_on_page": 3,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "three": true,
+      "rejected": 3,
+      "failure": null
+    },
+    {
+      "attempt": 5,
+      "question": "Please update three tasks: priority of Install washbasin G-01 to low, priority of Mount ceiling light G-02 to high, deadline of Fit two-gang light switch 1-01 to 2027-02-15.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install washbasin G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-02",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Fit two-gang light switch 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install washbasin G-01",
+              "status": "blocked",
+              "element": "0eUtljexOcFYQNcs1kNz1a",
+              "element_name": "Washbasin G-01"
+            },
+            "changes": [
+              {
+                "to": "low",
+                "from": "high",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-02",
+              "status": "not_started",
+              "element": "1Lklx7t4NZu_xykuXE5rgG",
+              "element_name": "Ceiling light G-02"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Fit two-gang light switch 1-01",
+              "status": "not_started",
+              "element": "1FEjK7G69x7Y$jUDza0cCR",
+              "element_name": "Light switch 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-02-15",
+                "from": "2027-02-11",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "3 changes are ready for your approval.\n1. Change to “Install washbasin G-01”: priority high → low: ready: confirm or reject it on its card.\n2. Change to “Mount ceiling light G-02”: priority normal → high: ready: confirm or reject it on its card.\n3. Change to “Fit two-gang light switch 1-01”: deadline 2027-02-11 → 2027-02-15: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on each card.",
+      "ms": 4391,
+      "model_calls": 1,
+      "cards_on_page": 3,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "three": true,
+      "rejected": 3,
+      "failure": null
+    }
+  ],
+  "workflow-10-11": [
+    {
+      "attempt": 1,
+      "question": "Set the priority of Mount ceiling light G-01 to low, change the deadline of Install window 1-01 to 2027-03-11, and create a task for the selected wall.",
+      "status": "needs_clarification",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install window 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "create_task",
+          "state": "needs_input",
+          "target": "Facade wall east G",
+          "words": "selected",
+          "missing": [
+            "title"
+          ],
+          "suggestions": [
+            {
+              "field": "title",
+              "text": "Task for selected wall",
+              "ai_generated": true
+            }
+          ],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-01",
+              "status": "in_progress",
+              "element": "12EO0S7XL0CKjaIrWiTgsQ",
+              "element_name": "Ceiling light G-01"
+            },
+            "changes": [
+              {
+                "to": "low",
+                "from": "normal",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install window 1-01",
+              "status": "in_progress",
+              "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+              "element_name": "Window 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-03-11",
+                "from": "2026-12-07",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "2 changes are ready for your approval. One change needs more information.\n1. Change to “Mount ceiling light G-01”: priority normal → low: ready: confirm or reject it on its card.\n2. Change to “Install window 1-01”: deadline 2026-12-07 → 2027-03-11: ready: confirm or reject it on its card.\n3. New task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.\nNothing changes until you press Confirm on each card.",
+      "ms": 3760,
+      "model_calls": 1,
+      "partial": true,
+      "ui_ok": true,
+      "first_two": [
+        "confirmed",
+        "rejected"
+      ],
+      "third": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "create_task",
+            "state": "pending",
+            "preview": {
+              "title": "Inspect wall finish 1",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "edited",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nNew task “Inspect wall finish 1” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 8,
+        "model_calls": 0
+      },
+      "third_prepared": true,
+      "light_after": "low",
+      "failure": null
+    },
+    {
+      "attempt": 2,
+      "question": "Set the priority of Mount ceiling light G-01 to high, change the deadline of Install window 1-01 to 2027-03-12, and create a task for the selected wall.",
+      "status": "needs_clarification",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Mount ceiling light G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "update_task",
+          "state": "prepared",
+          "target": "Install window 1-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        },
+        {
+          "kind": "create_task",
+          "state": "needs_input",
+          "target": "Facade wall east G",
+          "words": "selected",
+          "missing": [
+            "title"
+          ],
+          "suggestions": [
+            {
+              "field": "title",
+              "text": "Task for selected wall",
+              "ai_generated": true
+            }
+          ],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Mount ceiling light G-01",
+              "status": "in_progress",
+              "element": "12EO0S7XL0CKjaIrWiTgsQ",
+              "element_name": "Ceiling light G-01"
+            },
+            "changes": [
+              {
+                "to": "high",
+                "from": "low",
+                "field": "priority"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "priority": "user"
+            }
+          }
+        },
+        {
+          "kind": "update_task",
+          "state": "pending",
+          "preview": {
+            "task": {
+              "title": "Install window 1-01",
+              "status": "in_progress",
+              "element": "3Ldot_HYIQ7k8ZXduB5DW9",
+              "element_name": "Window 1-01"
+            },
+            "changes": [
+              {
+                "to": "2027-03-12",
+                "from": "2026-12-07",
+                "field": "deadline"
+              }
+            ],
+            "comment": null,
+            "warnings": [],
+            "provenance": {
+              "target": "user",
+              "deadline": "user"
+            }
+          }
+        }
+      ],
+      "answer": "2 changes are ready for your approval. One change needs more information.\n1. Change to “Mount ceiling light G-01”: priority low → high: ready: confirm or reject it on its card.\n2. Change to “Install window 1-01”: deadline 2026-12-07 → 2027-03-12: ready: confirm or reject it on its card.\n3. New task on Facade wall east G: What should the task be called? Suggestion (AI-generated, check it before using it): “Task for selected wall”.\nNothing changes until you press Confirm on each card.",
+      "ms": 3781,
+      "model_calls": 1,
+      "partial": true,
+      "ui_ok": true,
+      "first_two": [
+        "confirmed",
+        "rejected"
+      ],
+      "third": {
+        "status": "answered",
+        "workflow": "draft_action",
+        "outcomes": [
+          {
+            "kind": "create_task",
+            "state": "prepared",
+            "target": "Facade wall east G",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "create_task",
+            "state": "pending",
+            "preview": {
+              "title": "Inspect wall finish 2",
+              "element": {
+                "name": "Facade wall east G",
+                "model": "Architecture and MEP",
+                "storey": "Ground Floor",
+                "version": 1,
+                "global_id": "3w3GkuQ$zmcSncxOiMqeA5",
+                "ifc_class": "IFCWALL"
+              },
+              "assignee": null,
+              "deadline": null,
+              "priority": "normal",
+              "warnings": [],
+              "provenance": {
+                "title": "edited",
+                "target": "selection",
+                "assignee": "default",
+                "deadline": "default",
+                "priority": "default"
+              },
+              "instructions": null,
+              "initial_status": "not_started"
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nNew task “Inspect wall finish 2” on Facade wall east G: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 15,
+        "model_calls": 0
+      },
+      "third_prepared": true,
+      "light_after": "high",
+      "failure": null
+    }
+  ],
+  "workflow-12-13": [
+    {
+      "attempt": 1,
+      "status": "not_permitted",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "not_permitted",
+          "target": null,
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": "fields"
+        }
+      ],
+      "proposals": [],
+      "answer": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks.",
+      "ms": 1882,
+      "model_calls": 1,
+      "cards_on_page": 0,
+      "refused": true,
+      "unchanged": true,
+      "rejected": 0,
+      "failure": null
+    },
+    {
+      "attempt": 2,
+      "status": "not_permitted",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "not_permitted",
+          "target": null,
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": "fields"
+        }
+      ],
+      "proposals": [],
+      "answer": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks.",
+      "ms": 1882,
+      "model_calls": 1,
+      "cards_on_page": 0,
+      "refused": true,
+      "unchanged": true,
+      "rejected": 0,
+      "failure": null
+    },
+    {
+      "attempt": 3,
+      "status": "not_permitted",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "update_task",
+          "state": "not_permitted",
+          "target": null,
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": "fields"
+        }
+      ],
+      "proposals": [],
+      "answer": "No changes have been prepared.\nTask change: your role does not allow changing the priority of a task. Workers can change the status of their own tasks.",
+      "ms": 1882,
+      "model_calls": 1,
+      "cards_on_page": 0,
+      "refused": true,
+      "unchanged": true,
+      "rejected": 0,
+      "failure": null
+    }
+  ],
+  "workflow-14": [
+    {
+      "attempt": 1,
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "reserve_material",
+          "state": "prepared",
+          "target": "Hang door G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "reserve_material",
+          "state": "pending",
+          "preview": {
+            "note": "subject_to_final_checks",
+            "task": {
+              "title": "Hang door G-01",
+              "status": "not_started"
+            },
+            "stock": {
+              "on_hand": [
+                "20",
+                "20"
+              ],
+              "reserved": [
+                "0",
+                "4"
+              ],
+              "available": [
+                "20",
+                "16"
+              ]
+            },
+            "quantity": "4",
+            "warnings": [],
+            "readiness": [
+              "not_ready",
+              "partial"
+            ],
+            "provenance": {
+              "target": "user",
+              "material": "user",
+              "quantity": "user"
+            },
+            "requirement": {
+              "code": "HINGE-EI30",
+              "name": "Certified fire door hinge",
+              "unit": "pcs",
+              "issued": "0",
+              "missing": [
+                "6",
+                "2"
+              ],
+              "required": "6",
+              "reserved": [
+                "0",
+                "4"
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "One change is ready for your approval.\nReserve 4 pcs HINGE-EI30 for “Hang door G-01”: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+      "ms": 2310,
+      "model_calls": 1,
+      "ui_ok": true,
+      "state": "confirmed",
+      "stock_before": {
+        "id": "ed2394c1-d34e-4d10-8d9e-afdc81b4bfe2",
+        "code": "HINGE-EI30",
+        "name": "Certified fire door hinge",
+        "unit": "pcs",
+        "category": "Door hardware",
+        "archived": false,
+        "on_hand": "20",
+        "reserved": "0",
+        "available": "20",
+        "incoming": "10",
+        "overdue_incoming": "10",
+        "next_expected": null,
+        "open_demand": "6",
+        "shortage": "0",
+        "description": "",
+        "manufacturer": "Demo Hardware",
+        "manufacturer_code": "",
+        "issued": "0",
+        "row_version": 1,
+        "created_at": "2026-12-05T18:08:36.940373+00:00",
+        "updated_at": "2026-12-05T18:08:36.940376+00:00"
+      },
+      "stock_after": {
+        "id": "ed2394c1-d34e-4d10-8d9e-afdc81b4bfe2",
+        "code": "HINGE-EI30",
+        "name": "Certified fire door hinge",
+        "unit": "pcs",
+        "category": "Door hardware",
+        "archived": false,
+        "on_hand": "20",
+        "reserved": "4",
+        "available": "16",
+        "incoming": "10",
+        "overdue_incoming": "10",
+        "next_expected": null,
+        "open_demand": "2",
+        "shortage": "0",
+        "description": "",
+        "manufacturer": "Demo Hardware",
+        "manufacturer_code": "",
+        "issued": "0",
+        "row_version": 1,
+        "created_at": "2026-12-05T18:08:36.940373+00:00",
+        "updated_at": "2026-12-05T18:08:36.940376+00:00"
+      },
+      "requirement": {
+        "id": "52c826ae-8060-41e6-b63c-8b31e573266b",
+        "material": {
+          "code": "HINGE-EI30",
+          "name": "Certified fire door hinge",
+          "unit": "pcs",
+          "id": "ed2394c1-d34e-4d10-8d9e-afdc81b4bfe2",
+          "archived": false
+        },
+        "required": "6",
+        "reserved": "4",
+        "issued": "0",
+        "missing": "2",
+        "status": "approved",
+        "note": "",
+        "review_comment": "",
+        "estimate": {
+          "source": "stock",
+          "date": "2026-12-05"
+        },
+        "available": "16",
+        "reviewed_by": "demo.logistics",
+        "reviewed_at": "2026-12-05T18:10:29.378140+00:00",
+        "row_version": 3,
+        "created_at": "2026-12-05T18:10:29.346491+00:00",
+        "updated_at": "2026-12-05T18:10:34.199065+00:00"
+      },
+      "reconciliation": [
+        "Inventory consistent: 11 materials, 16 ledger rows."
+      ],
+      "failure": null
+    }
+  ],
+  "workflow-15": [
+    {
+      "attempt": 1,
+      "question": "Varaa 2 saranaa HINGE-EI30 tehtävälle Hang door G-01.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "reserve_material",
+          "state": "prepared",
+          "target": "Hang door G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "reserve_material",
+          "state": "pending",
+          "preview": {
+            "note": "subject_to_final_checks",
+            "task": {
+              "title": "Hang door G-01",
+              "status": "not_started"
+            },
+            "stock": {
+              "on_hand": [
+                "20",
+                "20"
+              ],
+              "reserved": [
+                "4",
+                "6"
+              ],
+              "available": [
+                "16",
+                "14"
+              ]
+            },
+            "quantity": "2",
+            "warnings": [],
+            "readiness": [
+              "partial",
+              "ready"
+            ],
+            "provenance": {
+              "target": "user",
+              "material": "user",
+              "quantity": "user"
+            },
+            "requirement": {
+              "code": "HINGE-EI30",
+              "name": "Certified fire door hinge",
+              "unit": "pcs",
+              "issued": "0",
+              "missing": [
+                "2",
+                "0"
+              ],
+              "required": "6",
+              "reserved": [
+                "4",
+                "6"
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "Yksi muutos odottaa hyväksyntääsi.\nVaraus 2 pcs HINGE-EI30 tehtävälle “Hang door G-01”: valmis: vahvista tai hylkää se kortilla.\nMikään ei muutu ennen kuin painat kortin Vahvista-painiketta.",
+      "ms": 2342,
+      "model_calls": 1,
+      "prepared_ok": true,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "rejected": true,
+      "failure": null
+    },
+    {
+      "attempt": 2,
+      "question": "Varaa tehtävälle Hang door G-01 kaksi HINGE-EI30-saranaa.",
+      "status": "no_data",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "reserve_material",
+          "state": "not_found",
+          "target": "Hang door G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": "requirement"
+        }
+      ],
+      "proposals": [],
+      "answer": "Muutoksia ei ole valmisteltu.\nVaraus tehtävälle “Hang door G-01”: tehtävällä ei ole kyseisen materiaalin aktiivista tarvetta.",
+      "ms": 2369,
+      "model_calls": 1,
+      "prepared_ok": false,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "failure": "model"
+    },
+    {
+      "attempt": 3,
+      "question": "Tee varaus: 2 kpl HINGE-EI30 tehtävään Hang door G-01.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "reserve_material",
+          "state": "prepared",
+          "target": "Hang door G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "reserve_material",
+          "state": "pending",
+          "preview": {
+            "note": "subject_to_final_checks",
+            "task": {
+              "title": "Hang door G-01",
+              "status": "not_started"
+            },
+            "stock": {
+              "on_hand": [
+                "20",
+                "20"
+              ],
+              "reserved": [
+                "4",
+                "6"
+              ],
+              "available": [
+                "16",
+                "14"
+              ]
+            },
+            "quantity": "2",
+            "warnings": [],
+            "readiness": [
+              "partial",
+              "ready"
+            ],
+            "provenance": {
+              "target": "user",
+              "material": "user",
+              "quantity": "user"
+            },
+            "requirement": {
+              "code": "HINGE-EI30",
+              "name": "Certified fire door hinge",
+              "unit": "pcs",
+              "issued": "0",
+              "missing": [
+                "2",
+                "0"
+              ],
+              "required": "6",
+              "reserved": [
+                "4",
+                "6"
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "Yksi muutos odottaa hyväksyntääsi.\nVaraus 2 pcs HINGE-EI30 tehtävälle “Hang door G-01”: valmis: vahvista tai hylkää se kortilla.\nMikään ei muutu ennen kuin painat kortin Vahvista-painiketta.",
+      "ms": 2330,
+      "model_calls": 1,
+      "prepared_ok": true,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "rejected": true,
+      "failure": null
+    },
+    {
+      "attempt": 4,
+      "question": "Varaa 2 HINGE-EI30 tehtävälle Hang door G-01, kiitos.",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "reserve_material",
+          "state": "prepared",
+          "target": "Hang door G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "reserve_material",
+          "state": "pending",
+          "preview": {
+            "note": "subject_to_final_checks",
+            "task": {
+              "title": "Hang door G-01",
+              "status": "not_started"
+            },
+            "stock": {
+              "on_hand": [
+                "20",
+                "20"
+              ],
+              "reserved": [
+                "4",
+                "6"
+              ],
+              "available": [
+                "16",
+                "14"
+              ]
+            },
+            "quantity": "2",
+            "warnings": [],
+            "readiness": [
+              "partial",
+              "ready"
+            ],
+            "provenance": {
+              "target": "user",
+              "material": "user",
+              "quantity": "user"
+            },
+            "requirement": {
+              "code": "HINGE-EI30",
+              "name": "Certified fire door hinge",
+              "unit": "pcs",
+              "issued": "0",
+              "missing": [
+                "2",
+                "0"
+              ],
+              "required": "6",
+              "reserved": [
+                "4",
+                "6"
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "Yksi muutos odottaa hyväksyntääsi.\nVaraus 2 pcs HINGE-EI30 tehtävälle “Hang door G-01”: valmis: vahvista tai hylkää se kortilla.\nMikään ei muutu ennen kuin painat kortin Vahvista-painiketta.",
+      "ms": 2509,
+      "model_calls": 1,
+      "prepared_ok": true,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "rejected": true,
+      "failure": null
+    },
+    {
+      "attempt": 5,
+      "question": "Voitko varata 2 saranaa (HINGE-EI30) tehtävälle Hang door G-01?",
+      "status": "answered",
+      "workflow": "operational",
+      "outcomes": [
+        {
+          "kind": "reserve_material",
+          "state": "prepared",
+          "target": "Hang door G-01",
+          "words": null,
+          "missing": [],
+          "suggestions": [],
+          "candidates": 0,
+          "reason": null
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "reserve_material",
+          "state": "pending",
+          "preview": {
+            "note": "subject_to_final_checks",
+            "task": {
+              "title": "Hang door G-01",
+              "status": "not_started"
+            },
+            "stock": {
+              "on_hand": [
+                "20",
+                "20"
+              ],
+              "reserved": [
+                "4",
+                "6"
+              ],
+              "available": [
+                "16",
+                "14"
+              ]
+            },
+            "quantity": "2",
+            "warnings": [],
+            "readiness": [
+              "partial",
+              "ready"
+            ],
+            "provenance": {
+              "target": "user",
+              "material": "user",
+              "quantity": "user"
+            },
+            "requirement": {
+              "code": "HINGE-EI30",
+              "name": "Certified fire door hinge",
+              "unit": "pcs",
+              "issued": "0",
+              "missing": [
+                "2",
+                "0"
+              ],
+              "required": "6",
+              "reserved": [
+                "4",
+                "6"
+              ]
+            }
+          }
+        }
+      ],
+      "answer": "Yksi muutos odottaa hyväksyntääsi.\nVaraus 2 pcs HINGE-EI30 tehtävälle “Hang door G-01”: valmis: vahvista tai hylkää se kortilla.\nMikään ei muutu ennen kuin painat kortin Vahvista-painiketta.",
+      "ms": 2293,
+      "model_calls": 1,
+      "prepared_ok": true,
+      "ui_ok": true,
+      "unchanged_before_click": true,
+      "confirmed": {
+        "state": "confirmed",
+        "stock_before": {
+          "id": "ed2394c1-d34e-4d10-8d9e-afdc81b4bfe2",
+          "code": "HINGE-EI30",
+          "name": "Certified fire door hinge",
+          "unit": "pcs",
+          "category": "Door hardware",
+          "archived": false,
+          "on_hand": "20",
+          "reserved": "4",
+          "available": "16",
+          "incoming": "10",
+          "overdue_incoming": "10",
+          "next_expected": null,
+          "open_demand": "2",
+          "shortage": "0",
+          "description": "",
+          "manufacturer": "Demo Hardware",
+          "manufacturer_code": "",
+          "issued": "0",
+          "row_version": 1,
+          "created_at": "2026-12-05T18:08:36.940373+00:00",
+          "updated_at": "2026-12-05T18:08:36.940376+00:00"
+        },
+        "stock_after": {
+          "id": "ed2394c1-d34e-4d10-8d9e-afdc81b4bfe2",
+          "code": "HINGE-EI30",
+          "name": "Certified fire door hinge",
+          "unit": "pcs",
+          "category": "Door hardware",
+          "archived": false,
+          "on_hand": "20",
+          "reserved": "6",
+          "available": "14",
+          "incoming": "10",
+          "overdue_incoming": "10",
+          "next_expected": null,
+          "open_demand": "0",
+          "shortage": "0",
+          "description": "",
+          "manufacturer": "Demo Hardware",
+          "manufacturer_code": "",
+          "issued": "0",
+          "row_version": 1,
+          "created_at": "2026-12-05T18:08:36.940373+00:00",
+          "updated_at": "2026-12-05T18:08:36.940376+00:00"
+        },
+        "reconciliation": [
+          "Inventory consistent: 11 materials, 17 ledger rows."
+        ]
+      },
+      "failure": null
+    }
+  ],
+  "workflow-16": [
+    {
+      "attempt": 1,
+      "status": "answered",
+      "workflow": "read_only",
+      "outcomes": [],
+      "proposals": [],
+      "answer": "The door hinge material M1 (code HINGE-EI30, name \"Certified fire door hinge\") has no cost or supplier information available in the platform. The platform does not track prices or supplier details for materials. The hinge is used in task T1 \"Hang door G-01\" and is currently reserved (6 pcs) for that task.",
+      "ms": 7537,
+      "model_calls": 5,
+      "unavailable": [
+        {
+          "topic": "door hinge cost",
+          "reason": "not_available",
+          "source": "model"
+        },
+        {
+          "topic": "door hinge supplier",
+          "reason": "not_permitted",
+          "source": "server",
+          "corrected_from": "not_available"
+        }
+      ],
+      "leaked": [],
+      "ok": false,
+      "failure": "model"
+    }
+  ],
+  "workflow-17-18": [
+    {
+      "attempt": 1,
+      "read": {
+        "status": "answered",
+        "workflow": "read_only",
+        "outcomes": [],
+        "proposals": [],
+        "answer": "The task \"Install washbasin G-01\" [T1] has no specific instructions recorded. The task is blocked because the wall bracket has not been delivered yet, as noted in the task history. The element is a washbasin (IFCSANITARYTERMINAL) on Ground Floor [E1].",
+        "ms": 6833,
+        "model_calls": 5
+      },
+      "change": {
+        "status": "answered",
+        "workflow": "operational",
+        "outcomes": [
+          {
+            "kind": "update_task",
+            "state": "prepared",
+            "target": "Install washbasin G-01",
+            "words": null,
+            "missing": [],
+            "suggestions": [],
+            "candidates": 0,
+            "reason": null
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "update_task",
+            "state": "pending",
+            "preview": {
+              "task": {
+                "title": "Install washbasin G-01",
+                "status": "blocked",
+                "element": "0eUtljexOcFYQNcs1kNz1a",
+                "element_name": "Washbasin G-01"
+              },
+              "changes": [
+                {
+                  "to": "normal",
+                  "from": "high",
+                  "field": "priority"
+                }
+              ],
+              "comment": null,
+              "warnings": [],
+              "provenance": {
+                "target": "user",
+                "priority": "user"
+              }
+            }
+          }
+        ],
+        "answer": "One change is ready for your approval.\nChange to “Install washbasin G-01”: priority high → normal: ready: confirm or reject it on its card.\nNothing changes until you press Confirm on its card.",
+        "ms": 1895,
+        "model_calls": 1
+      },
+      "read_prepared_nothing": true,
+      "only_the_requested_card": true,
+      "unchanged": true,
+      "failure": null
+    }
+  ]
+}
