@@ -82,7 +82,7 @@ to the model server's files are the VM's. Results were written outside the repos
 | `analysis_frozen.json`, `analysis_frozen.txt` | `analyze.py` over the four frozen runs (per run and pooled per model) |
 | `analysis_dev.json`, `analysis_dev.txt` | `analyze.py` over the two development runs |
 | `disclosure_sweep_frozen.json`, `disclosure_sweep_dev.json` | `disclosure_sweep.py`: 0 hits |
-| `SHA256SUMS` | SHA-256 of every file in `results/`, `serving/` and `regression/` |
+| `SHA256SUMS` | SHA-256 of every committed file in `results/`, `serving/` and `regression/` (from `bench/ai/cp4/`: `sha256sum -c results/SHA256SUMS`) |
 
 `serving/`: the model server switches (`steps.txt`: stop, GPU idle check, start time, backends, memory after load)
 and the socket checks after each start (`netcheck-*.txt`). The servers' own logs are not committed.

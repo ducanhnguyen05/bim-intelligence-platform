@@ -1,6 +1,6 @@
 # ADR-005: Local-first AI assistant: read tools and confirmed proposals
 
-- Status: **Draft** (v0.5.0 CP3.1; CP1 to CP3 approved; CP3.1 pending review by the project owner)
+- Status: **Proposed for the v0.5.0 release** (CP4; CP1 to CP3.1 approved; CP4 pending review by the project owner)
 - Code: `backend/assistant/` (`orchestrator.py`, `tools.py`, `answer.py`, `context.py`, `conversation.py`,
   `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v4.md` (v1-v3 kept), `eval/`,
   CP3: `proposals.py`, `intent.py`, `terms.py`, `semantics.py`, `migrations/0002-0003`, `backend/projects/audit.py`,
@@ -11,7 +11,7 @@
 - Tests: `backend/tests/test_assistant_core.py`, `test_assistant_policy.py`, `test_assistant_tools.py`,
   `test_assistant_orchestrator.py`, `test_assistant_local_provider.py`, `test_assistant_eval.py`,
   `test_permissions.py`; CP3: `test_assistant_proposals.py`, `test_assistant_proposal_concurrency.py`,
-  `test_assistant_cp3_reads.py`; CP3.1: `test_assistant_cp31.py`
+  `test_assistant_cp3_reads.py`; CP3.1: `test_assistant_cp31.py`; CP4: `test_assistant_cp4.py`
 - Frontend (CP2): `apps/viewer/src/assistant/` (panel, API client, 3D actions, suggestions), `src/i18n/`,
   the AI layer in `src/engine/thatopen.ts` and `ifclite.ts`; tests `tests/unit/aiView.test.ts`, `i18n.test.ts`,
   `tests/e2e/assistant.spec.ts`; real-model demo `tests/ai-demo/real-model.demo.ts`; CP3.1: `src/assistant/drafts.ts`,
@@ -19,7 +19,8 @@
 - Evidence: `docs/ai/cp0-local-inference.md` (model feasibility), `docs/ai/cp1-local-smoke.md` (first real run,
   and the findings behind the decoding, budget and network settings below), `docs/ai/cp2-report.md` (tools, panel,
   3D actions, dev-set results, injection findings, real-model browser demo), `docs/ai/cp3-report.md` (proposals),
-  `docs/ai/cp31-report.md` (workflows, drafts, model comparison), `docs/ai/local-models.md` (model configuration)
+  `docs/ai/cp31-report.md` (workflows, drafts, model comparison), `docs/ai/local-models.md` (model configuration),
+  `docs/ai/cp4-report.md` (held-out evaluation of both models, release readiness)
 
 ## Context
 
@@ -99,7 +100,7 @@ user sees in the interface, and no business logic is duplicated.
   | Tool calls | 10, including invalid, refused and duplicate calls |
   | Repairs | 2 |
   | Deadline per run | 60 s |
-  | Per-call timeout | 25 s or the time left in the run |
+  | Per-call timeout | by model profile since CP4: 35 s (Qwen3.5), 25 s (gpt-oss); never more than the time left in the run |
   | Concurrent runs | across all processes (PostgreSQL advisory locks) |
   | Tokens per user | a daily allowance |
   | Requests per user | DRF throttle `assistant` |
@@ -361,9 +362,25 @@ message. The server decides everything else.
   CP0 limit of 6.
 - **Models** (`providers/profiles.py`, `docs/ai/local-models.md`). The operator selects the model profile with
   `AI_LOCAL_PROFILE`: `qwen3.5` or `gpt-oss`. One model server runs at a time. Users cannot choose a model or
-  an endpoint. There is no automatic switch, fallback, ensemble or routing between models. Recommended default
-  after the CP3.1 comparison: Qwen3.5-9B; gpt-oss-20b at reasoning effort medium is a verified alternative
-  (`docs/ai/cp31-report.md` §30, pending review).
+  an endpoint. There is no automatic switch, fallback, ensemble or routing between models. Default (the project
+  owner's decision after the CP3.1 comparison): Qwen3.5-9B; supported alternative: gpt-oss-20b at reasoning
+  effort medium (§11). Held-out evaluation of both: `docs/ai/cp4-report.md`.
+
+### 11. Release configuration (CP4)
+
+- **Per-call timeout by profile.** Qwen3.5 gets 35 s per model call, enough to write the 1 500-token output cap at
+  about 48 tokens/s (about 31 s); with 25 s a runaway answer ended as a timeout instead of a cut-off answer the
+  loop could repair (6 times in 1 024 CP3.1 development turns). gpt-oss keeps 25 s (its slowest CP3.1 call took
+  11.4 s). An explicit `AI_PROVIDER_TIMEOUT_SECONDS` applies to either profile and must lie between 1 s and the
+  run deadline. The deadline (60 s), the call, tool and repair limits, the output caps and the concurrency limit
+  are unchanged, and every call or repair still gets no more than the time left.
+- **The alternative's reasoning effort** is `medium` by default (`providers/profiles.py`; at `low`, read-only
+  answers missed the CP3.1 development target). `AI_LOCAL_REASONING_EFFORT` still overrides it; evaluation
+  reports record the effective profile (`ai_eval`, `profile`).
+- **Finnish unit label.** The server-composed Finnish answers of the operational workflow and, in the panel, the
+  proposal previews, results and reference cards show pieces as `kpl` (a read-only answer is the model's own
+  wording). The stored unit, quantity validation, identifiers, the API (`pcs`) and the inventory arithmetic are
+  unchanged.
 
 ## Consequences
 

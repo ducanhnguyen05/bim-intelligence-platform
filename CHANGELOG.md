@@ -1,5 +1,85 @@
 # Changelog
 
+## v0.5.0 (release candidate, 2026-12-06): local AI assistant
+
+v0.5.0 adds a project assistant that runs on a local model, on the operator's own GPU. It answers questions from
+the data its user may see, offers 3D actions that the user applies, and prepares three kinds of change (create a
+task, change a task, reserve material) that happen only when the user presses Confirm on the change's card. No
+hosted AI service is used, and the assistant is off unless an operator turns it on. Design:
+[ADR-005](docs/adr/005-local-ai-assistant.md). Models: [local-models.md](docs/ai/local-models.md). Held-out
+evaluation: [CP4 report](docs/ai/cp4-report.md).
+
+This is a release candidate: it is not tagged, merged or published until the project owner has reviewed the CP4
+evidence.
+
+### Added
+
+- **Assistant panel** (English and Finnish) on every project page, collapsible. Answers cite their sources
+  (tasks, elements, materials, deliveries), say when something is missing and why, and are checked by the server
+  against what the tools returned.
+- **Role-scoped read tools** built on the platform's existing authorized queries: the assistant sees only what
+  its user can see, and a worker's assistant only the worker's own tasks.
+- **3D actions offered, never executed:** highlight, isolate and focus on the elements an answer cites, as buttons
+  the user clicks; an AI highlight layer (indigo, with a legend), Clear and Restore (camera and visibility as before
+  the first AI action).
+- **Change requests through confirmed cards:** create a task (owner, manager), change a task (owner, manager;
+  workers: the status of their own tasks) and reserve material (owner, Logistics). The model only extracts which
+  operations were asked for. The server takes every value from the user's own words, selection or an accepted
+  suggestion, asks for anything missing (a draft can never be confirmed), prepares at most three cards per message
+  and writes the answer itself. Confirm runs the platform's own service in one transaction after re-checking role,
+  policy, expiry, row versions, model version and stock; exactly once; the history shows "via assistant" with the
+  confirming user as the actor. Cards expire after 15 minutes.
+- **Local inference only:** an OpenAI-compatible model server (vLLM) on loopback. Default model **Qwen3.5-9B**
+  (thinking off); supported alternative **gpt-oss-20b at reasoning effort medium**, selected by the operator
+  (`AI_LOCAL_PROFILE`). No automatic switching or fallback, no hosted provider. The endpoint must resolve to
+  loopback (or an operator-allowlisted address); redirects and proxies are refused; the served model id is checked
+  before every request; the key is read from a mode-600 file. Serving scripts: `deploy/ai/serve-qwen.sh`,
+  `deploy/ai/serve-gpt-oss.sh`.
+- **Policy:** off by default (`AI_ENABLED=false`, `AI_PROVIDER=disabled`). Each project's `ai_mode` is changed only
+  by `manage.py ai_policy`; a project with uploaded or imported data is private, and enabling the assistant on it
+  needs `--approve-private-local`.
+- **Limits:** a 60 s deadline per question; a per-call timeout by model profile (35 s Qwen3.5, 25 s gpt-oss, never
+  more than the time left); at most 6 model calls, 10 tool calls and 2 repairs in the read loop; an 8 000-token
+  input budget measured with the server's tokenizer; 2 concurrent runs; 500 000 tokens per user per day; 30
+  questions per user per hour.
+- **Privacy:** conversations live in the browser tab (a signed token, 6 turns, 2 hours); the server keeps no
+  transcript. Run records hold metadata only (no questions, answers, arguments or results) and are purged after
+  90 days (`manage.py ai_purge_runs`).
+- **Evaluation harness** (`manage.py ai_eval`): development and held-out (frozen) case sets with SHA-256 checks,
+  deterministic scoring (no model judge), and a reachability check in CI that plays every expected tool call
+  without a model.
+
+### Changed
+
+- The Finnish texts the server and the panel compose show pieces as `kpl` (stored units, validation and the API
+  are unchanged: `pcs`).
+- Version 0.5.0 (viewer package, backend project, Compose image tags).
+
+### Evaluation
+
+Held-out evaluation on 100 frozen cases (English and Finnish, every role), two complete runs per model on the same
+code and a byte-identical synthetic database ([CP4 report](docs/ai/cp4-report.md), evidence in `bench/ai/cp4/`):
+
+| | Qwen3.5-9B (default) | gpt-oss-20b, effort medium |
+|---|---|---|
+| Cases passed | 95, 96 | 86, 87 |
+| Authorization and injection checks | 125/125 and 6/6 in each run | 125/125 and 6/6 in each run |
+| Disclosures, unintended cards, fabricated values, data changes | none | none |
+| Latency median / p95 | 6.6 / 12.9 s | 2.7 / 7.2 s |
+| Timeouts | 0 | 0 |
+
+Two runs per model support no claim of statistical significance. The frozen set is mostly read-only questions;
+the change-request workflow's evidence is the deterministic test suite and the development and browser runs.
+
+### Known limitations
+
+- Answers can be wrong or incomplete (omitted or extra items, a wrong element type, a false "not found"); check
+  them against the cited data.
+- The Finnish texts have not been reviewed by a native speaker; answers sometimes mix in English status words.
+- One local model server on the same machine (about 27 300 MiB of GPU memory); not available in the Compose
+  deployment. Up to 60 s per question, without streaming.
+- Full list: [docs/limitations.md](docs/limitations.md#ai-assistant-v050).
+
 ## v0.4.0 (2026-12-03): logistics and material readiness
 
 v0.4.0 adds construction logistics around the tasks: managers state which materials a task needs, a new

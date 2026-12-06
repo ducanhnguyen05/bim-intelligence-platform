@@ -15,7 +15,7 @@ IFC files) with construction management. It is built in milestones:
 | **Construction management** (v0.3.0) | **Implemented, tested and released.** Owner, manager, worker and viewer roles; tasks on individual building elements with full history; task status colours in 3D; manager and worker workspaces. |
 | **Deployment** (v0.3.0, extended in v0.4.0) | **Implemented and tested in CI.** Docker Compose with HTTPS, PostgreSQL 17, a separate ingestion worker, backup and restore, and an optional synthetic demo. |
 | **Logistics and material readiness** (v0.4.0) | **Implemented and tested.** A Logistics role; material catalog, deliveries and stock in an append-only inventory ledger; material requirements on tasks with review, reservation and issue; readiness and availability estimates for managers and workers; Excel import. |
-| AI assistant (v0.5.0) | **In development, not released.** A project assistant that runs on a local model (Qwen3.5-9B on the operator's own GPU through vLLM; off unless configured). It answers from the data the user may see, offers 3D actions that the user applies, and can prepare three kinds of change (create a task, change a task, reserve material) that happen only when the user presses Confirm on the change's card. Design: [ADR-005](docs/adr/005-local-ai-assistant.md); status: [CP3 report](docs/ai/cp3-report.md). No hosted AI service is used. |
+| **AI assistant** (v0.5.0) | **Release candidate: implemented and evaluated, not yet released.** A project assistant that runs on a local model on the operator's own GPU (vLLM; default Qwen3.5-9B, alternative gpt-oss-20b; off unless an operator enables it). It answers from the data the user may see, offers 3D actions that the user applies, and can prepare three kinds of change (create a task, change a task, reserve material) that happen only when the user presses Confirm on the change's card. Design: [ADR-005](docs/adr/005-local-ai-assistant.md); held-out evaluation: [CP4 report](docs/ai/cp4-report.md). No hosted AI service is used. |
 | Service manuals | **Planned, not implemented.** |
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
@@ -184,6 +184,25 @@ Signing out closes whatever model is open.
 gunicorn, a separate ingestion worker with memory and CPU limits, PostgreSQL 17, persistent volumes, secrets as
 files, health-checked startup, backup and restore scripts, and an optional demo. A CI job builds it and tests it
 end to end on every push ([how](deploy/README.md#how-it-is-verified)).
+
+### AI assistant (v0.5.0, release candidate)
+
+- **Local only.** The assistant talks to one model server (vLLM) on the same machine's loopback: Qwen3.5-9B by
+  default, or gpt-oss-20b at reasoning effort medium, chosen by the operator. There is no hosted provider, no
+  fallback and no automatic switching ([local-models.md](docs/ai/local-models.md)). It is off by default, per
+  server and per project (`manage.py ai_policy`), and it is not available in the Compose deployment
+  ([why](deploy/README.md#the-ai-assistant-off-in-this-deployment)).
+- **Answers from what the user may see.** Its read tools are the platform's own authorized queries, so a worker's
+  assistant sees only the worker's tasks. Answers cite tasks, elements, materials and deliveries; the server checks
+  every cited reference against what the tools returned. English and Finnish.
+- **3D actions are offered, never executed:** highlight, isolate or focus on the cited elements, applied only when
+  the user clicks, in an indigo AI layer with a legend; Clear and Restore.
+- **Changes only through confirmed cards.** Create a task, change a task, or reserve material: the server takes
+  every value from the user's own words or selection, asks for anything missing, and shows at most three cards.
+  Nothing changes until the requesting user presses Confirm; the platform's own service then runs once, after
+  re-checking permissions, versions and stock, and the history shows "via assistant".
+- **Bounded and private.** A 60 s deadline per question, limited model and tool calls, per-user token and question
+  limits. The server keeps no transcript; run records hold metadata only and are purged after 90 days.
 
 ## Quick start
 
@@ -388,11 +407,12 @@ for the limits this sets.
 
 | Suite | What | Command |
 |---|---|---|
-| Backend (pytest, real PostgreSQL), 862 tests | **v0.4.0:** the permission matrix extended to the Logistics role and every logistics route; ledger integrity through the API and through raw SQL (counters, append-only rows, per-kind references, cross-project references, deletions); receipt, correction, reserve, release, issue and return rules with idempotent request ids; the requirement lifecycle and its task history; readiness, at-risk and availability estimates; the Excel import (validation, located errors, preview, confirmation, duplicates, macros, external links, formulas, ZIP bombs, row limits); **concurrency tests with real parallel sessions** (last units reserved twice, double receipts, issue vs release, lowering vs reserving, ingestion or demotion vs reserving, two import confirmations, …); scans of every manager and worker response for supplier names, references and prices; `verify_inventory` after every scenario; the logistics demo. **v0.3.0:** the permission matrix over every API route for owner, manager, worker, viewer, stranger and anonymous users; membership rules (last owner, unassignment on removal or role change); every task status transition, required comments, history entries and their immutability (database trigger); a worker's data limited to their own tasks, including history after reassignment; database triggers refusing cross-project tasks; task-colour aggregation; removed and ambiguous elements, identity confirmation and its safeguards; row-version conflicts; **concurrency tests with real parallel sessions** (task creation vs. ingestion, reassignment vs. member removal, two last-owner demotions, two status updates, …); production settings from secret files, health check, worker heartbeat, demo data. **Earlier:** extraction golden test, upload validation and storage, ingestion transactions, revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, CSRF refusal on every state-changing route, the v0.2.1 review regression tests | `pytest` (in `backend/`) |
+| Backend (pytest, real PostgreSQL), 1,346 tests | **v0.5.0:** the assistant with scripted models: every read tool's authorization by role, the bounded loop (calls, tools, repairs, the deadline and per-call timeouts), grounded answers and references, conversation tokens, AI policy and data provenance, the local provider's endpoint checks, proposals (preparation, requester-only confirmation, expiry, staleness, exactly once under concurrency, audit), change requests with values only from the user's words, drafts, outcomes, and the frozen sets' reachability. **v0.4.0:** the permission matrix extended to the Logistics role and every logistics route; ledger integrity through the API and through raw SQL (counters, append-only rows, per-kind references, cross-project references, deletions); receipt, correction, reserve, release, issue and return rules with idempotent request ids; the requirement lifecycle and its task history; readiness, at-risk and availability estimates; the Excel import (validation, located errors, preview, confirmation, duplicates, macros, external links, formulas, ZIP bombs, row limits); **concurrency tests with real parallel sessions** (last units reserved twice, double receipts, issue vs release, lowering vs reserving, ingestion or demotion vs reserving, two import confirmations, …); scans of every manager and worker response for supplier names, references and prices; `verify_inventory` after every scenario; the logistics demo. **v0.3.0:** the permission matrix over every API route for owner, manager, worker, viewer, stranger and anonymous users; membership rules (last owner, unassignment on removal or role change); every task status transition, required comments, history entries and their immutability (database trigger); a worker's data limited to their own tasks, including history after reassignment; database triggers refusing cross-project tasks; task-colour aggregation; removed and ambiguous elements, identity confirmation and its safeguards; row-version conflicts; **concurrency tests with real parallel sessions** (task creation vs. ingestion, reassignment vs. member removal, two last-owner demotions, two status updates, …); production settings from secret files, health check, worker heartbeat, demo data. **Earlier:** extraction golden test, upload validation and storage, ingestion transactions, revision reconciliation, failure at every stage, worker crash/timeout/stale-job recovery, CSRF refusal on every state-changing route, the v0.2.1 review regression tests | `pytest` (in `backend/`) |
 | Backend corpus (local only), 11 tests | ingest every corpus file and compare with the IfcOpenShell reference | `pytest -m corpus` |
-| Unit (Vitest), 36 tests | property normalisation, spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison, task colours and legend, workspace routes | `npm test` |
+| Real-model evaluation (local only) | the assistant on a local model server: one pytest check, and the held-out evaluation itself ([CP4 report](docs/ai/cp4-report.md)) | `pytest -m ai_eval`; `manage.py ai_eval` |
+| Unit (Vitest), 57 tests | the assistant's AI view layer, English and Finnish texts, drafts and proposal cards; property normalisation, spatial tree conversion, file-type detection, render filtering, stored-vs-local comparison, task colours and legend, workspace routes | `npm test` |
 | Comparator (node:test), 4 tests | the benchmark's scoring logic | `node --test bench/compare.test.mjs` (repo root) |
-| End-to-end (Playwright), 32 tests | **v0.4.0:** the materials walkthrough with the manager, Logistics and the worker in separate browsers (request → review → shortage with estimate → partial delivery → reservation → ready → issue → ledger, then `verify_inventory`), with every manager and worker network response scanned for suppliers, references and prices; the Excel import, the delivery form and "No materials needed" in the browser. **v0.3.0:** the full manager → worker → manager workflow in two browsers; **task colours checked pixel by pixel** (each status, selection over a task colour, isolate, "No task colours" restoring the original pixels); a worker's network responses contain only their own tasks; access removed or changed while the page is open; historical versions show no colours; sign-out clears task data. **Earlier:** load, select, IFC data panel, hide/isolate/show all, error states, **no-egress proof** with detector self-checks, CSP enforcement, upload → ingest → reopen, stored data agrees with the viewer, signing out closes the open model | `npm run test:e2e` |
+| End-to-end (Playwright), 45 tests | **v0.5.0:** the assistant panel with the scripted test provider (answers, references, 3D actions, proposal cards, confirmation and rejection, drafts, collapsible panels). **v0.4.0:** the materials walkthrough with the manager, Logistics and the worker in separate browsers (request → review → shortage with estimate → partial delivery → reservation → ready → issue → ledger, then `verify_inventory`), with every manager and worker network response scanned for suppliers, references and prices; the Excel import, the delivery form and "No materials needed" in the browser. **v0.3.0:** the full manager → worker → manager workflow in two browsers; **task colours checked pixel by pixel** (each status, selection over a task colour, isolate, "No task colours" restoring the original pixels); a worker's network responses contain only their own tasks; access removed or changed while the page is open; historical versions show no colours; sign-out clears task data. **Earlier:** load, select, IFC data panel, hide/isolate/show all, error states, **no-egress proof** with detector self-checks, CSP enforcement, upload → ingest → reopen, stored data agrees with the viewer, signing out closes the open model | `npm run test:e2e` |
 | Documentation screenshots (Playwright, on demand) | seeds the demo data and captures screenshots 01–08 (`screenshots.spec.ts`), 09–17 (`logistics-demo.spec.ts`) and 18 (`logistics-import.spec.ts`) | `SCREENSHOTS=1 npx playwright test <spec>` |
 | Deployment (CI job `compose`) | builds and starts the Compose stack and tests it over HTTPS: health checks, authentication, proxy limits, upload and background ingestion, the manager → worker workflow (API and browser), the logistics workflow (roles, Excel template → upload → preview → confirmation, requirement, approval, partial receipt, reservation, worker readiness, issue, no commercial data for managers and workers, `verify_inventory`), persistence across restarts, backup → delete everything → restore with the stock and ledger checked again ([details](deploy/README.md#how-it-is-verified)) | GitHub Actions |
 | Lint and checks | ruff, migrations up to date, Django deployment checks, TypeScript `strict` | see [backend/README.md](backend/README.md), `npm run typecheck` |
@@ -496,6 +516,13 @@ The main limitations are listed below. The full list is in [docs/limitations.md]
   - web-ifc runs single-threaded.
 - **Ingestion:** memory grows with the file size (about 11 × the file); jobs above the configured limit fail
   rather than run. Rate limits keep counts consistent but are not denial-of-service protection.
+- **AI assistant** ([CP4 report](docs/ai/cp4-report.md), [local-models.md](docs/ai/local-models.md)):
+  - Its answers can be wrong or incomplete; check them against the cited data. It cannot delete tasks, change
+    roles or post receipts, issues or corrections.
+  - It needs a GPU with about 27 300 MiB of free memory (the measured peak of either model at the serving scripts'
+    0.85 memory setting on a 32 GB GPU) and one model server on the same machine; it is not available in the
+    Compose deployment.
+  - The Finnish texts have not been reviewed by a native speaker.
 
 ## Roadmap
 
@@ -505,10 +532,10 @@ v0.4.0 completes the platform's core flow: **IFC upload → verified element dat
 reviewed, reserved and issued for each task → each worker sees their elements in 3D and whether their materials
 are ready → the manager sees the progress.** The next milestones build on it:
 
-- **AI features (v0.5.0, in development):** the assistant above is built on these permission-checked read
+- **AI features (v0.5.0, release candidate):** the assistant above is built on these permission-checked read
   functions, so it sees only what its user can see, and its proposals run through the same services as the
-  application's own buttons, only after the user confirms them. The frozen-set evaluation and the release
-  documentation are still to come.
+  application's own buttons, only after the user confirms them. Its held-out evaluation is in the
+  [CP4 report](docs/ai/cp4-report.md); the release awaits the project owner's review.
 - **Service:** operation and maintenance information for installed elements.
 - **A unified interface update** once these modules exist, and a geometry cache so saved models open faster.
 

@@ -1,17 +1,18 @@
-# Known limitations (v0.4.0)
+# Known limitations (v0.5.0)
 
 Everything here was observed and measured on the test corpus (`corpus/manifest.json`) or the synthetic demo
 models. Viewer numbers are in [viewer-comparison.md](viewer-comparison.md) and
 `bench/results/regression-v0.3.0.json`; backend ingestion numbers are in `bench/results/ingest-v0.4.0.json`
 (earlier: `ingest-v0.3.0.json`, `ingest-v0.2.1.json`, `ingest-v0.2.0.json`). What v0.2.1 fixed, and what it left
 open, is in [review-v0.2.1.md](review-v0.2.1.md). The design of roles and tasks is in
-[ADR-003](adr/003-roles-tasks-and-history.md), and that of logistics in
-[ADR-004](adr/004-logistics-ledger-and-readiness.md).
+[ADR-003](adr/003-roles-tasks-and-history.md), that of logistics in
+[ADR-004](adr/004-logistics-ledger-and-readiness.md), and that of the AI assistant in
+[ADR-005](adr/005-local-ai-assistant.md); its held-out evaluation is in [cp4-report.md](ai/cp4-report.md).
 
 ## Scope (deliberately not in this version)
 
-- No service manuals and no AI features; they are later milestones. The logistics module is limited as described
-  [below](#logistics).
+- No service manuals; they are a later milestone. The logistics module and the AI assistant are limited as
+  described [below](#logistics) and [below](#ai-assistant-v050).
 - Construction management covers tasks on elements, their status and history, and progress. There is no task
   deletion or archiving, no scheduling (dependencies, Gantt), no notifications (email or push), no photos or
   attachments, no time tracking, no bulk assignment and no export (CSV, BCF).
@@ -199,6 +200,31 @@ See [deploy/README.md](../deploy/README.md#limitations). In short:
 - **The worker's health check notices a stuck worker only after about 30 minutes**, the per-file time limit.
 - The memory limits add up to about 7 GB (worker 4 GB, API 2 GB, database 1 GB); hosts with less memory need
   lower limits, and therefore a lower maximum IFC file size.
+- **The AI assistant is off** in the Compose deployment (no `AI_*` setting is passed; a model server on the host's
+  loopback is not reachable from the containers).
+
+## AI assistant (v0.5.0)
+
+Measured on the synthetic demo project: 100 held-out cases, two runs per model ([CP4 report](ai/cp4-report.md)).
+
+- **Answers can be wrong or incomplete.** Qwen3.5-9B (the default) passed 95 and 96 of 100 held-out cases;
+  gpt-oss-20b at reasoning effort medium (the alternative) 86 and 87. Observed errors: lists that omit an item or
+  add items outside the question (mostly labelled), a wrong element type, a false "not found", an incomplete list,
+  a missing 3D action, and answers from a task's summary without its details. Check answers against the data they
+  cite.
+- **Finnish** has not been reviewed by a native speaker. Answers sometimes contain English status words
+  ("estetty (blocked)"), misspellings, or (gpt-oss, once) a garbled rendering of an English instruction.
+- **Three kinds of change only:** create a task, change a task, reserve material. No deletion, role change,
+  receipt, issue, correction or import through the assistant; nothing runs without the requesting user's Confirm.
+  A misread request ("Määrää …", assign) can end in a question instead of the intended card.
+- **Local model only:** one model server (vLLM) on the same machine's loopback, about 27 300 MiB of GPU memory, one
+  model at a time, chosen by the operator; no hosted provider and no fallback. Not available in the Compose
+  deployment.
+- **Up to 60 s per question**, no streaming. Median 6.6 s with Qwen (p95 12.9 s), 2.7 s with gpt-oss (p95 7.2 s)
+  on the held-out set.
+- **Evaluation limits:** the held-out set is mostly read-only questions (2 change requests per run); the scorer
+  checks references and selected values, not the truth of every sentence, and not Finnish quality; two runs per
+  model support no claim of statistical significance.
 
 ## Benchmark-only engine (ifc-lite)
 
