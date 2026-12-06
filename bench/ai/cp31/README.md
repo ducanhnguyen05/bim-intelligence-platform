@@ -23,6 +23,9 @@ Development runs (`ai_eval` JSON; scoring v4 with v3 recorded as well, so the CP
 CP3), their logs, GPU samples and analyses; the smoke-test results. Reference date: every run on the evaluation
 database ran on the day after it was seeded (seed 2026-12-04, runs 2026-12-05 UTC), as CP3's final run did.
 
+*Corrected in CP4:* the `.log` files named below were never committed (`*.log` is ignored by git); the JSON
+files hold the runs' full results.
+
 | Files | What |
 |---|---|
 | `dev_cp31-qwen-run1…8.json` / `.log` | Qwen3.5-9B, T 0.7, thinking off. Runs 7 and 8 are on the final code `a949c1e`. The JSON records the prompts' versions and hashes and the settings, not the commit: the commit of every run is listed in report §17 (and, for the gpt-oss and final Qwen runs, in the notes written at the time) |

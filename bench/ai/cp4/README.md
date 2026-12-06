@@ -73,7 +73,7 @@ to the model server's files are the VM's. Results were written outside the repos
 | `oracle_frozen_v3.json`, `oracle_dev_v3.json` | The reachability check on the CP4 fixture (no model) |
 | `frozenqwen1.json`, `frozenqwen2.json`, `frozengptoss1.json`, `frozengptoss2.json` | **The four frozen runs** (`ai_eval` JSON: every case and turn with its checks, the answer, references, cards, usage and the tool trace; scoring v4, v3 recorded) |
 | `devqwen.json`, `devgptoss.json` | The pre-freeze development regression runs (`dev_v3`) |
-| `<run>.log` | `ai_eval`'s log: one metadata line per model run and per case (no questions or answers) |
+| `<run>.log` | **Not committed** (`*.log` is ignored by git): `ai_eval`'s log, one metadata line per model run and per case, kept on the VM in `/home/user/persistent/llm/cp4/results/`. Everything in it is also in the run's JSON |
 | `<run>.fixture.txt`, `<run>.before.json`, `<run>.after.json`, `<run>.state.txt` | The copy against the template before the run; the state before and after; the comparison (only AI run records may grow) |
 | `<run>.inventory-before.txt`, `<run>.inventory-after.txt` | `verify_inventory` before and after |
 | `gpu_<run>.csv` | `nvidia-smi` every second: time, memory used, utilisation |
