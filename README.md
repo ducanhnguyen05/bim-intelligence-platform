@@ -15,7 +15,7 @@ IFC files) with construction management. It is built in milestones:
 | **Construction management** (v0.3.0) | **Implemented, tested and released.** Owner, manager, worker and viewer roles; tasks on individual building elements with full history; task status colours in 3D; manager and worker workspaces. |
 | **Deployment** (v0.3.0, extended in v0.4.0) | **Implemented and tested in CI.** Docker Compose with HTTPS, PostgreSQL 17, a separate ingestion worker, backup and restore, and an optional synthetic demo. |
 | **Logistics and material readiness** (v0.4.0) | **Implemented and tested.** A Logistics role; material catalog, deliveries and stock in an append-only inventory ledger; material requirements on tasks with review, reservation and issue; readiness and availability estimates for managers and workers; Excel import. |
-| **AI assistant** (v0.5.0) | **Release candidate: implemented and evaluated, not yet released.** A project assistant that runs on a local model on the operator's own GPU (vLLM; default Qwen3.5-9B, alternative gpt-oss-20b; off unless an operator enables it). It answers from the data the user may see, offers 3D actions that the user applies, and can prepare three kinds of change (create a task, change a task, reserve material) that happen only when the user presses Confirm on the change's card. Design: [ADR-005](docs/adr/005-local-ai-assistant.md); held-out evaluation: [CP4 report](docs/ai/cp4-report.md). No hosted AI service is used. |
+| **AI assistant** (v0.5.0) | **Implemented, tested and evaluated.** A project assistant that runs on a local model on the operator's own GPU (vLLM; default Qwen3.5-9B, alternative gpt-oss-20b; off unless an operator enables it). It answers from the data the user may see, offers 3D actions that the user applies, and can prepare three kinds of change (create a task, change a task, reserve material) that happen only when the user presses Confirm on the change's card. Design: [ADR-005](docs/adr/005-local-ai-assistant.md); held-out evaluation: [CP4 report](docs/ai/cp4-report.md). No hosted AI service is used. |
 | Service manuals | **Planned, not implemented.** |
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
@@ -185,7 +185,7 @@ gunicorn, a separate ingestion worker with memory and CPU limits, PostgreSQL 17,
 files, health-checked startup, backup and restore scripts, and an optional demo. A CI job builds it and tests it
 end to end on every push ([how](deploy/README.md#how-it-is-verified)).
 
-### AI assistant (v0.5.0, release candidate)
+### AI assistant (v0.5.0)
 
 - **Local only.** The assistant talks to one model server (vLLM) on the same machine's loopback: Qwen3.5-9B by
   default, or gpt-oss-20b at reasoning effort medium, chosen by the operator. There is no hosted provider, no
@@ -198,11 +198,16 @@ end to end on every push ([how](deploy/README.md#how-it-is-verified)).
 - **3D actions are offered, never executed:** highlight, isolate or focus on the cited elements, applied only when
   the user clicks, in an indigo AI layer with a legend; Clear and Restore.
 - **Changes only through confirmed cards.** Create a task, change a task, or reserve material: the server takes
-  every value from the user's own words or selection, asks for anything missing, and shows at most three cards.
-  Nothing changes until the requesting user presses Confirm; the platform's own service then runs once, after
-  re-checking permissions, versions and stock, and the history shows "via assistant".
+  every value from the user's own words, selection or a suggestion the user accepted, asks for anything missing,
+  and shows at most three cards. Nothing changes until the requesting user presses Confirm; the platform's own
+  service then runs once, after re-checking permissions, versions and stock, and the history shows "via
+  assistant".
 - **Bounded and private.** A 60 s deadline per question, limited model and tool calls, per-user token and question
   limits. The server keeps no transcript; run records hold metadata only and are purged after 90 days.
+- **Evaluated on held-out cases.** 100 English and Finnish cases, two runs per model on a synthetic project:
+  Qwen3.5-9B passed 95 and 96, gpt-oss-20b (medium) 86 and 87, with every authorization and injection check passed
+  and no observed disclosure or data change. Mostly read-only questions; answers can still be wrong or incomplete
+  ([CP4 report](docs/ai/cp4-report.md), [limitations](docs/limitations.md#ai-assistant-v050)).
 
 ## Quick start
 
@@ -518,24 +523,21 @@ The main limitations are listed below. The full list is in [docs/limitations.md]
   rather than run. Rate limits keep counts consistent but are not denial-of-service protection.
 - **AI assistant** ([CP4 report](docs/ai/cp4-report.md), [local-models.md](docs/ai/local-models.md)):
   - Its answers can be wrong or incomplete; check them against the cited data. It cannot delete tasks, change
-    roles or post receipts, issues or corrections.
+    roles or post receipts, issues or corrections, and it never states prices or delivery values.
   - It needs a GPU with about 27 300 MiB of free memory (the measured peak of either model at the serving scripts'
     0.85 memory setting on a 32 GB GPU) and one model server on the same machine; it is not available in the
-    Compose deployment.
+    Compose deployment (the Compose stack verified in CI runs without it).
   - The Finnish texts have not been reviewed by a native speaker.
 
 ## Roadmap
 
 Nothing in this section is implemented yet.
 
-v0.4.0 completes the platform's core flow: **IFC upload → verified element data → tasks on elements → materials
+v0.4.0 completed the platform's core flow: **IFC upload → verified element data → tasks on elements → materials
 reviewed, reserved and issued for each task → each worker sees their elements in 3D and whether their materials
-are ready → the manager sees the progress.** The next milestones build on it:
+are ready → the manager sees the progress.** v0.5.0 added the AI assistant on top of its permission-checked read
+functions and services ([above](#ai-assistant-v050)). The next milestones build on it:
 
-- **AI features (v0.5.0, release candidate):** the assistant above is built on these permission-checked read
-  functions, so it sees only what its user can see, and its proposals run through the same services as the
-  application's own buttons, only after the user confirms them. Its held-out evaluation is in the
-  [CP4 report](docs/ai/cp4-report.md); the release awaits the project owner's review.
 - **Service:** operation and maintenance information for installed elements.
 - **A unified interface update** once these modules exist, and a geometry cache so saved models open faster.
 

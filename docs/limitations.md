@@ -207,24 +207,34 @@ See [deploy/README.md](../deploy/README.md#limitations). In short:
 
 Measured on the synthetic demo project: 100 held-out cases, two runs per model ([CP4 report](ai/cp4-report.md)).
 
-- **Answers can be wrong or incomplete.** Qwen3.5-9B (the default) passed 95 and 96 of 100 held-out cases;
-  gpt-oss-20b at reasoning effort medium (the alternative) 86 and 87. Observed errors: lists that omit an item or
-  add items outside the question (mostly labelled), a wrong element type, a false "not found", an incomplete list,
-  a missing 3D action, and answers from a task's summary without its details. Check answers against the data they
-  cite.
+- **Answers can be wrong or incomplete.** Qwen3.5-9B (the default) passed 95 and 96 of 100 held-out cases (191 of
+  200 executions of the same 100 cases); gpt-oss-20b at reasoning effort medium (the alternative) 86 and 87 (173
+  of 200). Observed errors: filtered lists that omit an item or add items outside the question (mostly labelled),
+  a wrong element type, a false "not found", an incomplete list, a missing 3D action, and (mostly gpt-oss) answers
+  from a task's summary without its details. Check answers against the records they cite.
 - **Finnish** has not been reviewed by a native speaker. Answers sometimes contain English status words
   ("estetty (blocked)"), misspellings, or (gpt-oss, once) a garbled rendering of an English instruction.
+- **No prices through the assistant.** Unit prices and delivery values are recorded and shown to owners and
+  Logistics in the application (see Logistics above), but no assistant tool returns them, for any role: the
+  assistant answers that they are not available (owners, Logistics) or not permitted (other roles). Supplier names
+  and delivery references of open deliveries are available to owners' and Logistics users' assistants only.
 - **Three kinds of change only:** create a task, change a task, reserve material. No deletion, role change,
   receipt, issue, correction or import through the assistant; nothing runs without the requesting user's Confirm.
   A misread request ("Määrää …", assign) can end in a question instead of the intended card.
 - **Local model only:** one model server (vLLM) on the same machine's loopback, about 27 300 MiB of GPU memory, one
-  model at a time, chosen by the operator; no hosted provider and no fallback. Not available in the Compose
-  deployment.
-- **Up to 60 s per question**, no streaming. Median 6.6 s with Qwen (p95 12.9 s), 2.7 s with gpt-oss (p95 7.2 s)
-  on the held-out set.
-- **Evaluation limits:** the held-out set is mostly read-only questions (2 change requests per run); the scorer
-  checks references and selected values, not the truth of every sentence, and not Finnish quality; two runs per
-  model support no claim of statistical significance.
+  model at a time, chosen by the operator; no hosted provider and no fallback.
+- **Not in the standard Compose deployment.** The assistant is off by default, and the Compose stack (verified in
+  CI) runs without it; CI does not verify an assistant in containers or on a GPU. There is no GPU-enabled container
+  setup, public AI endpoint, hosted demo or production-readiness assessment of the assistant.
+- **Up to 60 s per question**, no streaming. Median per held-out run: 6.4 and 6.6 s with Qwen (p95 of both runs
+  12.9 s), 2.9 and 2.4 s with gpt-oss (p95 7.2 s).
+- **Evaluation limits:** the held-out set is mostly read-only questions (2 change requests per run, never
+  confirmed), so its pass rate is not an operational success rate; confirmation and concurrency are covered by
+  deterministic tests and earlier browser workflows. The scorer checks references and selected values, not the
+  truth of every sentence or Finnish quality. It matches text without Unicode normalisation (correct gpt-oss
+  answers to two cases, in three executions, failed on typographic hyphens or spaces), and its grounding checks are
+  strict. The official scores are not adjusted for either. Two runs per model support no claim of statistical
+  significance, and no observed result guarantees immunity to prompt injection.
 
 ## Benchmark-only engine (ifc-lite)
 

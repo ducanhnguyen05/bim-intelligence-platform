@@ -1,6 +1,6 @@
 # ADR-005: Local-first AI assistant: read tools and confirmed proposals
 
-- Status: **Proposed for the v0.5.0 release** (CP4; CP1 to CP3.1 approved; CP4 pending review by the project owner)
+- Status: **Accepted** (2026-12-06, v0.5.0; CP1 to CP4 approved by the project owner)
 - Code: `backend/assistant/` (`orchestrator.py`, `tools.py`, `answer.py`, `context.py`, `conversation.py`,
   `handles.py`, `policy.py`, `limits.py`, `schema.py`, `providers/`, `prompts/system_v4.md` (v1-v3 kept), `eval/`,
   CP3: `proposals.py`, `intent.py`, `terms.py`, `semantics.py`, `migrations/0002-0003`, `backend/projects/audit.py`,
@@ -389,9 +389,9 @@ message. The server decides everything else.
 - One synchronous request per question (up to 60 s). There is no streaming; the panel shows elapsed time and can
   cancel.
 - Running it needs an operator-started model server (`deploy/ai/serve-qwen.sh`). It starts in about 7 minutes cold
-  or 1.5 minutes warm, needs about 27 GB of GPU memory, and keeps every socket on loopback. The gpt-oss-20b server
-  (`deploy/ai/serve-gpt-oss.sh`) starts in about 2.7 minutes cold or 1 minute warm, with the same memory and
-  loopback limits.
+  or 1.5 minutes warm, needs about 27 300 MiB of GPU memory (measured peak), and keeps every socket on loopback.
+  The gpt-oss-20b server (`deploy/ai/serve-gpt-oss.sh`) starts in about 2.7 minutes cold or 1 minute warm, with the
+  same memory and loopback limits.
 - Prompt injection is contained, not prevented. Authorization does not depend on the model, so an injection
   cannot reach data outside the user's role. Within the role it can still steer what the model reads and suggests
   (CP1 smoke run 6). CP2 limits the effect: 3D actions run only on the user's click, on server-resolved targets.

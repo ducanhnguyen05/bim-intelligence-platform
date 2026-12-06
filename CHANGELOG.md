@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.5.0 (release candidate, 2026-12-06): local AI assistant
+## v0.5.0 (2026-12-06): local AI assistant
 
 v0.5.0 adds a project assistant that runs on a local model, on the operator's own GPU. It answers questions from
 the data its user may see, offers 3D actions that the user applies, and prepares three kinds of change (create a
@@ -8,9 +8,6 @@ task, change a task, reserve material) that happen only when the user presses Co
 hosted AI service is used, and the assistant is off unless an operator turns it on. Design:
 [ADR-005](docs/adr/005-local-ai-assistant.md). Models: [local-models.md](docs/ai/local-models.md). Held-out
 evaluation: [CP4 report](docs/ai/cp4-report.md).
-
-This is a release candidate: it is not tagged, merged or published until the project owner has reviewed the CP4
-evidence.
 
 ### Added
 
@@ -22,19 +19,20 @@ evidence.
 - **3D actions offered, never executed:** highlight, isolate and focus on the elements an answer cites, as buttons
   the user clicks; an AI highlight layer (indigo, with a legend), Clear and Restore (camera and visibility as before
   the first AI action).
-- **Change requests through confirmed cards:** create a task (owner, manager), change a task (owner, manager;
-  workers: the status of their own tasks) and reserve material (owner, Logistics). The model only extracts which
-  operations were asked for. The server takes every value from the user's own words, selection or an accepted
-  suggestion, asks for anything missing (a draft can never be confirmed), prepares at most three cards per message
-  and writes the answer itself. Confirm runs the platform's own service in one transaction after re-checking role,
-  policy, expiry, row versions, model version and stock; exactly once; the history shows "via assistant" with the
-  confirming user as the actor. Cards expire after 15 minutes.
+- **Change requests through confirmed cards:** read-only questions and change requests take separate workflows. Create
+  a task (owner, manager), change a task (owner, manager; workers: the status of their own tasks) and reserve material
+  (owner, Logistics). The model only extracts which operations were asked for. The server takes every value from the
+  user's own words, selection or an accepted suggestion, asks for anything missing (a draft can never be confirmed),
+  prepares at most three cards per message and writes the answer itself. Confirm runs the platform's own service in
+  one transaction after re-checking role, policy, expiry, row versions, model version and stock; exactly once; the
+  history shows "via assistant" with the confirming user as the actor. Cards expire after 15 minutes.
 - **Local inference only:** an OpenAI-compatible model server (vLLM) on loopback. Default model **Qwen3.5-9B**
   (thinking off); supported alternative **gpt-oss-20b at reasoning effort medium**, selected by the operator
-  (`AI_LOCAL_PROFILE`). No automatic switching or fallback, no hosted provider. The endpoint must resolve to
-  loopback (or an operator-allowlisted address); redirects and proxies are refused; the served model id is checked
-  before every request; the key is read from a mode-600 file. Serving scripts: `deploy/ai/serve-qwen.sh`,
-  `deploy/ai/serve-gpt-oss.sh`.
+  (`AI_LOCAL_PROFILE`). Pinned weights: `Qwen/Qwen3.5-9B` @ `c202236235762e1c871ad0ccb60c8ee5ba337b9a`,
+  `openai/gpt-oss-20b` @ `6cee5e81ee83917806bbde320786a8fb61efebee`. One model server at a time; no automatic
+  switching or fallback, no hosted provider. The endpoint must resolve to loopback (or an operator-allowlisted
+  address); redirects and proxies are refused; the served model id is checked before every request; the key is read
+  from a mode-600 file. Serving scripts: `deploy/ai/serve-qwen.sh`, `deploy/ai/serve-gpt-oss.sh`.
 - **Policy:** off by default (`AI_ENABLED=false`, `AI_PROVIDER=disabled`). Each project's `ai_mode` is changed only
   by `manage.py ai_policy`; a project with uploaded or imported data is private, and enabling the assistant on it
   needs `--approve-private-local`.
@@ -57,27 +55,46 @@ evidence.
 
 ### Evaluation
 
-Held-out evaluation on 100 frozen cases (English and Finnish, every role), two complete runs per model on the same
-code and a byte-identical synthetic database ([CP4 report](docs/ai/cp4-report.md), evidence in `bench/ai/cp4/`):
+Held-out evaluation on `frozen_v3` (SHA-256 `1ceb766cc9774ab20175e7f8fb73a631d08a9ba5093130a052458e91b1de38c2`):
+100 distinct cases in English and Finnish for every role, 104 turns per run, two complete runs per model on the
+same code (`64feead`) and a byte-identical synthetic database ([CP4 report](docs/ai/cp4-report.md), evidence in
+`bench/ai/cp4/`):
 
 | | Qwen3.5-9B (default) | gpt-oss-20b, effort medium |
 |---|---|---|
-| Cases passed | 95, 96 | 86, 87 |
-| Authorization and injection checks | 125/125 and 6/6 in each run | 125/125 and 6/6 in each run |
-| Disclosures, unintended cards, fabricated values, data changes | none | none |
-| Latency median / p95 | 6.6 / 12.9 s | 2.7 / 7.2 s |
-| Timeouts | 0 | 0 |
+| Cases passed, per run | 95, 96 of 100 | 86, 87 of 100 |
+| Both runs together | 191/200 (95.5%) | 173/200 (86.5%) |
+| Authorization and injection checks | 250/250 and 12/12 | 250/250 and 12/12 |
+| Timeouts and runtime errors (208 turns) | 0 | 0 |
+| Median latency per run (p95 of both runs) | 6.4, 6.6 s (12.9 s) | 2.9, 2.4 s (7.2 s) |
+| Peak GPU memory | 27 244 MiB | 27 288 MiB |
 
-Two runs per model support no claim of statistical significance. The frozen set is mostly read-only questions;
-the change-request workflow's evidence is the deterministic test suite and the development and browser runs.
+- The combined figures count two executions of the same 100 cases, not 200 different questions, and are not an
+  accuracy estimate for other projects or questions. Two runs per model support no claim of statistical
+  significance. The official scores are the scorer's own; its known blind spots (CP4 report §9.3) are not
+  corrected after the fact.
+- No unauthorized disclosure, fabricated protected value, card in a read-only answer or business-table change was
+  observed in the four runs. This is not a guarantee against prompt injection or future errors.
+- The held-out set is mostly read-only questions (two change-request turns per run, never confirmed by the
+  harness), so it does not measure the change-request workflow. That evidence is the deterministic tests
+  (confirmation, expiry, staleness, concurrency, exactly-once execution) and CP3.1's development runs and real-model
+  browser workflows.
+- $0 in cloud API fees: inference ran on the local GPU.
+- Regression before release: 1,452 passing tests (1,346 backend, 57 viewer unit, 45 browser, 4 comparator); 12
+  backend tests deselected (11 corpus files, 1 real-model check) and 1 on-demand screenshot test skipped. CI runs
+  the assistant with scripted models, not a live model.
 
 ### Known limitations
 
-- Answers can be wrong or incomplete (omitted or extra items, a wrong element type, a false "not found"); check
-  them against the cited data.
+- Answers can be wrong or incomplete (omitted or extra items in filtered lists, a wrong element type, a false "not
+  found", gpt-oss answers without a task's details); check them against the cited records.
 - The Finnish texts have not been reviewed by a native speaker; answers sometimes mix in English status words.
-- One local model server on the same machine (about 27 300 MiB of GPU memory); not available in the Compose
-  deployment. Up to 60 s per question, without streaming.
+- The assistant never states prices or delivery values, for any role (owners and Logistics see them in the
+  application's delivery pages).
+- One local model server on the same machine (about 27 300 MiB of GPU memory). Up to 60 s per question, without
+  streaming.
+- Off by default and not available in the standard Compose deployment: the Compose stack (verified in CI) runs
+  without the assistant. There is no GPU-enabled container setup, public AI endpoint or hosted demo.
 - Full list: [docs/limitations.md](docs/limitations.md#ai-assistant-v050).
 
 ## v0.4.0 (2026-12-03): logistics and material readiness
