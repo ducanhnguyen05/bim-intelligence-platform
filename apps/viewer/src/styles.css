@@ -366,3 +366,70 @@ body.assistant-open .app-overlay { right: var(--ai-w); }
 .proposal[data-state="confirmed"], .proposal[data-state="rejected"], .proposal[data-state="expired"] { border-left-color: #94a3b8; }
 .ai-legend { position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #fff; border: 1px solid #c7d2fe; font-size: 13px; box-shadow: 0 4px 12px rgba(15, 23, 42, .08); }
 .ai-legend .swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--ai); display: inline-block; }
+
+/* ---- v0.6.0: property tabs and the service pages ------------------------------------------------------------ */
+.prop-tabs { display: flex; gap: 2px; margin: 0 0 10px; border-bottom: 1px solid var(--line); }
+.prop-tabs button { font: inherit; font-size: 13px; padding: 5px 10px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); cursor: pointer; }
+.prop-tabs button:hover { color: var(--fg); }
+.prop-tabs button[aria-selected="true"] { color: #1e3a8a; border-bottom-color: var(--accent); font-weight: 600; }
+.prop-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.prop-tabs .count { margin-left: 5px; padding: 0 6px; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: 11px; font-weight: 600; }
+[role="tabpanel"] > .element-tasks { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Service states are words on a tint; the tint only helps to scan. Not used in the 3D view. */
+.svc-badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 4px; background: #f1f5f9; color: #334155; white-space: nowrap; }
+.svc-badge.in_progress, .svc-badge.submitted { background: #e0e7ff; color: #3730a3; }
+.svc-badge.blocked, .svc-badge.cond-poor, .svc-badge.out_of_service, .svc-badge.review-rejected { background: #fee2e2; color: #991b1b; }
+.svc-badge.awaiting_review, .svc-badge.needs_clarification, .svc-badge.cond-fair, .svc-badge.review-pending { background: #fef3c7; color: #78350f; }
+.svc-badge.completed, .svc-badge.accepted, .svc-badge.answered, .svc-badge.cond-good, .svc-badge.in_service, .svc-badge.review-approved { background: #dcfce7; color: #166534; }
+
+/* Whole words in table columns; only a word wider than the table is broken. */
+.service .task-table td { overflow-wrap: break-word; }
+.service a.btn, .element-service a.btn { text-decoration: none; }
+.service .filters input[type="search"] { width: 300px; max-width: 100%; }
+.service h3 { font-size: 15px; margin: 0 0 6px; }
+.service h4, .element-service h4 { font-size: 13px; margin: 12px 0 4px; }
+.svc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.service .svc-head h3 { font-size: 18px; margin: 0; overflow-wrap: anywhere; }
+.service .svc-facts { grid-template-columns: minmax(110px, max-content) 1fr; gap: 4px 16px; margin: 8px 0; }
+.svc-prose { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.svc-section { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.svc-fold { margin: 10px 0; }
+.svc-fold > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--accent); }
+.svc-fold[open] { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.service .form-error:not(:empty), .service-notice { margin: 8px 0; }
+
+.svc-form { max-width: 820px; }
+.svc-form input:not([type="checkbox"]), .svc-form select, .svc-form textarea { width: 100%; }
+.svc-form .check { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; }
+.svc-form fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0; padding: 6px 10px 10px; min-width: 0; }
+.svc-form legend { font-size: 13px; padding: 0 4px; }
+.svc-checklist-editor .line { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+.svc-checklist-editor .line .check { flex: none; }
+.svc-answers .line { display: grid; grid-template-columns: minmax(0, 1.4fr) 140px minmax(0, 1fr); gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+.svc-ask { max-width: 560px; }
+.svc-ask textarea { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.svc-ask .status-comment .btn { justify-self: start; }
+
+.svc-record { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.svc-record a, .service td a, .service .task-card a, .svc-facts a { color: var(--accent); }
+.svc-checklist { list-style: none; margin: 0; padding: 0; }
+.svc-checklist li { display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; max-width: 520px; padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.svc-checklist li div { flex-basis: 100%; }
+.svc-checklist .res-not_ok { color: var(--err); }
+.svc-amendments { margin-top: 8px; padding: 6px 10px; border-left: 3px solid #6366f1; background: #f8fafc; }
+.svc-amendments h4 { margin: 0 0 2px; }
+.svc-events { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.svc-events li { padding: 6px 0; border-bottom: 1px dotted var(--line); overflow-wrap: anywhere; }
+.svc-events .comment { color: #334155; font-style: italic; }
+.svc-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.svc-column { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-height: 120px; }
+.svc-column .task-card a { overflow-wrap: anywhere; font-size: 14px; }
+@media (max-width: 900px) {
+  .svc-board { grid-template-columns: 1fr; }
+  .svc-answers .line { grid-template-columns: 1fr; }
+}
+/* In the narrow property panel */
+.side .svc-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.side .svc-fold { margin: 10px 0 0; }

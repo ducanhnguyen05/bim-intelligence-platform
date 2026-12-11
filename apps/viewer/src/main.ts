@@ -1,4 +1,4 @@
-import { api, USABLE, type Me, type Task, type Version } from "./api/client";
+import { api, USABLE, type Me, type StoredElement, type Task, type Version } from "./api/client";
 import { compareWithLocal, storedToElementInfo } from "./api/stored";
 import type { LoadResult, SpatialNode, ViewerEngine } from "./engine/ViewerEngine";
 import { looksLikeIfcStep, looksLikeZip } from "./ifc/header";
@@ -8,6 +8,10 @@ import { Workspace } from "./tasks/workspace";
 import { el, link } from "./ui/dom";
 import { renderMembers, renderTasks, roleLabel, workspaceTabs, type WorkspaceContext } from "./ui/workspacePages";
 import { renderLogistics } from "./logistics/pages";
+import { elementMaterials } from "./logistics/elementMaterials";
+import { elementService } from "./service/elementSection";
+import { renderService } from "./service/pages";
+import { initialTab, propertyTabs, type PropTab, renderPropertyTabs } from "./ui/propertyTabs";
 import { markTreeSelection, renderElementInfo, renderTree } from "./ui/propertyPanel";
 import { storedSection } from "./ui/storedPanel";
 import { descendantElements, indexSpatial } from "./ui/tree-model";
@@ -75,6 +79,9 @@ let selected: string | null = null;
 /** The Name of the selected element, for the assistant's context line (null: unknown or none). */
 let selectedName: string | null = null;
 let selectionToken = 0;
+/** The property tab the user chose last (kept while the page is open), and what the open tabs keep refreshing. */
+let chosenTab: PropTab | null = null;
+let stopSections: () => void = () => {};
 /** Incremented by every open and by closeModel(): work started for an older value is discarded. */
 let openSeq = 0;
 /** Engine model changes (load, unload) run one at a time: a closed load may still be finishing. */
@@ -278,6 +285,7 @@ async function signOut() {
 }
 
 function showHint(text: string) {
+  stopSections();
   const p = document.createElement("p");
   p.className = "muted";
   p.textContent = text;
@@ -310,6 +318,7 @@ async function selectElement(globalId: string | null) {
   selectedName = info && info.name.status === "present" ? info.name.value : null;
   panel.render();
   const node = spatialIndex.get(globalId);
+  stopSections();
   renderElementInfo(propsEl, info, node ? { containedElements: descendantElements(node).length } : {});
   if (source.kind === "saved") {
     const versionId = source.version.id;
@@ -319,17 +328,44 @@ async function selectElement(globalId: string | null) {
       const cmp = stored && info ? compareWithLocal(storedToElementInfo(stored), info) : null;
       propsEl.append(storedSection(stored, cmp));
       window.__bim1.lastStored = { globalId, stored, comparison: cmp };
-      // Tasks first, right after the element's identity: for managers and workers they are the point of selecting it.
-      const tasks = taskLayer.elementSection(globalId, stored);
-      if (tasks) {
-        const basics = propsEl.querySelector(":scope > dl, :scope > .kv");
-        if (basics) basics.after(tasks);
-        else propsEl.prepend(tasks);
-      }
+      showPropertyTabs(source.version, globalId, stored);
     } catch (err) {
       if (token === selectionToken) propsEl.append(storedSection(null, null, `Stored data unavailable: ${errorMessage(err)}`));
     }
   }
+}
+
+/** Puts what the panel shows into the IFC tab and adds the other tabs the caller's role has in this project. */
+function showPropertyTabs(version: Version, globalId: string, stored: StoredElement | null) {
+  const role = ws.project && ws.project.id === openProjectId ? ws.role : null;
+  if (!role || !openProjectId) return;
+  const ifc = el("div");
+  ifc.append(...[...propsEl.children].filter((c) => !c.classList.contains("sel-title")));
+  const panels: [PropTab, HTMLElement][] = [];
+  const stops: (() => void)[] = [];
+  let setCount: (tab: PropTab, n: number) => void = () => {};
+  for (const tab of propertyTabs(role)) {
+    const panel = tab === "ifc" ? ifc : el("div");
+    if (tab === "tasks") {
+      const tasks = taskLayer.elementSection(globalId, stored);
+      if (tasks) panel.append(tasks);
+    } else if (tab !== "ifc") {
+      const section =
+        tab === "service"
+          ? elementService(ws, openProjectId, version, globalId, stored, (n) => setCount("service", n))
+          : elementMaterials(ws, role, openProjectId, version, globalId, stored);
+      panel.append(section.node);
+      stops.push(section.stop);
+    }
+    panels.push([tab, panel]);
+  }
+  const tabs = renderPropertyTabs(panels, initialTab(panels.map(([id]) => id), chosenTab), (tab) => (chosenTab = tab));
+  setCount = tabs.setCount;
+  stopSections = () => {
+    for (const stop of stops) stop();
+    stopSections = () => {};
+  };
+  propsEl.append(...tabs.nodes);
 }
 
 function errorMessage(err: unknown): string {
@@ -535,6 +571,7 @@ document.addEventListener("keydown", (e) => {
 // ---- signed-in pages (hash routes) ---------------------------------------------------------
 
 let pageCleanup: () => void = () => {};
+let routeSeq = 0;
 /** An element to select and frame once its model is open (from "Show in 3D" on a task). */
 let pendingFocus: { modelId: string; globalId: string | null } | null = null;
 
@@ -629,6 +666,7 @@ const workspaceCtx: WorkspaceContext = {
 };
 
 async function route() {
+  const seq = ++routeSeq;
   pageCleanup();
   pageCleanup = () => {};
   const r = parseRoute(location.hash);
@@ -665,6 +703,10 @@ async function route() {
     pageCleanup = await renderTasks(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "tasks"), r.taskId ?? null);
   } else if (r.tab === "logistics") {
     pageCleanup = await renderLogistics(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "logistics"), r.path ?? []);
+  } else if (r.tab === "service") {
+    const done = await renderService(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "service"), r.path ?? []);
+    if (seq !== routeSeq) return done(); // another page was opened while this one loaded
+    pageCleanup = done;
   } else if (r.tab === "members") {
     pageCleanup = await renderMembers(overlayBody, workspaceCtx, project, projectHeader(project, pageCtx, "members"));
   } else pageCleanup = await renderProject(overlayBody, pageCtx, project.id);
@@ -716,7 +758,12 @@ const applyLanguage = () => {
   if (clear) clear.textContent = t("va.clear");
   if (restore) restore.textContent = t("va.restore");
 };
-onLangChange(applyLanguage);
+onLangChange(() => {
+  applyLanguage();
+  // The service texts are translated too: redraw them (an unsent form on the page starts again).
+  if (!overlay.hidden && overlayBody.querySelector(".service, [data-testid=service-summary]")) void route();
+  else if (overlay.hidden && selected && propsEl.querySelector(".element-service")) void selectElement(selected);
+});
 applyLanguage();
 btn.account.addEventListener("click", () => (location.hash = me?.authenticated ? "#/projects" : "#/login"));
 btn.save.addEventListener("click", () => (location.hash = "#/projects"));

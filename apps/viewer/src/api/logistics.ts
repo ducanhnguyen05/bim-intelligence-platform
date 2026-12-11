@@ -299,7 +299,7 @@ export const logistics = {
     request<TaskMaterials>("POST", `/api/requirements/${id}/review/`, { row_version: rowVersion, decision, comment }),
   queue: (
     projectId: string,
-    params: { review?: string; readiness?: string; material?: string; missing?: boolean; at_risk?: boolean; reserved_on_completed?: boolean; page?: number } = {},
+    params: { review?: string; readiness?: string; material?: string; missing?: boolean; at_risk?: boolean; reserved_on_completed?: boolean; bim_object?: string; page?: number } = {},
   ) =>
     request<Page<TaskMaterials>>(
       "GET",
@@ -307,6 +307,7 @@ export const logistics = {
         review: params.review,
         readiness: params.readiness,
         material: params.material,
+        bim_object: params.bim_object,
         missing: params.missing ? "1" : undefined,
         at_risk: params.at_risk ? "1" : undefined,
         reserved_on_completed: params.reserved_on_completed ? "1" : undefined,

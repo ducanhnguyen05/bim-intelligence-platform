@@ -1,5 +1,8 @@
 /** English interface texts (the default). fi.ts must have exactly the same keys (checked by the type system). */
+import { serviceEn } from "./service.en";
+
 export const en = {
+  ...serviceEn,
   // --- top bar and navigation ---
   "nav.open": "Open IFC…",
   "nav.fit": "Fit",

@@ -1,11 +1,13 @@
 /**
- * English and Finnish texts for the assistant, the viewer controls and the main navigation (v0.5.0).
+ * English and Finnish texts for the assistant, the viewer controls, the main navigation (v0.5.0) and the service pages
+ * (v0.6.0, in service.en.ts and service.fi.ts).
  *
  * - English is the default, so every page reads as before until the user switches.
  * - The choice is kept in localStorage ("bim.lang") and announced to subscribers, which redraw.
  * - Only interface texts are translated. Values from the server stay as they are: IFC classes, GlobalIds,
  *   material codes, delivery references, usernames, task titles and element names are never translated.
- * - The rest of the application (task, logistics and account pages) stays English for now.
+ * - The rest of the application (task, logistics and account pages) stays English for now, and so
+ *   do the server's error messages.
  * - The Finnish texts have not been reviewed by a native speaker.
  */
 import { en } from "./en";

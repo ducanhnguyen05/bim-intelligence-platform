@@ -2,7 +2,7 @@
  * Project workspace pages: navigation, Tasks (management for owners and managers, "My tasks" for workers) and
  * Members. Rendered in the page overlay above the viewer, so the 3D model stays loaded while they are open.
  */
-import { api, type IfcModelDto, type Member, type Priority, type Project, type ReadinessCounts, type Role, type Task, type TaskDetail, type TaskFilters } from "../api/client";
+import { api, type IfcModelDto, type Member, type Priority, type Project, type ReadinessCounts, type Released, type Role, type Task, type TaskDetail, type TaskFilters } from "../api/client";
 import { STATUS_LABEL, STATUSES, type TaskStatus } from "../tasks/colors";
 import { isManager } from "../tasks/model";
 import {
@@ -19,6 +19,7 @@ import type { Workspace } from "../tasks/workspace";
 import { managerMaterials, workerMaterials } from "../logistics/taskMaterials";
 import { READINESS_LABEL, READINESS_STATES, readinessBadge } from "../logistics/views";
 import { busy, button, el, errorLine, labelled, link, message, select } from "./dom";
+import { hasService, managesService } from "../service/model";
 import { t } from "../i18n";
 
 export interface WorkspaceContext {
@@ -30,7 +31,7 @@ export interface WorkspaceContext {
   focusElement(modelId: string, globalId: string): Promise<void>;
 }
 
-export type Tab = "overview" | "model" | "tasks" | "logistics" | "members";
+export type Tab = "overview" | "model" | "tasks" | "logistics" | "service" | "members";
 
 
 /** Owners and Logistics members work in the Logistics workspace. */
@@ -57,6 +58,7 @@ export function workspaceTabs(project: Project, active: Tab | null): HTMLElement
   if (isManager(project.role)) tab("tasks", t("tab.tasks"), `${base}/tasks`);
   else if (project.role === "worker") tab("tasks", t("tab.myTasks"), `${base}/tasks`);
   if (hasLogistics(project.role)) tab("logistics", t("tab.logistics"), `${base}/logistics`);
+  if (hasService(project.role)) tab("service", t(managesService(project.role) ? "tab.service" : "tab.myWork"), `${base}/service`);
   if (isManager(project.role)) tab("members", t("tab.members"), `${base}/members`);
   return nav;
 }
@@ -440,7 +442,17 @@ async function renderMyTasks(root: HTMLElement, ctx: WorkspaceContext, project: 
 
 // ---- members --------------------------------------------------------------------------------
 
-const ROLES: [Role, string][] = [["worker", "Worker"], ["manager", "Manager"], ["logistics", "Logistics"], ["viewer", "Viewer"], ["owner", "Owner"]];
+const ROLES: [Role, string][] = [["worker", "Worker"], ["manager", "Manager"], ["logistics", "Logistics"], ["viewer", "Viewer"], ["facility_manager", "Facility Manager"], ["technician", "Service Technician"], ["owner", "Owner"]];
+
+/** "2 open task(s), 1 work order(s)": what the server released when somebody left a role, or null. */
+function releasedText(r: Released): string | null {
+  const parts = [
+    r.unassigned_tasks ? `${r.unassigned_tasks} open task(s)` : "",
+    r.unassigned_work_orders ? `${r.unassigned_work_orders} service work order(s)` : "",
+    r.cleared_responsibilities ? `the responsibility for ${r.cleared_responsibilities} asset(s)` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}
 
 export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, project: Project, head: HTMLElement): Promise<() => void> {
   let stopped = false;
@@ -466,7 +478,7 @@ export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, pr
     });
   });
   const intro = owner
-    ? el("p", "Add people who already have an account, by their exact username. Workers receive tasks; managers create and assign them; Logistics manages materials, stock and deliveries.", "muted")
+    ? el("p", "Add people who already have an account, by their exact username. Workers receive tasks; managers create and assign them; Logistics manages materials, stock and deliveries. Facility managers run service work on registered equipment; service technicians do the work assigned to them. Approving service work takes two people: a facility manager or owner other than the one who did or submitted it.", "muted")
     : el("p", "Only the project owner can change members.", "muted");
   root.replaceChildren(head, intro, ...(owner ? [form] : []), err, tableEl);
 
@@ -476,7 +488,8 @@ export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, pr
       if (stopped) return;
       const tbody = el("tbody");
       const hr = el("tr");
-      for (const h of ["Member", "Role", "Open tasks", ""]) hr.append(el("th", h));
+      const service = members.some((m) => m.open_work_order_count !== undefined);
+      for (const h of ["Member", "Role", "Open tasks", ...(service ? ["Open work orders"] : []), ""]) hr.append(el("th", h));
       for (const m of members) tbody.append(memberRow(m));
       const thead = el("thead");
       thead.append(hr);
@@ -497,7 +510,8 @@ export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, pr
         err.textContent = "";
         try {
           const r = await api.changeRole(project.id, m.user_id, sel.value as Role);
-          if (r.unassigned_tasks) err.textContent = `${r.unassigned_tasks} open task(s) of ${m.username} are now unassigned.`;
+          const released = releasedText(r);
+          if (released) err.textContent = `${released} of ${m.username} are now unassigned.`;
           await ctx.ws.changed();
         } catch (e) {
           sel.value = m.role;
@@ -508,7 +522,8 @@ export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, pr
       actions.append(
         button("Remove…", () => {
           const confirmBox = el("span", undefined, "confirm-box");
-          const warn = m.open_task_count ? ` Their ${m.open_task_count} open task(s) will become unassigned.` : "";
+          const work = releasedText({ unassigned_tasks: m.open_task_count, unassigned_work_orders: m.open_work_order_count });
+          const warn = work ? ` Their ${work} will become unassigned.` : "";
           confirmBox.append(
             el("span", `Remove ${m.username}?${warn} `, "small"),
             button("Remove", async () => {
@@ -526,7 +541,8 @@ export async function renderMembers(root: HTMLElement, ctx: WorkspaceContext, pr
         }, "btn small"),
       );
     } else roleCell.append(roleLabel(m.role));
-    tr.append(el("td", m.username), roleCell, el("td", String(m.open_task_count)), actions);
+    const orders = m.open_work_order_count === undefined ? [] : [el("td", String(m.open_work_order_count))];
+    tr.append(el("td", m.username), roleCell, el("td", String(m.open_task_count)), ...orders, actions);
     return tr;
   }
 

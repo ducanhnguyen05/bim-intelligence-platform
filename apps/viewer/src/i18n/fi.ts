@@ -1,7 +1,9 @@
 /** Finnish interface texts. Not reviewed by a native speaker yet (v0.5.0 CP2). Same keys as en.ts. */
 import type { en } from "./en";
+import { serviceFi } from "./service.fi";
 
 export const fi: Record<keyof typeof en, string> = {
+  ...serviceFi,
   // --- yläpalkki ja navigointi ---
   "nav.open": "Avaa IFC…",
   "nav.fit": "Sovita",

@@ -23,6 +23,15 @@ const SUGGESTIONS: Record<Role, Record<Lang, string[]>> = {
     en: ["How many doors are in the model?", "Show the windows on the First Floor.", "Which models does the project have?"],
     fi: ["Montako ovea mallissa on?", "Näytä ikkunat kerroksessa First Floor.", "Mitä malleja projektissa on?"],
   },
+  // The assistant answers these roles from the model only: it has no service tools (v0.6.0 CP1).
+  facility_manager: {
+    en: ["How many doors are in the model?", "Show the windows on the First Floor."],
+    fi: ["Montako ovea mallissa on?", "Näytä ikkunat kerroksessa First Floor."],
+  },
+  technician: {
+    en: ["How many doors are in the model?", "Show the windows on the First Floor."],
+    fi: ["Montako ovea mallissa on?", "Näytä ikkunat kerroksessa First Floor."],
+  },
 };
 
 export function suggestions(role: Role | null, lang: Lang): string[] {

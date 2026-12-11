@@ -8,6 +8,8 @@ import { STATUS_LABEL, STATUSES } from "../tasks/colors";
 import { formatDate, isManager } from "../tasks/model";
 import { summaryCards } from "../tasks/taskViews";
 import { logistics } from "../api/logistics";
+import { hasService } from "../service/model";
+import { serviceOverview } from "../service/pages";
 import { roleLabel, workspaceTabs, type Tab } from "./workspacePages";
 
 export type Route =
@@ -17,14 +19,14 @@ export type Route =
   | { kind: "project"; id: string; tab: Tab; taskId?: string; path?: string[] }
   | { kind: "version"; id: string };
 
-const TABS: Tab[] = ["overview", "model", "tasks", "logistics", "members"];
+const TABS: Tab[] = ["overview", "model", "tasks", "logistics", "service", "members"];
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "login") return { kind: "login" };
   if (parts[0] === "projects" && parts[1]) {
     const tab = TABS.includes(parts[2] as Tab) ? (parts[2] as Tab) : "overview";
-    if (tab === "logistics") return { kind: "project", id: parts[1], tab, path: parts.slice(3) };
+    if (tab === "logistics" || tab === "service") return { kind: "project", id: parts[1], tab, path: parts.slice(3) };
     return tab === "tasks" && parts[3] ? { kind: "project", id: parts[1], tab, taskId: parts[3] } : { kind: "project", id: parts[1], tab };
   }
   if (parts[0] === "projects") return { kind: "projects" };
@@ -192,7 +194,7 @@ export async function renderProjects(root: HTMLElement, ctx: PageContext): Promi
     if (!projects.length) list.append(el("li", "No projects yet. Create one above.", "muted"));
     for (const p of projects) {
       const li = el("li");
-      li.append(link(p.name, `#/projects/${p.id}`), el("span", `${p.model_count} model(s) · ${p.role ?? ""}`, "muted"));
+      li.append(link(p.name, `#/projects/${p.id}`), el("span", `${p.model_count} model(s) · ${p.role?.replace("_", " ") ?? ""}`, "muted"));
       list.append(li);
     }
   } catch (ex) {
@@ -365,6 +367,7 @@ async function logisticsOverview(project: Project): Promise<HTMLElement> {
 async function overviewSummary(project: Project): Promise<HTMLElement | null> {
   if (isManager(project.role)) return summaryCards(await api.summary(project.id));
   if (project.role === "logistics") return logisticsOverview(project);
+  if (hasService(project.role)) return serviceOverview(project); // owners had the project summary above
   if (project.role !== "worker") return null;
   const s = await api.mySummary(project.id);
   const wrap = el("section", undefined, "summary");

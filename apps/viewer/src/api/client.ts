@@ -26,7 +26,7 @@ export interface Me {
   signup_enabled: boolean;
 }
 
-export type Role = "owner" | "manager" | "logistics" | "worker" | "viewer";
+export type Role = "owner" | "manager" | "logistics" | "worker" | "viewer" | "facility_manager" | "technician";
 
 export interface Project {
   id: string;
@@ -126,6 +126,15 @@ export interface Member {
   username: string;
   role: Role;
   open_task_count: number;
+  /** Active service work orders; only sent to owners and facility managers. */
+  open_work_order_count?: number;
+}
+
+/** What a role change or removal released: work that now needs somebody else. Service counts only when not zero. */
+export interface Released {
+  unassigned_tasks: number;
+  unassigned_work_orders?: number;
+  cleared_responsibilities?: number;
 }
 
 export interface TaskElement {
@@ -341,9 +350,9 @@ export const api = {
   addMember: (projectId: string, username: string, role: Role) =>
     request<Member>("POST", `/api/projects/${projectId}/members/`, { username, role }),
   changeRole: (projectId: string, userId: number, role: Role) =>
-    request<{ member: Member; unassigned_tasks: number }>("PATCH", `/api/projects/${projectId}/members/${userId}/`, { role }),
+    request<{ member: Member } & Released>("PATCH", `/api/projects/${projectId}/members/${userId}/`, { role }),
   removeMember: (projectId: string, userId: number) =>
-    request<{ unassigned_tasks: number }>("DELETE", `/api/projects/${projectId}/members/${userId}/`),
+    request<Released>("DELETE", `/api/projects/${projectId}/members/${userId}/`),
 
   tasks: (projectId: string, filters: TaskFilters = {}) =>
     request<Page<Task>>("GET", `/api/projects/${projectId}/tasks/${query(filters)}`),
