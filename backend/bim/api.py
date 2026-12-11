@@ -53,6 +53,24 @@ class ElementDetailSerializer(serializers.ModelSerializer):
         read_only_fields = [f.name for f in ElementSnapshot._meta.fields]
 
 
+REVIEWER_DETAILS = {"by", "by_id", "note"}
+
+
+def without_reviewer(reasons: list[dict]) -> list[dict]:
+    """Review reasons with the facts about the element (codes, versions, dates), without who reviewed it and what
+    they wrote: that is construction review data (ADR-006)."""
+    return [
+        {k: without_reviewer(v) if k == "previous_reasons" else v for k, v in r.items() if k not in REVIEWER_DETAILS}
+        for r in reasons
+    ]
+
+
+def object_json(data: dict, user, project) -> dict:
+    if not access.can(access.role_in(user, project), "identity.review_details"):
+        data["review_reasons"] = without_reviewer(data["review_reasons"])
+    return data
+
+
 def usable_version(user, pk):
     version = access.get_version(user, pk)
     if not version.is_usable:
@@ -98,7 +116,9 @@ class ElementDetailView(APIView):
             ).get(version=version, global_id=global_id)
         except ElementSnapshot.DoesNotExist as exc:
             raise Http404 from exc
-        return Response(ElementDetailSerializer(snap).data)
+        data = ElementDetailSerializer(snap).data
+        object_json(data["bim_object"], request.user, version.model.project)
+        return Response(data)
 
 
 class BimObjectView(APIView):
@@ -117,7 +137,7 @@ class BimObjectView(APIView):
             .order_by("version__number")
             .values_list("version__number", "version_id")
         )
-        data = BimObjectSerializer(obj).data
+        data = object_json(BimObjectSerializer(obj).data, request.user, model.project)
         data["versions"] = [{"number": n, "id": str(v)} for n, v in appearances]
         return Response(data)
 

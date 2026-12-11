@@ -34,10 +34,11 @@ class AssistantStatusView(APIView):
         role = access.role_in(request.user, project)
         decision = policy.decide(project)
         provider = decision.provider
+        supported = bool(tools.registry(role))
         body = {
             "server": provider is not None,  # the server has the assistant switched on at all (else: no panel)
-            "enabled": decision.enabled,
-            "code": decision.code,
+            "enabled": decision.enabled and supported,
+            "code": decision.code if supported else "ai_role_unsupported",
             "tools": tools.registry(role) if decision.enabled else [],
             "proposal_tools": list(tools.PROPOSAL_TOOLS.get(role, ())) if decision.enabled else [],
             "proposal_minutes": proposals.lifetime().seconds // 60,

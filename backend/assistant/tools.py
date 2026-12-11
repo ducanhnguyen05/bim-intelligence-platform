@@ -20,6 +20,7 @@ Role registry (a role never even sees the schema of a tool it cannot use; the ap
   get_material_risks          x      x         x          -          -
   get_incoming_deliveries     x      -         x          -          -     (suppliers, delivery references)
   list_assignable_workers     x      x         -          -          -
+Facility managers and technicians (v0.6.0) have the viewer's tools: IFC data only, no tasks, logistics or service data.
 Prices and delivery values are never returned by any tool, for any role.
 """
 
@@ -54,6 +55,7 @@ from .schema import relax, validate
 
 log = logging.getLogger(__name__)
 Role = ProjectMembership.Role
+SERVICE_ROLES = (Role.FACILITY_MANAGER, Role.TECHNICIAN)
 
 MAX_RESULT_BYTES = 6000  # per tool result, serialized
 DEFAULT_LIMIT, MAX_LIMIT, MAX_PAGE = 20, 50, 10
@@ -563,7 +565,10 @@ def get_project_summary(ctx: RunContext, args: dict) -> Result:
                                               "incoming_lines", "overdue_lines", "tasks")}  # fmt: skip
     if ctx.role == Role.VIEWER:
         out["note"] = "Your role (viewer) includes the 3D models and their element data, not tasks or logistics."
-    if ctx.role != Role.VIEWER:
+    if ctx.role in SERVICE_ROLES:
+        out["note"] = ("Your role includes the 3D models and their element data here. Service assets, work orders and "
+                       "records are on the project's Service page; the assistant cannot read them.")  # fmt: skip
+    if ctx.role in (Role.OWNER, Role.MANAGER, Role.WORKER, Role.LOGISTICS):
         out["readiness"] = readiness_legend(readiness.STATES)
     return _single(out)
 
@@ -572,7 +577,7 @@ def get_project_summary(ctx: RunContext, args: dict) -> Result:
 
 GLOBAL_ID = r"^[0-9A-Za-z_$]{22}$"
 MAX_PROPERTIES = 40
-_ELEMENT_TASKS = {Role.OWNER: "all", Role.MANAGER: "all", Role.WORKER: "own"}
+_ELEMENT_TASKS = {Role.OWNER: "all", Role.MANAGER: "all", Role.WORKER: "own"}  # other roles: no tasks
 
 
 def get_element_schema(ctx: RunContext) -> dict:
@@ -1008,6 +1013,9 @@ ROLE_TOOLS = {
     Role.LOGISTICS: ("search_elements", "get_element", "get_task", "get_project_summary", "search_materials",
                      "get_material_risks", "get_incoming_deliveries"),
     Role.VIEWER: ("search_elements", "get_element", "get_project_summary"),
+    # Service roles (v0.6.0): the IFC data every member may read. The assistant has no service tools yet.
+    Role.FACILITY_MANAGER: ("search_elements", "get_element", "get_project_summary"),
+    Role.TECHNICIAN: ("search_elements", "get_element", "get_project_summary"),
 }  # fmt: skip
 
 
@@ -1017,6 +1025,8 @@ PROPOSAL_TOOLS = {
     Role.LOGISTICS: ("propose_reservation",),
     Role.WORKER: ("propose_update_task",),
     Role.VIEWER: (),
+    Role.FACILITY_MANAGER: (),
+    Role.TECHNICIAN: (),
 }  # fmt: skip
 
 

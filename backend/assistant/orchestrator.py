@@ -124,12 +124,19 @@ PROMPTS = {route.READ: context.PROMPT_VERSION, route.OPERATIONAL: extraction.PRO
            route.CHAT_CONFIRMATION: ""}  # fmt: skip
 
 
+def _require_tools(role: str) -> None:
+    """Fail closed: a role nobody decided about has no registered tools, and then nothing is sent to a model."""
+    if not tools.registry(role):
+        raise AssistantError(403, "ai_role_unsupported", "The assistant is not available for your role.")
+
+
 def ask(req: Ask) -> dict:
     project = access.get_project(req.user, req.project_id)  # 404 for non-members
     role = access.role_in(req.user, project)
     decision = policy.decide(project)
     if not decision.enabled:
         raise policy.DISABLED
+    _require_tools(role)
     provider = decision.provider
     action = req.draft_action
     question = "" if action is not None and req.question in (None, "") else _question(req.question)
@@ -354,6 +361,7 @@ def targets(user, project_id, token, refs, session_key) -> dict:
     decision = policy.decide(project)
     if not decision.enabled:
         raise policy.DISABLED
+    _require_tools(role)
     if not isinstance(refs, list) or not 0 < len(refs) <= MAX_TARGET_REFS or not all(isinstance(r, str) for r in refs):
         raise AssistantError(400, "invalid_refs", f"Give 1 to {MAX_TARGET_REFS} references.")
     try:

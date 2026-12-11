@@ -9,6 +9,7 @@ from assistant import api as assistant_api
 from bim import api as bim_api
 from logistics import api as logistics_api
 from projects import api
+from service import api as service_api
 from tasks import api as tasks_api
 
 
@@ -94,6 +95,39 @@ urlpatterns = [
         "api/projects/<uuid:pk>/logistics/summary/",
         logistics_api.LogisticsSummaryView.as_view(),
         name="logistics-summary",
+    ),
+    # service management (v0.6.0, ADR-006)
+    path("api/projects/<uuid:pk>/service/summary/", service_api.SummaryView.as_view(), name="service-summary"),
+    path("api/projects/<uuid:pk>/service/people/", service_api.PeopleView.as_view(), name="service-people"),
+    path("api/projects/<uuid:pk>/assets/", service_api.AssetListView.as_view(), name="asset-list"),
+    path("api/projects/<uuid:pk>/assets/bulk/", service_api.AssetBulkView.as_view(), name="asset-bulk"),
+    path("api/assets/<uuid:pk>/", service_api.AssetDetailView.as_view(), name="asset-detail"),
+    path("api/assets/<uuid:pk>/retire/", service_api.AssetRetireView.as_view(), name="asset-retire"),
+    path("api/assets/<uuid:pk>/replace/", service_api.AssetReplaceView.as_view(), name="asset-replace"),
+    path("api/projects/<uuid:pk>/work-orders/", service_api.OrderListView.as_view(), name="work-order-list"),
+    path("api/work-orders/<uuid:pk>/", service_api.OrderDetailView.as_view(), name="work-order-detail"),
+    path("api/work-orders/<uuid:pk>/status/", service_api.OrderStatusView.as_view(), name="work-order-status"),
+    path("api/work-orders/<uuid:pk>/submit/", service_api.OrderSubmitView.as_view(), name="work-order-submit"),
+    path("api/work-orders/<uuid:pk>/review/", service_api.OrderReviewView.as_view(), name="work-order-review"),
+    path("api/projects/<uuid:pk>/service-records/", service_api.RecordListView.as_view(), name="service-record-list"),
+    path("api/service-records/<uuid:pk>/", service_api.RecordDetailView.as_view(), name="service-record-detail"),
+    path(
+        "api/service-records/<uuid:pk>/amendments/",
+        service_api.RecordAmendmentsView.as_view(),
+        name="service-record-amendments",
+    ),
+    path(
+        "api/projects/<uuid:pk>/service-requests/", service_api.RequestListView.as_view(), name="service-request-list"
+    ),
+    path("api/service-requests/<uuid:pk>/", service_api.RequestDetailView.as_view(), name="service-request-detail"),
+    path(
+        "api/service-requests/<uuid:pk>/decide/", service_api.RequestDecideView.as_view(), name="service-request-decide"
+    ),
+    path("api/service-requests/<uuid:pk>/reply/", service_api.RequestReplyView.as_view(), name="service-request-reply"),
+    path(
+        "api/service-requests/<uuid:pk>/withdraw/",
+        service_api.RequestWithdrawView.as_view(),
+        name="service-request-withdraw",
     ),
     # assistant (v0.5.0, ADR-005)
     path("api/projects/<uuid:pk>/assistant/", assistant_api.AssistantStatusView.as_view(), name="assistant-status"),

@@ -66,6 +66,18 @@ ROLE_SCOPE = {
             "materials, stock and deliveries",
         ],  # fmt: skip
     },
+    **dict.fromkeys(
+        ("facility_manager", "technician"),
+        {
+            "you_can_see": "the BIM models and their elements",
+            "restricted_for_your_role": [
+                "construction tasks, assignees and deadlines",
+                "materials, stock, suppliers, deliveries and prices",
+            ],
+            "not_available_to_the_assistant_yet": "service assets, work orders, requests and completion records (the "
+            "user finds them on the project's Service page)",
+        },
+    ),
 }
 
 
@@ -77,6 +89,8 @@ PROPOSE_SCOPE = {
     "logistics": "stock reservations for approved material requirements (no task changes)",
     "worker": "status changes of your own assigned tasks, with a comment where required (no other fields)",
     "viewer": "nothing (your role is read-only)",
+    "facility_manager": "nothing (the assistant cannot change service work)",
+    "technician": "nothing (the assistant cannot change service work)",
 }
 
 
