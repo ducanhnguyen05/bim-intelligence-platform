@@ -1,14 +1,16 @@
 # Project handover
 
-Last update: 2026-12-11 (v0.6.0 CP0 decisions approved; no application code changed).
+Last update: 2026-12-11 (v0.6.0 CP0.1 done: PostgreSQL 16.16; no application code changed).
 Agent rules are in [CLAUDE.md](../CLAUDE.md). Machine paths, scripts, backups and private models are in the private
 handover outside Git (CLAUDE.md says where).
 
 ## Baseline
 - Released version **v0.5.0**: branch `main`, tag `v0.5.0`, commit `677768f`.
-- v0.6.0: design approved, **nothing implemented**. The [approved decisions](service/cp0-approved-decisions.md) apply; the
-  [CP0 review](service/cp0-architecture-review.md) is the research behind them.
-- Authorized now: **CP0.1 only**, the upgrade of the native development database. CP1 is not authorized.
+- v0.6.0: design approved, **no feature implemented**. Work is on the local branch `feature/v0.6.0-service-management`.
+  The [approved decisions](service/cp0-approved-decisions.md) apply; the [CP0 review](service/cp0-architecture-review.md)
+  is the research behind them.
+- CP0.1, the upgrade of the native development database, is finished and waits for the owner's review
+  ([report](service/cp01-postgresql-upgrade.md)). CP1 is not authorized.
 
 ## Implemented (v0.1.0 to v0.5.0)
 | Module | Reference |
@@ -22,19 +24,21 @@ handover outside Git (CLAUDE.md says where).
 Known limitations: [limitations.md](limitations.md). Release notes: [release-v0.5.0.md](release-v0.5.0.md)
 (its gate checkboxes are from before the release).
 
-## Test status (all on commit `677768f`)
+## Test status
+Application code is that of `677768f`. The runs of 2026-12-11 used PostgreSQL 16.16.
+
 | Check | Result | Date |
 |---|---|---|
-| Backend pytest | 1346 passed, 12 deselected | 2026-12-10 |
-| Viewer typecheck and unit tests | clean, 57 passed | 2026-12-10 |
-| Playwright e2e (scripted AI provider) | 44 passed, 1 skipped by design, 1 timeout | 2026-12-10 |
+| Backend pytest | 1346 passed, 12 deselected | 2026-12-11 |
+| Viewer typecheck and unit tests | clean, 57 passed | 2026-12-11 |
+| Playwright e2e (scripted AI provider) | 45 passed, 1 skipped by design | 2026-12-11 |
 | Browser smoke test, six demo roles | 36 of 36 | 2026-12-11 |
-| **Real** Qwen3.5-9B through the browser: 2 questions, 1 proposal (rejected) | passed, 2.3 to 7.2 s each | 2026-12-11 |
+| **Real** Qwen3.5-9B through the browser: 2 questions, 1 proposal (rejected) | passed, 2.0 to 6.3 s each | 2026-12-11 |
 | Held-out evaluation, Qwen3.5-9B | 95 and 96 of 100 ([CP4 report](ai/cp4-report.md)) | 2026-12-06 |
 
-The e2e timeout is `assistant.spec.ts:89`, which exceeded its 240 s limit on a slower machine with a software renderer.
-It passed there with `--trace off`. The full suites were not rerun on 2026-12-11. The three real-model checks are a smoke
-test, not a measure of quality; tests with the scripted ("fake") provider say nothing about the model.
+`assistant.spec.ts:89` can exceed its time limit on a slow machine with a software renderer (seen on 2026-12-10). The
+real-model check is a smoke test, not a measure of quality; tests with the scripted ("fake") provider say nothing about
+the model.
 
 ## Environment
 - The development database is restored and consistent. API, worker and viewer run natively, without Docker.
@@ -43,8 +47,9 @@ test, not a measure of quality; tests with the scripted ("fake") provider say no
   build, and about 27 300 MiB free. Other cards are untested. A Tesla V100 does not work.
 - The database cluster and the model endpoint key do not survive a new container; the private handover has the steps.
 - Backups: use the newest complete folder whose `SHA256SUMS` verify and whose manifest says `database=bim_platform`.
-- PostgreSQL 14, used by the native development server, reached end of life on 2026-11-12. Compose and CI use 17. The
-  upgrade to 16.16 is CP0.1.
+- The native development server is PostgreSQL 16.16 since 2026-12-11; Compose and CI use 17. Backups taken from it need
+  PostgreSQL 16 or newer.
+- The PostgreSQL 14.25 installation, cluster and backups are kept for rollback until the owner accepts the upgrade.
 
 No known blockers.
 
@@ -54,12 +59,13 @@ No known blockers.
   development only: unchanged, never committed, no public screenshots. Neither contains MEP equipment, so service and
   RAG work needs synthetic fixtures.
 
-## Roadmap (approved direction, **nothing implemented**)
-- **v0.6.0**: service and maintenance management with RAG over PDF manuals, in checkpoints CP0.1 to CP5. Scope, order and
-  rules: [approved decisions](service/cp0-approved-decisions.md).
+## Roadmap (approved direction, **no feature implemented**)
+- **v0.6.0**: service and maintenance management with RAG over PDF manuals, in checkpoints CP1 to CP5 (CP0.1 is done).
+  Scope, order and rules: [approved decisions](service/cp0-approved-decisions.md).
 - **v0.7.0**: unified UI/UX and viewer improvements.
 - **v0.8.0**: deployment and portfolio demo.
 - **v1.0.0**: final integration and release.
 
 ## Next checkpoint
-CP0.1: upgrade the native development server to PostgreSQL 16.16, verify it and report. Then stop for the owner's review.
+The owner reviews CP0.1. Then, only with an approved scope, **CP1**: two service roles, assets, work orders, requests,
+completion records, first interface and role regression.

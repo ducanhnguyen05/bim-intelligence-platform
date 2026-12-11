@@ -425,7 +425,7 @@ for the limits this sets.
 The end-to-end tests run against the **production build** and a real backend on a throwaway database, and use
 synthetic models only. CI therefore needs no private data. GitHub Actions runs the backend, viewer and Compose
 jobs on each push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)); the backend runs on PostgreSQL 17
-there, and on PostgreSQL 14 on the development VM.
+there, and on PostgreSQL 16 on the development VM (14 up to v0.5.0).
 
 Node.js versions: CI runs Node 24; development and the local test runs used Node 26. `package.json` allows 22.12+,
 24 and 26. The commands above work on all of them. Pass `node --test` a test file rather than a directory: Node 26
