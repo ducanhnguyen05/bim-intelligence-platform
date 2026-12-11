@@ -369,8 +369,8 @@ def task_materials(user, task_id) -> dict:
 QUEUE_PAGE = 50
 
 
-def requirement_queue(user, project: Project, *, review=None, states=None, material=None, missing=False,
-                      at_risk=False, reserved_on_completed=False):  # fmt: skip
+def requirement_queue(user, project: Project, *, review=None, states=None, material=None, bim_object=None,
+                      missing=False, at_risk=False, reserved_on_completed=False):  # fmt: skip
     """Tasks with material requirements (owners, managers, logistics), as an annotated queryset of tasks: filter,
     paginate, then call queue_items. Open tasks only, except with reserved_on_completed (reservations still held
     by completed tasks, for Logistics to release)."""
@@ -390,6 +390,8 @@ def requirement_queue(user, project: Project, *, review=None, states=None, mater
         )
     else:
         qs = _tasks().filter(project=project).exclude(status=Task.Status.COMPLETED).filter(Exists(active))
+    if bim_object:
+        qs = qs.filter(bim_object_id=bim_object)
     qs = readiness.annotate(qs)
     if states:
         qs = qs.filter(readiness_state__in=states)

@@ -286,6 +286,7 @@ class RequirementQueueView(LogisticsView):
             review=choices_param(p, "review", TaskMaterialRequirement.Status.values),
             states=choices_param(p, "readiness", readiness.STATES),
             material=uuid_param(p, "material"),
+            bim_object=uuid_param(p, "bim_object"),
             missing=flag(p, "missing"),
             at_risk=flag(p, "at_risk"),
             reserved_on_completed=flag(p, "reserved_on_completed"),

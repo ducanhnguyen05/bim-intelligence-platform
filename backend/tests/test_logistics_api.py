@@ -4,6 +4,7 @@ manager and worker response (keys and values, errors, summaries, history), input
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import date, timedelta
 
 import pytest
@@ -192,6 +193,16 @@ def test_logistics_sees_tasks_only_through_requirement_views(scenario):
         assert INSTRUCTIONS not in json.dumps(body) and "history" not in keys_of(body)
     assert view["task"]["assignee"] == "wendy"
     assert {x["task"]["title"] for x in queue["results"]} == {"Hang door", "Other door"}
+    # One element's requirements, for the Materials tab of the property panel (v0.6.0).
+    only = c.get(f"/api/projects/{p}/requirements/?bim_object={scenario.t.bim_object_id}").json()
+    same = {
+        x["task"]["id"]
+        for x in queue["results"]
+        if x["task"]["element"]["global_id"] == scenario.t.bim_object.global_id
+    }
+    assert {x["task"]["id"] for x in only["results"]} == same and str(t) in same
+    assert c.get(f"/api/projects/{p}/requirements/?bim_object={uuid.uuid4()}").json()["count"] == 0
+    assert c.get(f"/api/projects/{p}/requirements/?bim_object=door").status_code == 400
 
 
 def test_workers_see_only_their_own_tasks_materials(scenario):
