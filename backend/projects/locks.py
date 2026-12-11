@@ -11,6 +11,15 @@ ones it does not:
  3. IfcModel row: FOR UPDATE for ingestion, upload numbering and identity confirmation; FOR SHARE for task
     creation and reassignment, and for adding requirements, reserving and issuing (element checks)
  4. BimObject rows
+4a. service registration advisory lock (v0.6.0, ADR-006): creating assets and giving or changing their codes, so two
+    registrations decide on uniqueness one after the other
+4b. service_asset rows, ordered by id: FOR UPDATE to change or retire an asset and wherever a completion may change
+    its condition; FOR SHARE to create a work order or request on it
+4c. service_request row, FOR UPDATE: deciding, answering, withdrawing
+4d. work_order row: FOR UPDATE for every change of the order and of its completion records; FOR SHARE to report a
+    request from it
+4e. service numbering advisory lock: giving a new work order its number
+    No service transaction takes a task, material or stock lock (5-10), and none of those takes 4a-4e
  5. material_import row (import confirmation)
  6. material rows, ordered by id: FOR NO KEY UPDATE to edit or archive; FOR SHARE to reference them
  7. Task row: FOR UPDATE for task changes and every operation that writes a TaskEvent; FOR SHARE for reserving
@@ -29,12 +38,24 @@ from __future__ import annotations
 from django.db import connection
 
 MEMBERSHIP_LOCK_NAMESPACE = 0x1FF  # pg_advisory_xact_lock(namespace, hashtext(project id))
+SERVICE_REGISTRATION_NAMESPACE = 0x200  # a project's asset registrations and codes
+SERVICE_NUMBER_NAMESPACE = 0x201  # a project's work order numbers
 
 
 def membership(project_id, *, shared: bool) -> None:
     fn = "pg_advisory_xact_lock_shared" if shared else "pg_advisory_xact_lock"
     with connection.cursor() as c:
         c.execute(f"SELECT {fn}(%s, hashtext(%s))", [MEMBERSHIP_LOCK_NAMESPACE, str(project_id)])
+
+
+def service_registration(project_id) -> None:
+    with connection.cursor() as c:
+        c.execute("SELECT pg_advisory_xact_lock(%s, hashtext(%s))", [SERVICE_REGISTRATION_NAMESPACE, str(project_id)])
+
+
+def service_numbering(project_id) -> None:
+    with connection.cursor() as c:
+        c.execute("SELECT pg_advisory_xact_lock(%s, hashtext(%s))", [SERVICE_NUMBER_NAMESPACE, str(project_id)])
 
 
 def model_for_share(model_id):

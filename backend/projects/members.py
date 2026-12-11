@@ -8,12 +8,14 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.http import Http404
 
+from service.services import release_member
 from tasks.services import unassign_open_tasks
 
 from . import access, locks
 from .models import Project, ProjectMembership
 
 Role = ProjectMembership.Role
+SERVICE_ROLES = (Role.OWNER, Role.FACILITY_MANAGER, Role.TECHNICIAN)  # roles that can hold service work
 
 
 class MemberError(Exception):
@@ -54,27 +56,36 @@ def add_member(actor, project: Project, username: str, role: str) -> ProjectMemb
             raise MemberError(409, "already_member", f"{user.username} is already a member.") from exc
 
 
-def change_role(actor, project: Project, user_id, role: str) -> tuple[ProjectMembership, int]:
-    """Returns (membership, number of open tasks unassigned because the member stopped being a worker)."""
+def _release(project: Project, m: ProjectMembership, actor, new_role: str | None, why: str) -> dict[str, int]:
+    """Give up the open work that depended on the member's old role, in the caller's transaction. Returns what was
+    released; the service counts appear only when they are not zero."""
+    reason = f"Unassigned automatically: {why}."
+    released = {"unassigned_tasks": 0}
+    if m.role == Role.WORKER:
+        released["unassigned_tasks"] = unassign_open_tasks(project, m.user, actor, reason)
+    if m.role in SERVICE_ROLES:
+        released |= {k: n for k, n in release_member(project, m.user, actor, new_role, reason).items() if n}
+    return released
+
+
+def change_role(actor, project: Project, user_id, role: str) -> tuple[ProjectMembership, dict[str, int]]:
+    """Returns (membership, what was unassigned because the member's role changed)."""
     with transaction.atomic():
         locks.membership(project.pk, shared=False)
         access.require(actor, project, "members.manage")
         m = _member(project, user_id)
         if m.role == role:
-            return m, 0
+            return m, {"unassigned_tasks": 0}
         if role != Role.OWNER and _is_last_owner(m):
             raise LAST_OWNER
-        unassigned = 0
-        if m.role == Role.WORKER:
-            reason = f"Unassigned automatically: {m.user.username}'s role changed from worker to {role}."
-            unassigned = unassign_open_tasks(project, m.user, actor, reason)
+        released = _release(project, m, actor, role, f"{m.user.username}'s role changed from {m.role} to {role}")
         m.role = role
         m.save(update_fields=["role"])
-    return m, unassigned
+    return m, released
 
 
-def remove_member(actor, project: Project, user_id) -> int:
-    """Owners remove anyone; any member can leave. Returns the number of open tasks unassigned."""
+def remove_member(actor, project: Project, user_id) -> dict[str, int]:
+    """Owners remove anyone; any member can leave. Returns what was unassigned."""
     with transaction.atomic():
         locks.membership(project.pk, shared=False)
         if access.role_in(actor, project) is None:
@@ -84,10 +95,7 @@ def remove_member(actor, project: Project, user_id) -> int:
         m = _member(project, user_id)
         if _is_last_owner(m):
             raise LAST_OWNER
-        unassigned = 0
-        if m.role == Role.WORKER:
-            who = "left the project" if user_id == actor.pk else "was removed from the project"
-            reason = f"Unassigned automatically: {m.user.username} {who}."
-            unassigned = unassign_open_tasks(project, m.user, actor, reason)
+        who = "left the project" if user_id == actor.pk else "was removed from the project"
+        released = _release(project, m, actor, None, f"{m.user.username} {who}")
         m.delete()
-    return unassigned
+    return released

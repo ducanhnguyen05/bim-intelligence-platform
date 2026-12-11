@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "tasks",
     "logistics",
     "assistant",
+    "service",
 ]
 
 MIDDLEWARE = [

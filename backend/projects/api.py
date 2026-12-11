@@ -22,6 +22,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from service.services import EDITABLE as OPEN_ORDER
 from tasks.services import OPEN as OPEN_TASK
 
 from . import access, members, services
@@ -343,6 +344,12 @@ class VersionFileView(APIView):
 ROLES = [r.value for r in ProjectMembership.Role]
 
 
+def open_order_counts(project) -> dict[int, int]:
+    """Unfinished work orders a technician would lose with the role (work under review stays with them)."""
+    rows = project.work_orders.filter(status__in=OPEN_ORDER, assignee__isnull=False).values_list("assignee_id")
+    return dict(rows.annotate(n=Count("id")).order_by())
+
+
 def member_json(m: ProjectMembership, open_tasks: int) -> dict:
     return {"user_id": m.user_id, "username": m.user.username, "role": m.role, "open_task_count": open_tasks}
 
@@ -375,7 +382,11 @@ class MemberListView(APIView):
         access.require(request.user, project, "members.list")
         counts = open_task_counts(project)
         ms = project.memberships.select_related("user").order_by("user__username")
-        return Response([member_json(m, counts.get(m.user_id, 0)) for m in ms])
+        rows = [member_json(m, counts.get(m.user_id, 0)) for m in ms]
+        if access.can(access.role_in(request.user, project), "service.manage"):  # service data: not for managers
+            orders = open_order_counts(project)
+            rows = [r | {"open_work_order_count": orders.get(r["user_id"], 0)} for r in rows]
+        return Response(rows)
 
     def post(self, request, pk):
         project = access.get_project(request.user, pk)
@@ -395,16 +406,15 @@ class MemberDetailView(APIView):
         access.require(request.user, project, "members.manage")
         role = role_from(json_object(request))
         try:
-            m, unassigned = members.change_role(request.user, project, user_id, role)
+            m, released = members.change_role(request.user, project, user_id, role)
         except members.MemberError as e:
             return member_error(e)
-        return Response({"member": member_json(m, open_task_counts(project).get(m.user_id, 0)),
-                         "unassigned_tasks": unassigned})  # fmt: skip
+        return Response({"member": member_json(m, open_task_counts(project).get(m.user_id, 0)), **released})
 
     def delete(self, request, pk, user_id):
         project = access.get_project(request.user, pk)
         try:
-            unassigned = members.remove_member(request.user, project, user_id)
+            released = members.remove_member(request.user, project, user_id)
         except members.MemberError as e:
             return member_error(e)
-        return Response({"unassigned_tasks": unassigned})
+        return Response(released)

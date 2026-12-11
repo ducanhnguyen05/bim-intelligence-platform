@@ -55,12 +55,14 @@ def role_in(user, project: Project) -> str | None:
     return m.role if m else None
 
 
-OWNER, MANAGER, WORKER, VIEWER, LOGISTICS = (
+OWNER, MANAGER, WORKER, VIEWER, LOGISTICS, FACILITY_MANAGER, TECHNICIAN = (
     ProjectMembership.Role.OWNER,
     ProjectMembership.Role.MANAGER,
     ProjectMembership.Role.WORKER,
     ProjectMembership.Role.VIEWER,
     ProjectMembership.Role.LOGISTICS,
+    ProjectMembership.Role.FACILITY_MANAGER,
+    ProjectMembership.Role.TECHNICIAN,
 )
 
 # capability -> roles that have it. Reading project data needs only membership and is not listed.
@@ -93,6 +95,15 @@ CAN: dict[str, frozenset[str]] = {
     "requirements.review": frozenset({OWNER, LOGISTICS}),
     # every task's requirements and readiness (workers: their own tasks, checked per task)
     "requirements.view_all": frozenset({OWNER, MANAGER, LOGISTICS}),
+    # --- service (v0.6.0, ADR-006) ---
+    # any service data at all; what a technician sees of it is narrowed per item (service/policy.py)
+    "service.view": frozenset({OWNER, FACILITY_MANAGER, TECHNICIAN}),
+    # assets, work orders, the request board, every completion record, amendments
+    "service.manage": frozenset({OWNER, FACILITY_MANAGER}),
+    "service.review": frozenset({OWNER, FACILITY_MANAGER}),  # never of one's own work (service/services.py)
+    "service.work_own": frozenset({TECHNICIAN}),  # carry out assigned orders, send requests
+    # who reviewed an element's identity, and their note (construction review data)
+    "identity.review_details": frozenset({OWNER, MANAGER, WORKER, LOGISTICS, VIEWER}),
 }
 
 MESSAGES = {
@@ -112,6 +123,10 @@ MESSAGES = {
     "requirements.manage": "Only owners and managers can define material requirements.",
     "requirements.review": "Only owners and logistics can review material requirements.",
     "requirements.view_all": "Your role in this project does not include material requirements.",
+    "service.view": "Your role in this project does not include service data.",
+    "service.manage": "Only owners and facility managers can manage service data.",
+    "service.review": "Only owners and facility managers can review service work.",
+    "service.work_own": "Only service technicians can send service requests.",
 }
 
 
