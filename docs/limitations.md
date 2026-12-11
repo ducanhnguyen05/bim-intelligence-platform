@@ -1,4 +1,4 @@
-# Known limitations (v0.5.0)
+# Known limitations (v0.5.0, and the v0.6.0 service module in development)
 
 Everything here was observed and measured on the test corpus (`corpus/manifest.json`) or the synthetic demo
 models. Viewer numbers are in [viewer-comparison.md](viewer-comparison.md) and
@@ -11,8 +11,9 @@ open, is in [review-v0.2.1.md](review-v0.2.1.md). The design of roles and tasks 
 
 ## Scope (deliberately not in this version)
 
-- No service manuals; they are a later milestone. The logistics module and the AI assistant are limited as
-  described [below](#logistics) and [below](#ai-assistant-v050).
+- No service manuals; they are a later milestone. The logistics module, service management and the AI assistant are
+  limited as described below: [logistics](#logistics), [service](#service-management-v060-in-development),
+  [assistant](#ai-assistant-v050).
 - Construction management covers tasks on elements, their status and history, and progress. There is no task
   deletion or archiving, no scheduling (dependencies, Gantt), no notifications (email or push), no photos or
   attachments, no time tracking, no bulk assignment and no export (CSV, BCF).
@@ -183,6 +184,27 @@ management system.
   or stock valuation.
 - **Logistics members see tasks only through requirements:** title, status, deadline, priority, assignee and
   element, without instructions or history. They cannot create, assign or change tasks.
+
+## Service management (v0.6.0, in development)
+
+Rules and reasons are in [ADR-006](adr/006-service-management.md).
+
+- **Work orders are created by hand.** No recurring plans, reminders or notifications. Due dates are shown in lists, not
+  as colours in the 3D view.
+- **An uncertain location is shown but cannot be resolved yet.** If an element was removed, is ambiguous or was missing
+  from a later version, its asset is marked. Confirming the location or moving the asset is not possible yet.
+- **Reviewed work needs two people.** Nobody approves their own work, owners included. A project with one owner, no
+  facility manager and the owner doing the work cannot finish it.
+- **Parts used are text.** They do not change the inventory.
+- **No photos, manuals or measurements,** and no export.
+- **An IFC download is complete.** Facility managers and technicians can download the original file with everything
+  embedded in it.
+- **Free text is not checked** for names or other personal data. Order numbers are sequential, so a technician can guess
+  roughly how many orders a project has.
+- **Dates use UTC:** near midnight, "today" can differ from the local date.
+- **The assistant has no service tools.** Facility managers and technicians can ask it about the model only.
+- **Languages.** The service pages are in English and Finnish; the Finnish has not been reviewed by a native speaker.
+  Server error messages, the Members page and the Materials tab are in English only.
 
 ## Deployment (Docker Compose)
 

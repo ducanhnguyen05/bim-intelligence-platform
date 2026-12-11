@@ -1,4 +1,4 @@
-# Backend (v0.5.0)
+# Backend (v0.5.0, with the v0.6.0 service module in development)
 
 Django + Django REST Framework, PostgreSQL and IfcOpenShell. It stores uploaded IFC files, extracts every element
 into PostgreSQL in a background worker, manages project members, roles and tasks on building elements, keeps
@@ -71,6 +71,19 @@ requirements for the walkthrough. The command ends with the same check as `verif
 
 The command refuses to run without `ALLOW_DEMO_DATA=true`, and running it again changes nothing (except the
 passwords, with `--reset-passwords`).
+
+**Service demo (v0.6.0).** A second, separate project for service management:
+
+```bash
+ALLOW_DEMO_DATA=true .venv/bin/python manage.py seed_service_demo --credentials-file <path outside the repository>
+ALLOW_DEMO_DATA=true .venv/bin/python manage.py seed_service_demo --remove
+```
+
+It creates *Riverside Clinic service (demo)* with the same synthetic building, eight `service.*` accounts (one per role,
+two technicians), 6 assets, 7 work orders and 3 requests. The passwords go to the given file (mode 600), or are printed
+once without it. Running it again changes nothing. `--remove` deletes only this project and these accounts, and refuses if
+one of the accounts is a member of another project; `manage.py gc_files` then removes the stored file. It never touches
+the project of `seed_demo`.
 
 ## Configuration (`backend/.env` or environment variables)
 
@@ -151,14 +164,14 @@ Session authentication with CSRF protection, JSON only. Resources outside your p
 whose role does not allow an action get `403`. The role × route matrix is in
 [ADR-003](../docs/adr/003-roles-tasks-and-history.md) and, with the *logistics* role, in
 [ADR-004](../docs/adr/004-logistics-ledger-and-readiness.md#roles-and-capabilities); it is tested route by route
-for all five roles, strangers and anonymous users ([`tests/test_permissions.py`](tests/test_permissions.py)).
+for all seven roles, strangers and anonymous users ([`tests/test_permissions.py`](tests/test_permissions.py)).
 
 | Method & path | Purpose |
 |---|---|
 | `GET /api/health` | `200` if the API and PostgreSQL answer, else `503` |
 | `GET /api/auth/csrf`, `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/register` | session |
 | `GET/POST /api/projects/`, `GET/PATCH/DELETE /api/projects/{id}/` | projects you are a member of, with your `role` |
-| `GET/POST /api/projects/{id}/members/`, `PATCH/DELETE /api/projects/{id}/members/{userId}/` | members and roles (owners manage, managers read); removing a worker or changing their role unassigns their open tasks |
+| `GET/POST /api/projects/{id}/members/`, `PATCH/DELETE /api/projects/{id}/members/{userId}/` | members and roles (owners manage, managers read); removing a worker or technician, or changing their role, unassigns their open tasks or work orders |
 | `GET/POST /api/projects/{id}/models/`, `GET/PATCH /api/models/{id}/` | models (e.g. Architecture, Structure) |
 | `GET/POST /api/models/{id}/versions/` | list versions; upload (raw body, see below): `201` queued, `200` identical file already present |
 | `GET /api/versions/{id}/`, `POST /api/versions/{id}/retry/` | status, stats, warnings, error; retry a failed version |
@@ -187,7 +200,7 @@ manager and worker answers carry no suppliers, delivery references, prices, ledg
 | `GET/POST /api/tasks/{id}/materials/` | GET O/M/L and the assigned worker · POST O/M | a task's readiness and requirements with availability estimates; add `{material_id, quantity, note?}` |
 | `PATCH /api/requirements/{id}/`, `POST /api/requirements/{id}/cancel/` | O/M | change quantity or note (back to review), cancel (releases its reservation) |
 | `POST /api/requirements/{id}/review/` | O/L | `{row_version, decision: approve \| request_changes, comment?}` |
-| `GET /api/projects/{id}/requirements/?review=&readiness=&material=&missing=1&at_risk=1&reserved_on_completed=1` | O/M/L | the work queue: requirements with brief task information |
+| `GET /api/projects/{id}/requirements/?review=&readiness=&material=&missing=1&at_risk=1&reserved_on_completed=1&bim_object=` | O/M/L | the work queue: requirements with brief task information |
 | `GET /api/projects/{id}/logistics/summary/` | O/L | counts for the Logistics overview |
 | `GET /api/projects/{id}/imports/template/` | O/L | the Excel template (`.xlsx`) |
 | `GET/POST /api/projects/{id}/imports/`, `GET /api/imports/{id}/`, `POST /api/imports/{id}/confirm/` | O/L | import history; upload a workbook (raw body, at most 1 MiB) → preview; confirm `{digest}` applies every row or none |
@@ -195,6 +208,48 @@ manager and worker answers carry no suppliers, delivery references, prices, ledg
 Quantities travel as decimal strings (`"2.5"`, `"20"`); `pcs` takes whole numbers, `m`, `m2`, `m3` and `kg` up to
 3 decimals. Errors use the codes listed in ADR-004 (`insufficient_stock`, `over_reservation`, `below_issued`,
 `preview_changed`, `preview_outdated`, `already_imported`, …).
+
+### Service management (v0.6.0)
+
+O = owner, F = facility manager, T = service technician. Other members get `403`. T sees only their own scope
+([ADR-006](../docs/adr/006-service-management.md#roles)) and gets `404` for anything outside it. Lists are paginated
+(`page`, `page_size`: 50 by default, at most 200).
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/projects/{id}/service/summary/` | O/F/T | counts for the workspace; a technician gets only their own |
+| `GET /api/projects/{id}/service/people/` | O/F | technicians who can be assigned and possible responsible persons |
+| `GET /api/projects/{id}/assets/` | O/F/T | filters `status`, `condition`, `criticality`, `model`, `bim_object`, `global_id`, `current`, `held`, `q` |
+| `POST /api/projects/{id}/assets/` | O/F | register `{version_id, global_id, code, name, …}` |
+| `POST /api/projects/{id}/assets/bulk/` | O/F | `{mode: preview \| confirm, version_id, items: [{global_id, code, name}]}`, at most 200; confirm registers all or none |
+| `GET/PATCH /api/assets/{id}/` | GET O/F/T · PATCH O/F | one asset with its work and history; edit `{row_version, …}` |
+| `POST /api/assets/{id}/retire/` | O/F | `{row_version, reason}` |
+| `POST /api/assets/{id}/replace/` | O/F | `{row_version, reason, code, name, …}`: retires the asset and registers its successor |
+| `GET /api/projects/{id}/work-orders/` | O/F/T | filters `status`, `kind`, `priority`, `asset`, `active`, `overdue`, `assignee`, `q` |
+| `POST /api/projects/{id}/work-orders/` | O/F | `{asset_id, kind, title, instructions?, checklist?: [{text, mandatory}], priority?, due_date?, assignee_id?, review_required?}` |
+| `GET/PATCH /api/work-orders/{id}/` | GET O/F/T · PATCH O/F | one order with its records and history; edit or reassign `{row_version, …}` |
+| `POST /api/work-orders/{id}/status/` | O/F, T for own | `{row_version, status: in_progress \| blocked \| cancelled, comment?, on_behalf_of?}`; blocking and cancelling need a comment, only O/F cancel |
+| `POST /api/work-orders/{id}/submit/` | O/F, T for own | `{row_version, performed_on, work_done, condition, checklist?: [{id, result: ok \| not_ok \| na, note?}], defects?, parts_text?, minutes?, follow_up?, on_behalf_of?}` |
+| `POST /api/work-orders/{id}/review/` | O/F | `{row_version, decision: approve \| reject, note?}`; rejecting needs a note; never one's own work |
+| `GET /api/projects/{id}/service-records/`, `GET /api/service-records/{id}/` | O/F/T | submitted work; filters `review`, `asset`, `work_order`, `performed_after`, `performed_before`, `q` |
+| `POST /api/service-records/{id}/amendments/` | O/F | `{text, reason}` on an accepted record |
+| `GET /api/projects/{id}/service-requests/`, `GET /api/service-requests/{id}/` | O/F/T | filters `status`, `kind`, `asset`, `work_order`, `open` |
+| `POST /api/projects/{id}/service-requests/` | T | `{request_id, work_order_id, kind: defect \| clarification, description, priority?}` |
+| `POST /api/service-requests/{id}/decide/` | O/F | `{row_version, decision: accept \| answer \| reject \| clarify, note?, order?: {…}}`; `accept` only for a defect, `answer` only for a question |
+| `POST /api/service-requests/{id}/reply/`, `…/withdraw/` | T, own request | `{row_version, text}`; `{row_version, reason?}` |
+
+A manager acting for a technician sends the assignee's id as `on_behalf_of` (`400 attribution_required` without it).
+
+Errors are `{code, detail}`. Conflicts also return the current row as `asset`, `work_order` or `request`.
+
+| Status | Codes |
+|---|---|
+| `400` | `row_version_required`, `comment_required`, `attribution_required`, `not_the_assignee`, `invalid_code`, `review_mandatory`, `condition_required`, `performed_in_future`, `checklist_incomplete`, `checklist_mismatch`, `checklist_note_required`, `not_a_defect`, `not_a_question` |
+| `403` | `self_review` |
+| `404` | `version_not_found`, `asset_not_found`, `order_not_found` (an id in the body that the caller cannot use) |
+| `409` | `stale`, `asset_exists`, `code_exists`, `not_current_version`, `items_refused`, `asset_retired`, `open_work_orders`, `open_requests`, `invalid_transition`, `not_assigned`, `work_started`, `not_editable`, `not_under_review`, `not_accepted`, `already_decided`, `already_asked`, `nothing_asked`, `request_id_conflict` |
+
+### Request bodies
 
 Write requests take a JSON object; anything else is `400`. Malformed bodies, non-text values, NUL characters in
 text fields, filters and GlobalIds in URLs, and the known concurrent conflicts (duplicate model names,
@@ -342,6 +397,15 @@ Measured on the development VM (container limit 45 GiB and 10 CPUs, PostgreSQL 1
     `INGEST_MAX_CONCURRENT` × `INGEST_MEMORY_LIMIT_MB` + about 300 MB.
 - **Storage:** each distinct file (by SHA-256) is stored once; extracted element rows grow with every version,
   since snapshots are never overwritten.
+
+### Upgrading from v0.5.0 (v0.6.0 in development)
+
+1. Back up the database and `STORAGE_ROOT`.
+2. Stop the API and the workers, then run `manage.py migrate`. The migrations add the `service` tables and triggers and
+   allow the roles `facility_manager` and `technician`; existing data is unchanged.
+3. Start the API and the workers, and rebuild the viewer from the same version.
+
+`manage.py migrate` can go back to v0.5.0 only while there are no service assets and no members with the new roles.
 
 ### Upgrading from v0.3.0
 

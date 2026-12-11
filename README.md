@@ -209,6 +209,17 @@ end to end on every push ([how](deploy/README.md#how-it-is-verified)).
   and no observed disclosure or data change. Mostly read-only questions; answers can still be wrong or incomplete
   ([CP4 report](docs/ai/cp4-report.md), [limitations](docs/limitations.md#ai-assistant-v050)).
 
+### Service management (v0.6.0, in development)
+
+Not released: on a development branch, first checkpoint only ([guide](docs/service/user-guide.md),
+[ADR-006](docs/adr/006-service-management.md), [limitations](docs/limitations.md#service-management-v060-in-development)).
+
+- **Two more roles.** A Facility Manager registers equipment from the model as service assets and plans the work. A Service
+  Technician sees only the work assigned to them. Neither sees construction or logistics data.
+- **Work orders** for inspections, repairs and preventive work, with checklists, due dates and a review by a second person.
+- **Defects and questions** from the technician go to a request board; an accepted defect becomes one corrective order.
+- **Records that stay true.** Submitted work cannot be changed. Corrections are added next to it, with author and reason.
+
 ## Quick start
 
 **The full platform with demo data** (Docker with Compose v2, `bash`, `openssl`):
@@ -538,7 +549,9 @@ reviewed, reserved and issued for each task → each worker sees their elements 
 are ready → the manager sees the progress.** v0.5.0 added the AI assistant on top of its permission-checked read
 functions and services ([above](#ai-assistant-v050)). The next milestones build on it:
 
-- **Service:** operation and maintenance information for installed elements.
+- **Service, continued:** recurring maintenance plans, a service overlay in 3D, PDF manuals and answers from them
+  ([approved scope](docs/service/cp0-approved-decisions.md)). The first part is
+  [in development](#service-management-v060-in-development).
 - **A unified interface update** once these modules exist, and a geometry cache so saved models open faster.
 
 "BIM-1" was the project's working name during the v0.1.0 work. It still appears in the historical
