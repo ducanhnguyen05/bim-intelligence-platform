@@ -83,7 +83,7 @@ cluster, never the live database.
 | Viewer typecheck | `npm run typecheck` | clean |
 | Viewer unit tests | `npm test` | **70 passed** (baseline 57) |
 | Playwright, full normal suite | `npm run test:e2e` | **50 passed, 2 skipped**, 8.2 min (baseline 45 passed, 1 skipped). The 5 new tests are in `service.spec.ts`. Skipped: the two opt-in screenshot generators |
-| Frozen v0.5.0 evidence | `sha256sum -c` against the hashes taken before CP0.1 | unchanged, except `docs/PROJECT_HANDOVER.md`, which is edited at every checkpoint |
+| Frozen v0.5.0 evidence | `sha256sum -c` against the hashes taken before CP0.1 | all of `bench/` and `docs/ai/` unchanged (406 tracked files hashed). Changed on purpose: `docs/PROJECT_HANDOVER.md` and `docs/limitations.md` (new service section) |
 | Inventory and storage, live | `verify_inventory`, `storage_check` | consistent (11 materials, 15 ledger rows), 0 problems |
 
 No test was removed, weakened or rerun until it passed. During development, one expectation in the new browser test
