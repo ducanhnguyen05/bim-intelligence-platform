@@ -84,3 +84,11 @@ def lx(site, make_user):
     from .logistics_helpers import stocked_site
 
     return stocked_site(site, make_user)
+
+
+@pytest.fixture
+def sv(site, make_user):
+    """site + facility managers (fiona, frank), technicians (tess, theo) and a registered asset (service_helpers)."""
+    from .service_helpers import service_site
+
+    return service_site(site, make_user)

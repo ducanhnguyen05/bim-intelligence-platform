@@ -1,5 +1,4 @@
-"""Permission matrix: every API route x {anonymous, owner, manager, logistics, worker, viewer, stranger} -> expected
-status.
+"""Permission matrix: every API route x {anonymous, the seven project roles, stranger} -> expected status.
 
 test_every_api_route_is_in_the_matrix fails when a route is added without an entry here, so no endpoint can
 ship untested. Strangers get 404 (never 403) so other users' resources do not reveal their existence.
@@ -19,16 +18,19 @@ from logistics import importer
 from logistics import services as logistics
 from projects.models import ProjectMembership
 from projects.services import add_version
+from service import services as service
 from tasks.services import create_task
 
-from .ifc_edits import MINIMAL_IFC4, WALL_SOUTH, demo_bytes
+from .ifc_edits import COLUMN, GID, MINIMAL_IFC4, WALL_SOUTH, demo_bytes
 from .logistics_helpers import SOON
 
 pytestmark = pytest.mark.django_db
 
 ANON, OWNER, MANAGER, WORKER, VIEWER, STRANGER = "anon", "owner", "manager", "worker", "viewer", "stranger"
-LOGISTICS = "logistics"
-ROLES = (OWNER, MANAGER, LOGISTICS, WORKER, VIEWER)
+LOGISTICS, FACILITY, TECHNICIAN = "logistics", "facility_manager", "technician"
+ROLES = (OWNER, MANAGER, LOGISTICS, WORKER, VIEWER, FACILITY, TECHNICIAN)
+SERVICE = (OWNER, FACILITY)
+SLAB = GID["Ground Slab"]
 RECEIPT_ID = "6f2d0a7e-3c51-4b8e-9a43-1d2e5f6a7b8c"
 
 
@@ -233,6 +235,91 @@ MATRIX = {
     "assistant-proposal-reject": [
         ("post", "/api/assistant/proposals/{prop}/reject/", {}, own(200)),
     ],
+    # --- v0.6.0: service management (ADR-006). The orders, requests and the record are the technician's own ---
+    "service-summary": [
+        ("get", "/api/projects/{p}/service/summary/", None, write(200, *SERVICE, TECHNICIAN)),
+    ],
+    "service-people": [
+        ("get", "/api/projects/{p}/service/people/", None, write(200, *SERVICE)),
+    ],
+    "asset-list": [
+        ("get", "/api/projects/{p}/assets/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("post", "/api/projects/{p}/assets/", {"version_id": "{v}", "global_id": "{g3}", "code": "S-3", "name": "Slab"},
+         write(201, *SERVICE)),
+    ],
+    "asset-bulk": [
+        ("post", "/api/projects/{p}/assets/bulk/",
+         {"mode": "preview", "version_id": "{v}", "items": [{"global_id": "{g3}", "code": "S-3", "name": "Slab"}]},
+         write(200, *SERVICE)),
+        ("post", "/api/projects/{p}/assets/bulk/",
+         {"mode": "confirm", "version_id": "{v}", "items": [{"global_id": "{g3}", "code": "S-3", "name": "Slab"}]},
+         write(201, *SERVICE)),
+    ],
+    "asset-detail": [
+        ("get", "/api/assets/{asset}/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("patch", "/api/assets/{asset}/", {"row_version": 1, "name": "Renamed"}, write(200, *SERVICE)),
+    ],
+    "asset-retire": [
+        ("post", "/api/assets/{idle}/retire/", {"row_version": "{idle_rv}", "reason": "Removed"},
+         write(200, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "asset-replace": [
+        ("post", "/api/assets/{idle}/replace/",
+         {"row_version": "{idle_rv}", "reason": "Worn out", "code": "C-2B", "name": "New"},
+         write(201, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "work-order-list": [
+        ("get", "/api/projects/{p}/work-orders/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("post", "/api/projects/{p}/work-orders/", {"asset_id": "{asset}", "kind": "inspection", "title": "Inspect"},
+         write(201, *SERVICE)),
+    ],
+    "work-order-detail": [
+        ("get", "/api/work-orders/{wo}/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("patch", "/api/work-orders/{wo}/", {"row_version": 1, "title": "Other"}, write(200, *SERVICE)),
+    ],
+    "work-order-status": [
+        ("post", "/api/work-orders/{wo}/status/",
+         {"row_version": 1, "status": "in_progress", "on_behalf_of": "{tech}"}, write(200, *SERVICE, TECHNICIAN)),
+        ("post", "/api/work-orders/{wo}/status/", {"row_version": 1, "status": "cancelled", "comment": "Not needed"},
+         write(200, *SERVICE)),
+    ],
+    "work-order-submit": [
+        ("post", "/api/work-orders/{wo2}/submit/",
+         {"row_version": 2, "performed_on": "{today}", "work_done": "Checked", "condition": "good",
+          "on_behalf_of": "{tech}"}, write(200, *SERVICE, TECHNICIAN)),
+    ],
+    "work-order-review": [
+        ("post", "/api/work-orders/{wo3}/review/", {"row_version": 3, "decision": "approve"}, write(200, *SERVICE)),
+    ],
+    "service-record-list": [
+        ("get", "/api/projects/{p}/service-records/", None, write(200, *SERVICE, TECHNICIAN)),
+    ],
+    "service-record-detail": [
+        ("get", "/api/service-records/{rec}/", None, write(200, *SERVICE, TECHNICIAN)),
+    ],
+    "service-record-amendments": [
+        ("post", "/api/service-records/{rec}/amendments/", {"text": "Two bolts, not one.", "reason": "Typing error"},
+         write(201, *SERVICE)),
+    ],
+    "service-request-list": [
+        ("get", "/api/projects/{p}/service-requests/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("post", "/api/projects/{p}/service-requests/",
+         {"request_id": RECEIPT_ID, "work_order_id": "{wo}", "kind": "defect", "description": "Loose"},
+         write(201, TECHNICIAN)),
+    ],
+    "service-request-detail": [
+        ("get", "/api/service-requests/{sr}/", None, write(200, *SERVICE, TECHNICIAN)),
+    ],
+    "service-request-decide": [
+        ("post", "/api/service-requests/{sr}/decide/", {"row_version": 1, "decision": "accept"}, write(200, *SERVICE)),
+    ],
+    "service-request-reply": [
+        ("post", "/api/service-requests/{sr2}/reply/", {"row_version": 2, "text": "On the left"},
+         write(200, TECHNICIAN)),
+    ],
+    "service-request-withdraw": [
+        ("post", "/api/service-requests/{sr}/withdraw/", {"row_version": 1}, write(200, TECHNICIAN)),
+    ],
 }  # fmt: skip
 
 
@@ -280,11 +367,46 @@ def test_every_api_route_is_in_the_matrix():
     assert api_route_names() == set(MATRIX) | PUBLIC
 
 
+def service_world(owner, project, version, tech):
+    """Two assets: one with the technician's open, started and submitted orders and two requests (one waiting for
+    their reply), and an idle one with a completed order."""
+    from datetime import date
+
+    asset, idle = (
+        service.register_asset(owner, project, version_id=version.pk, global_id=g, code=c, name=n)
+        for g, c, n in ((WALL_SOUTH, "W-1", "South wall"), (COLUMN, "C-2", "Column"))
+    )
+
+    def order(a, kind="inspection", **kw):
+        return service.create_order(owner, project, asset_id=a.pk, kind=kind, title="Check", assignee_id=tech.pk, **kw)
+
+    def start(w):
+        return service.change_status(tech, w.pk, w.row_version, "in_progress")
+
+    def submit(w):
+        done = {"performed_on": date.today(), "work_done": "Checked", "condition": "good", "results": {}}
+        return service.submit(tech, w.pk, w.row_version, **done)
+
+    wo, wo2, wo3 = order(asset), start(order(asset)), submit(start(order(asset)))[0]
+    _, record = submit(start(order(idle, kind="preventive", review_required=False)))
+    sr, sr2 = (
+        service.create_request(tech, project, request_id=uuid.uuid4(), work_order_id=wo.pk, kind="defect",
+                               description="Cracked", priority="normal")[0]
+        for _ in range(2)
+    )  # fmt: skip
+    service.decide(owner, sr2.pk, 1, "clarify", "Which side?")
+    idle.refresh_from_db()
+    return {"asset": asset.pk, "idle": idle.pk, "idle_rv": idle.row_version, "wo": wo.pk, "wo2": wo2.pk,
+            "wo3": wo3.pk, "rec": record.pk, "sr": sr.pk, "sr2": sr2.pk, "tech": tech.pk, "g3": SLAB,
+            "today": date.today().isoformat()}  # fmt: skip
+
+
 @pytest.fixture
 def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     settings.STORAGE_ROOT = tmp_path / "storage"
     users = {OWNER: alice, STRANGER: bob}
-    for role, name in ((MANAGER, "maria"), (LOGISTICS, "lena"), (WORKER, "wendy"), (VIEWER, "carol")):
+    for role, name in ((MANAGER, "maria"), (LOGISTICS, "lena"), (WORKER, "wendy"), (VIEWER, "carol"),
+                       (FACILITY, "fiona"), (TECHNICIAN, "tess")):  # fmt: skip
         users[role] = make_user(name)
         ProjectMembership.objects.create(project=project, user=users[role], role=role)
     make_user("newbie")
@@ -301,6 +423,7 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         {"material_id": str(hinge.pk), "ordered_quantity": "30", "expected_date": SOON.isoformat()}])  # fmt: skip
     requirement = logistics.add_requirement(alice, task.pk, material_id=str(hinge.pk), quantity="2")
     preview = importer.create_preview(alice, project, import_workbook("PRE-1"), "pre.xlsx")
+    serviced = service_world(alice, project, version, users[TECHNICIAN])
     now = timezone.now()
     proposal = AiProposal.objects.create(
         project=project, user=alice, role=OWNER, kind="update_task", run_ref=uuid.uuid4(), sequence=1,
@@ -329,6 +452,7 @@ def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
         "digest": preview.digest,
         "prop": proposal.pk,
         "users": users,
+        **serviced,
     }
 
 
@@ -372,6 +496,7 @@ def state_of(world):
     from logistics.models import Delivery, DeliveryLine, InventoryTxn, Material, MaterialImport, StockBalance, Supplier
     from logistics.models import TaskMaterialRequirement as Requirement
     from projects.models import IfcModel, ModelVersion, Project
+    from service.models import CompletionRecord, ServiceAsset, ServiceEvent, ServiceRequest, WorkOrder
     from tasks.models import Task, TaskEvent
 
     return {
@@ -394,6 +519,11 @@ def state_of(world):
             Requirement.objects.values_list("status", "required_quantity", "reserved_quantity", "row_version")
         ),
         "ledger": InventoryTxn.objects.count(),
+        "assets": sorted(ServiceAsset.objects.values_list("code", "name", "status", "row_version")),
+        "orders": sorted(WorkOrder.objects.values_list("number", "title", "status", "row_version")),
+        "records": sorted(CompletionRecord.objects.values_list("review", flat=True)),
+        "requests": sorted(ServiceRequest.objects.values_list("status", "row_version")),
+        "service_events": ServiceEvent.objects.count(),
         "imports": sorted(MaterialImport.objects.values_list("file_name", "status")),
     }
 
