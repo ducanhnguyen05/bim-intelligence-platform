@@ -5,10 +5,12 @@
 - WorkOrder: maintenance work on one asset. Separate from construction tasks, and it never moves stock.
 - ServiceRequest: a defect or a question a technician sends from an order they are working on.
 - CompletionRecord: what was submitted as done, once per submission. RecordAmendment: a later correction.
-- ServiceEvent: the append-only history of assets, orders and requests.
+- MaintenancePlan (CP2): recurring work on one asset; the scheduler creates ordinary work orders from it.
+- ServiceEvent: the append-only history of assets, plans, orders and requests.
+- SchedulerState (CP2): when the scheduler last ran.
 
-PostgreSQL triggers (migration 0002) hold the rules for every writer: same project, eligible people, the status
-matrix, no completion without its record, immutable records and history, deletion only with the project.
+PostgreSQL triggers (migrations 0002 and 0004) hold the rules for every writer: same project, eligible people, the
+status matrix, no completion without its record, immutable records and history, deletion only with the project.
 """
 
 from __future__ import annotations
@@ -122,6 +124,112 @@ class ServiceAsset(models.Model):
         return f"{self.code} {self.name}"
 
 
+class MaintenancePlan(models.Model):
+    """Recurring preventive work or inspections on one asset (CP2). The scheduler (scheduler.py) creates ordinary work
+    orders from it; dates come from recurrence.py.
+
+    Calendar plans count occurrence n from `first_due`; `next_index` and `next_due` name the next occurrence the
+    scheduler has not handled yet. Completion-based plans have no index: `next_due` is the date the next order is for,
+    null while an order is outstanding or after a cancellation (`needs_reset`, until a manager chooses the next date).
+    Which dates were created or skipped, and why, is in the plan's events, not in these mutable columns."""
+
+    class Kind(models.TextChoices):
+        PREVENTIVE = "preventive", "Preventive maintenance"
+        INSPECTION = "inspection", "Inspection"
+
+    class Basis(models.TextChoices):
+        CALENDAR = "calendar", "Fixed calendar"
+        COMPLETION = "completion", "After completed work"
+
+    class Unit(models.TextChoices):
+        DAY = "day", "Days"
+        WEEK = "week", "Weeks"
+        MONTH = "month", "Months"
+        YEAR = "year", "Years"
+
+    class State(models.TextChoices):
+        ENABLED = "enabled", "Enabled"
+        PAUSED = "paused", "Paused"
+        RETIRED = "retired", "Retired"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="maintenance_plans")
+    asset = models.ForeignKey(ServiceAsset, on_delete=models.RESTRICT, related_name="plans")
+    number = models.PositiveIntegerField(help_text="Counted per project, from 1 (MP-1)")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    title = models.CharField(max_length=200)
+    instructions = models.TextField(blank=True, default="")
+    checklist = models.JSONField(default=list, blank=True, help_text="[{id, text, mandatory}], copied into each order")
+    priority = models.CharField(max_length=8, choices=Priority.choices, default=Priority.NORMAL)
+    review_required = models.BooleanField(default=True)
+    default_assignee = person_key()  # a technician of the project; checked again whenever an order is created
+    basis = models.CharField(max_length=16, choices=Basis.choices)
+    interval_unit = models.CharField(max_length=8, choices=Unit.choices)
+    interval_count = models.PositiveSmallIntegerField()
+    first_due = models.DateField(help_text="Calendar: occurrence 0. Completion-based: the first due date.")
+    lead_days = models.PositiveSmallIntegerField(default=14, help_text="Days before a date that its order is created")
+    state = models.CharField(max_length=8, choices=State.choices, default=State.ENABLED)
+    next_index = models.PositiveIntegerField(null=True, blank=True)
+    next_due = models.DateField(null=True, blank=True)
+    needs_reset = models.BooleanField(default=False)
+    missed_total = models.PositiveIntegerField(default=0, help_text="Dates skipped so far; each is in an event")
+    paused_at = models.DateTimeField(null=True, blank=True)
+    retired_at = models.DateTimeField(null=True, blank=True)
+    row_version = models.PositiveIntegerField(default=1)
+    created_by = person_key()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "maintenance_plan"
+        constraints = [
+            models.UniqueConstraint(fields=["project", "number"], name="uniq_maintenance_plan_number"),
+            models.CheckConstraint(condition=Q(kind__in=["preventive", "inspection"]), name="plan_kind_valid"),
+            models.CheckConstraint(condition=Q(priority__in=["low", "normal", "high"]), name="plan_priority_valid"),
+            models.CheckConstraint(condition=Q(basis__in=["calendar", "completion"]), name="plan_basis_valid"),
+            models.CheckConstraint(
+                condition=Q(interval_unit__in=["day", "week", "month", "year"]), name="plan_interval_unit_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(interval_count__gte=1, interval_count__lte=120), name="plan_interval_count_range"
+            ),
+            models.CheckConstraint(condition=Q(lead_days__lte=90), name="plan_lead_days_range"),
+            models.CheckConstraint(condition=Q(state__in=["enabled", "paused", "retired"]), name="plan_state_valid"),
+            models.CheckConstraint(
+                condition=Q(review_required=True) | Q(kind="preventive"), name="plan_review_unless_routine"
+            ),
+            models.CheckConstraint(
+                condition=Q(basis="calendar", next_index__isnull=False, next_due__isnull=False, needs_reset=False)
+                | Q(basis="completion", next_index__isnull=True),
+                name="plan_cursor_matches_basis",
+            ),
+            models.CheckConstraint(
+                condition=Q(needs_reset=False) | Q(next_due__isnull=True), name="plan_reset_has_no_date"
+            ),
+            models.CheckConstraint(
+                condition=Q(state="paused", paused_at__isnull=False) | (~Q(state="paused") & Q(paused_at__isnull=True)),
+                name="plan_paused_at_iff_paused",
+            ),
+            models.CheckConstraint(
+                condition=Q(state="retired", retired_at__isnull=False)
+                | (~Q(state="retired") & Q(retired_at__isnull=True)),
+                name="plan_retired_at_iff_retired",
+            ),
+            models.CheckConstraint(condition=~Q(title=""), name="plan_titled"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="plan_number_positive"),
+            models.CheckConstraint(condition=Q(row_version__gte=1), name="plan_row_version_positive"),
+        ]
+        indexes = [
+            # The scheduler's question: enabled plans whose next date (minus the lead time) has come.
+            models.Index(fields=["next_due"], condition=Q(state="enabled"), name="idx_plan_due"),
+            models.Index(fields=["project", "state"], name="idx_plan_project_state"),
+            models.Index(fields=["asset", "state"], name="idx_plan_asset_state"),
+        ]
+
+    def __str__(self) -> str:
+        return f"MP-{self.number} {self.title}"
+
+
 class ServiceRequest(models.Model):
     class Kind(models.TextChoices):
         DEFECT = "defect", "Defect"
@@ -222,6 +330,9 @@ class WorkOrder(models.Model):
     request = models.OneToOneField(
         ServiceRequest, null=True, blank=True, on_delete=models.RESTRICT, related_name="work_order"
     )
+    # The plan and the date this order was created for (CP2), or both null for a manual order.
+    plan = models.ForeignKey(MaintenancePlan, null=True, blank=True, on_delete=models.RESTRICT, related_name="orders")
+    occurrence_date = models.DateField(null=True, blank=True)
     number = models.PositiveIntegerField(help_text="Counted per project, from 1")
     kind = models.CharField(max_length=16, choices=Kind.choices)
     title = models.CharField(max_length=200)
@@ -271,6 +382,12 @@ class WorkOrder(models.Model):
             models.CheckConstraint(
                 condition=Q(request__isnull=True) | Q(kind="corrective"), name="work_order_request_is_corrective"
             ),
+            models.CheckConstraint(
+                condition=Q(plan__isnull=True, occurrence_date__isnull=True)
+                | Q(plan__isnull=False, occurrence_date__isnull=False, request__isnull=True),
+                name="work_order_plan_with_date",
+            ),
+            models.UniqueConstraint(fields=["plan", "occurrence_date"], name="uniq_work_order_occurrence"),
             models.CheckConstraint(condition=Q(number__gte=1), name="work_order_number_positive"),
             models.CheckConstraint(condition=Q(row_version__gte=1), name="work_order_row_version_positive"),
         ]
@@ -278,6 +395,7 @@ class WorkOrder(models.Model):
             models.Index(fields=["project", "status", "due_date"], name="idx_work_order_status_due"),
             models.Index(fields=["assignee", "status"], name="idx_work_order_assignee"),
             models.Index(fields=["asset", "status"], name="idx_work_order_asset"),
+            models.Index(fields=["plan", "status"], name="idx_work_order_plan"),
         ]
 
     # Work that still holds the asset: its technician can see the asset, and the asset cannot be retired.
@@ -414,14 +532,25 @@ class ServiceEvent(models.Model):
         DECISION = "decision"
         WITHDRAWN = "withdrawn"
         AMENDMENT = "amendment"
+        # CP2
+        PLAN_STATE = "plan_state"  # enabled, paused, retired
+        SCHEDULE = "schedule"  # dates changed by a person, with a reason
+        GENERATED = "generated"  # the scheduler created an order (on the plan and on the order)
+        SKIPPED = "skipped"  # dates that passed without an order: missed, or while paused
+        ADVANCED = "advanced"  # accepted work set a completion-based plan's next date
+        RESET_NEEDED = "reset_needed"  # a completion-based plan's order was cancelled
+        LOCATION = "location"  # a person confirmed the asset's place in a newer model version
 
     id = models.BigAutoField(primary_key=True)
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="+")
     asset = models.ForeignKey(ServiceAsset, null=True, on_delete=models.RESTRICT, related_name="events")
     work_order = models.ForeignKey(WorkOrder, null=True, on_delete=models.RESTRICT, related_name="events")
     request = models.ForeignKey(ServiceRequest, null=True, on_delete=models.RESTRICT, related_name="events")
+    plan = models.ForeignKey(MaintenancePlan, null=True, on_delete=models.RESTRICT, related_name="events")
     actor = person_key()
-    actor_name = models.CharField(max_length=150)
+    actor_name = models.CharField(max_length=150, blank=True, default="")
+    # Set when no person acted: the operation that did (e.g. "service_tick"). A person is never invented.
+    operation = models.CharField(max_length=32, blank=True, default="")
     # Set when a manager acts for the technician the order is assigned to.
     on_behalf_of_name = models.CharField(max_length=150, blank=True, default="")
     at = models.DateTimeField()
@@ -433,17 +562,41 @@ class ServiceEvent(models.Model):
         db_table = "service_event"
         constraints = [
             models.CheckConstraint(
-                condition=Q(asset__isnull=False, work_order__isnull=True, request__isnull=True)
-                | Q(asset__isnull=True, work_order__isnull=False, request__isnull=True)
-                | Q(asset__isnull=True, work_order__isnull=True, request__isnull=False),
-                name="service_event_one_subject",
+                condition=Q(asset__isnull=False, work_order__isnull=True, request__isnull=True, plan__isnull=True)
+                | Q(asset__isnull=True, work_order__isnull=False, request__isnull=True, plan__isnull=True)
+                | Q(asset__isnull=True, work_order__isnull=True, request__isnull=False, plan__isnull=True)
+                | Q(asset__isnull=True, work_order__isnull=True, request__isnull=True, plan__isnull=False),
+                name="service_event_one_subject_v2",
+            ),
+            models.CheckConstraint(
+                condition=(~Q(actor_name="") & Q(operation="")) | (Q(actor_name="") & ~Q(operation="")),
+                name="service_event_person_or_operation",
             ),
         ]
         indexes = [
             models.Index(fields=["asset", "id"], name="idx_service_event_asset"),
             models.Index(fields=["work_order", "id"], name="idx_service_event_order"),
             models.Index(fields=["request", "id"], name="idx_service_event_request"),
+            models.Index(fields=["plan", "id"], name="idx_service_event_plan"),
         ]
 
     def __str__(self) -> str:
         return f"{self.kind} by {self.actor_name}"
+
+
+class SchedulerState(models.Model):
+    """One row: when the scheduler last ran and what it did, for the operator and the managers' summary."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    reference_date = models.DateField()
+    source = models.CharField(max_length=16)  # worker, command
+    result = models.JSONField(default=dict)
+
+    class Meta:
+        db_table = "service_scheduler_state"
+        constraints = [models.CheckConstraint(condition=Q(id=1), name="scheduler_state_single_row")]
+
+    def __str__(self) -> str:
+        return f"scheduler {self.source} {self.reference_date}"

@@ -27,6 +27,13 @@ def tables() -> set[str]:
     }
 
 
+@pytest.fixture(autouse=True)
+def back_to_latest():
+    """A refused way back still undoes the later migrations it passed: every test ends on the latest schema."""
+    yield
+    migrate(latest())
+
+
 @pytest.fixture
 def v050():
     apps = migrate(V050)
@@ -68,3 +75,33 @@ def test_backward_is_refused_while_assets_exist(sv):
     with pytest.raises(RuntimeError, match="1 asset"):
         migrate(V050)
     assert "service_asset" in tables()
+    assert "maintenance_plan" not in connection.introspection.table_names()  # 0004 and 0003 had nothing to lose
+
+
+CP1 = [("service", "0002_service_triggers")]
+
+
+def test_cp2_forward_and_back_while_there_are_no_plans(sv):
+    """0003/0004 add plans to a CP1 database without touching its rows, and go back while nothing would be lost."""
+    from service.models import WorkOrder
+
+    w = sv.order()
+    migrate(CP1)
+    assert "maintenance_plan" not in connection.introspection.table_names()
+    migrate(latest())
+    w2 = WorkOrder.objects.get(pk=w.pk)
+    assert (w2.plan_id, w2.occurrence_date, w2.row_version) == (None, None, w.row_version)
+
+
+def test_cp2_backward_is_refused_while_plans_exist(sv):
+    from datetime import timedelta
+
+    from service import plans
+
+    from .service_helpers import today
+
+    plans.create_plan(sv.fiona, sv.asset.pk, kind="inspection", title="Check", basis="calendar",
+                      interval_unit="month", interval_count=1, first_due=today() + timedelta(days=30))  # fmt: skip
+    with pytest.raises(RuntimeError, match="1 plan"):
+        migrate(CP1)
+    assert "maintenance_plan" in connection.introspection.table_names()

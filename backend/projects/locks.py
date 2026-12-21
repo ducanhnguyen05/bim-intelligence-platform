@@ -13,13 +13,16 @@ ones it does not:
  4. BimObject rows
 4a. service registration advisory lock (v0.6.0, ADR-006): creating assets and giving or changing their codes, so two
     registrations decide on uniqueness one after the other
-4b. service_asset rows, ordered by id: FOR UPDATE to change or retire an asset and wherever a completion may change
-    its condition; FOR SHARE to create a work order or request on it
-4c. service_request row, FOR UPDATE: deciding, answering, withdrawing
-4d. work_order row: FOR UPDATE for every change of the order and of its completion records; FOR SHARE to report a
+4b. service_asset rows, ordered by id: FOR UPDATE to change, retire or confirm an asset, to add a plan to it, and
+    wherever a completion may change its condition; FOR SHARE to create a work order or request on it, and for the
+    scheduler (an order's foreign key on the asset must not wait behind a retirement that waits for the plan)
+4c. maintenance_plan rows, ordered by id (v0.6.0 CP2): FOR UPDATE to edit, pause, resume, retire or reschedule a plan,
+    for the scheduler, and before an order of the plan is submitted, reviewed or cancelled (these may move the plan)
+4d. service_request row, FOR UPDATE: deciding, answering, withdrawing
+4e. work_order row: FOR UPDATE for every change of the order and of its completion records; FOR SHARE to report a
     request from it
-4e. service numbering advisory lock: giving a new work order its number
-    No service transaction takes a task, material or stock lock (5-10), and none of those takes 4a-4e
+4f. service numbering advisory lock: giving a new work order or plan its number
+    No service transaction takes a task, material or stock lock (5-10), and none of those takes 4a-4f
  5. material_import row (import confirmation)
  6. material rows, ordered by id: FOR NO KEY UPDATE to edit or archive; FOR SHARE to reference them
  7. Task row: FOR UPDATE for task changes and every operation that writes a TaskEvent; FOR SHARE for reserving
