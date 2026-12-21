@@ -13,6 +13,10 @@ dist/
 !apps/viewer/tests/fixtures/demo-house.ifc
 # ...and the synthetic demo building for the optional demonstration data (tools/fixtures/make_demo_building.py, MIT)
 !backend/demo/demo-building.ifc
+# v0.6.0 service demo: synthetic Harbour Workshop (tools/fixtures/make_harbour_workshop.py)
+!backend/demo/harbour-workshop-v1.ifc
+!backend/demo/harbour-workshop-v2.ifc
+!backend/demo/harbour-workshop-v3.ifc
 corpus/files/
 # generated reference data (re-creatable) and raw bench output
 tools/reference/out/

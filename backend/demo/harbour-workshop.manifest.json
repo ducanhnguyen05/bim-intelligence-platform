@@ -1,0 +1,120 @@
+{
+  "model": "Harbour Workshop (synthetic, MIT)",
+  "versions": {
+    "v1": "as handed over",
+    "v2": "SD-02 missing; EL-02 exported as IfcLamp (identity review)",
+    "v3": "SD-02 returns with its GlobalId (location held until confirmed); EL-02 a light fixture again"
+  },
+  "equipment": [
+    {
+      "code": "AHU-01",
+      "global_id": "2nByvBiDXUgP5En_HZwbIr",
+      "ifc_class": "IFCUNITARYEQUIPMENT",
+      "predefined_type": "AIRHANDLER",
+      "name": "Air handling unit AHU-01",
+      "storey": "Plant deck",
+      "reference": "AHU-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "AHU-DEMO-3200"
+    },
+    {
+      "code": "FLT-01",
+      "global_id": "3ZiX5AEdjOXAodPxrbsXVq",
+      "ifc_class": "IFCFILTER",
+      "predefined_type": "AIRPARTICLEFILTER",
+      "name": "Supply air filter FLT-01",
+      "storey": "Plant deck",
+      "reference": "FLT-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "F7-DEMO-592"
+    },
+    {
+      "code": "P-01",
+      "global_id": "2XXAd1MXjQThhvnROfr2Qk",
+      "ifc_class": "IFCPUMP",
+      "predefined_type": "CIRCULATOR",
+      "name": "Heating circulation pump P-01",
+      "storey": "Workshop floor",
+      "reference": "P-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "CIRC-DEMO-40"
+    },
+    {
+      "code": "DB-01",
+      "global_id": "1Rar2xZuHKQ8qrKcPanGiD",
+      "ifc_class": "IFCELECTRICDISTRIBUTIONBOARD",
+      "predefined_type": "DISTRIBUTIONBOARD",
+      "name": "Distribution board DB-01",
+      "storey": "Workshop floor",
+      "reference": "DB-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "DB-DEMO-24"
+    },
+    {
+      "code": "EL-01",
+      "global_id": "0Ku$B0A7DJpA0J6QVp5LZW",
+      "ifc_class": "IFCLIGHTFIXTURE",
+      "predefined_type": "SECURITYLIGHTING",
+      "name": "Emergency exit light EL-01",
+      "storey": "Workshop floor",
+      "reference": "EL-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "EXIT-DEMO-3H"
+    },
+    {
+      "code": "EL-02",
+      "global_id": "35vLhS7CrQugqbcuQRbrLu",
+      "ifc_class": "IFCLIGHTFIXTURE",
+      "predefined_type": "SECURITYLIGHTING",
+      "name": "Emergency exit light EL-02",
+      "storey": "Workshop floor",
+      "reference": "EL-02",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "EXIT-DEMO-3H"
+    },
+    {
+      "code": "SD-01",
+      "global_id": "2Sxa6CcsTUcgMHxN9mmV5K",
+      "ifc_class": "IFCSENSOR",
+      "predefined_type": "SMOKESENSOR",
+      "name": "Smoke detector SD-01",
+      "storey": "Workshop floor",
+      "reference": "SD-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "SMOKE-DEMO-OPT"
+    },
+    {
+      "code": "SD-02",
+      "global_id": "1fo0HezXvSbO4SBdfKGAw1",
+      "ifc_class": "IFCSENSOR",
+      "predefined_type": "SMOKESENSOR",
+      "name": "Smoke detector SD-02",
+      "storey": "Workshop floor",
+      "reference": "SD-02",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "SMOKE-DEMO-OPT"
+    },
+    {
+      "code": "FD-01",
+      "global_id": "0v7ysSdP9QYhBGNjw9rTJ$",
+      "ifc_class": "IFCDOOR",
+      "predefined_type": "DOOR",
+      "name": "Fire door FD-01",
+      "storey": "Workshop floor",
+      "reference": "FD-01",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "FIRE-DOOR-DEMO-EI60"
+    },
+    {
+      "code": "WIN-G-02",
+      "global_id": "3eKPQlDcLHqvw2GYLlNoi6",
+      "ifc_class": "IFCWINDOW",
+      "predefined_type": "WINDOW",
+      "name": "Window WIN-G-02",
+      "storey": "Workshop floor",
+      "reference": "WIN-G-02",
+      "manufacturer": "Synthetic Equipment Co. (demo)",
+      "model_reference": "WIN-DEMO-2016"
+    }
+  ]
+}
