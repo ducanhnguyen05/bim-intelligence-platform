@@ -1,6 +1,7 @@
 # Project handover
 
-Last update: 2026-12-11 (v0.6.0 CP1 done: core service management; waiting for owner review).
+Last update: 2026-12-21 (v0.6.0 CP2 done: recurring maintenance, BIM locations, 3D service colours; waiting for owner
+review).
 Agent rules are in [CLAUDE.md](../CLAUDE.md). Machine paths, scripts, backups and private models are in the private
 handover outside Git (CLAUDE.md says where).
 
@@ -10,7 +11,9 @@ handover outside Git (CLAUDE.md says where).
   [approved decisions](service/cp0-approved-decisions.md) apply; the [CP0 review](service/cp0-architecture-review.md) is
   the research behind them.
 - CP0.1 (PostgreSQL 16.16) is accepted ([report](service/cp01-postgresql-upgrade.md)).
-- **CP1 is finished and waits for the owner's review** ([report](service/cp1-report.md)). CP2 is not authorized.
+- CP1 is accepted ([report](service/cp1-report.md)).
+- **CP2 is finished and waits for the owner's review** ([report](service/cp2-report.md)). Local HEAD after CP2: see the
+  report's Git section (`cb7dd37` plus the report commit). CP3 is not authorized.
 
 ## Implemented (v0.1.0 to v0.5.0)
 | Module | Reference |
@@ -20,22 +23,23 @@ handover outside Git (CLAUDE.md says where).
 | Roles, construction tasks and their history, status colours in 3D | [ADR-003](adr/003-roles-tasks-and-history.md) |
 | Logistics: materials, stock ledger, deliveries, readiness, Excel import | [ADR-004](adr/004-logistics-ledger-and-readiness.md) |
 | Local AI assistant: grounded answers, 3D references, proposals the user confirms | [ADR-005](adr/005-local-ai-assistant.md) |
-| v0.6.0 CP1, unreleased: service roles, assets, work orders, requests, records, Service workspace, property tabs | [ADR-006](adr/006-service-management.md) (proposed) |
+| v0.6.0 CP1, unreleased: service roles, assets, work orders, requests, records, Service workspace, property tabs | [ADR-006](adr/006-service-management.md) (accepted) |
+| v0.6.0 CP2, unreleased: maintenance plans, scheduler, due list, location confirmation, 3D service colours, Harbour Workshop demo | [ADR-006, CP2](adr/006-service-management.md#cp2-recurring-maintenance) (proposed) |
 
 Known limitations: [limitations.md](limitations.md). Release notes: [release-v0.5.0.md](release-v0.5.0.md)
 (its gate checkboxes are from before the release).
 
 ## Test status
-Code of the CP1 branch. All runs on PostgreSQL 16.16. Commands and details are in the [CP1 report](service/cp1-report.md#tests).
+Code of the CP2 branch. All runs on PostgreSQL 16.16. Details: [CP2 report](service/cp2-report.md#5-tests).
 
 | Check | Result | Date |
 |---|---|---|
-| Backend pytest | 1957 passed, 12 deselected (v0.5.0: 1346) | 2026-12-11 |
-| ruff, Django check, migration drift, deployment checks | clean | 2026-12-11 |
-| Viewer typecheck and unit tests | clean, 70 passed (v0.5.0: 57) | 2026-12-11 |
-| Playwright e2e (scripted AI provider) | 50 passed, 2 skipped by design (v0.5.0: 45 and 1) | 2026-12-11 |
-| Browser smoke test, old demo accounts, after the live migration | all passed (37 checks) | 2026-12-11 |
-| **Real** Qwen3.5-9B through the browser: 2 questions, 1 proposal (rejected) | passed, 2.0 to 6.3 s each | 2026-12-11 |
+| Backend pytest | 2157 passed, 12 deselected (CP1: 1957; v0.5.0: 1346) | 2026-12-21 |
+| ruff, Django check, migration drift, deployment checks | clean | 2026-12-21 |
+| Viewer typecheck and unit tests | clean, 75 passed (CP1: 70) | 2026-12-21 |
+| Playwright e2e (scripted AI provider) | 55 passed, 3 skipped by design (CP1: 50 and 2) | 2026-12-21 |
+| Browser smoke test after the live migration: old demo accounts; Harbour and service demo roles | all passed (37 checks; CP2 role checks) | 2026-12-21 |
+| **Real** Qwen3.5-9B through the browser: 2 questions, 1 proposal (rejected) | passed, 2.2 to 12.6 s each | 2026-12-21 |
 | Compose and CI (PostgreSQL 17) | **not run**: no Docker here, no push | – |
 | Held-out evaluation, Qwen3.5-9B | 95 and 96 of 100 ([CP4 report](ai/cp4-report.md)) | 2026-12-06 |
 
@@ -53,8 +57,12 @@ the model.
 - The native development server is PostgreSQL 16.16 since 2026-12-11; Compose and CI use 17. Backups taken from it need
   PostgreSQL 16 or newer.
 - The PostgreSQL 14.25 installation, cluster and backups are kept until the owner decides otherwise.
-- The development database has the CP1 schema and a second synthetic project, *Riverside Clinic service (demo)*. Its
-  accounts and how to remove it are in the private handover. A verified backup was taken before and after the migration.
+- The development database has the CP2 schema (since 2026-12-21) and two more synthetic projects, *Riverside Clinic
+  service (demo)* (CP1) and *Harbour Workshop (demo)* (CP2). Their accounts and how to remove them are in the private
+  handover. A verified backup was taken before and after each migration.
+- The ingestion worker also runs the maintenance scheduler (at start, then every 15 minutes). If it is stopped, no orders
+  are created from plans, and managers see the scheduler as late.
+- Backups are all on one persistent disk; there is no off-site copy.
 
 No known blockers.
 
@@ -66,22 +74,26 @@ No known blockers.
 
 ## Roadmap (approved direction)
 - **v0.6.0**: service and maintenance management with RAG over PDF manuals, in checkpoints CP1 to CP5. CP0.1 and CP1 are
-  done. Still to come, each with its own approval: CP2 recurring plans, due dates and service overlay in 3D, resolving
-  held locations, Harbour Workshop demo building; CP3 PDF library; CP4 embeddings, RAG and read-only service tools; CP4.1
+  done; CP2 (recurring plans, due list, service colours in 3D, held locations, Harbour Workshop) waits for review. Still
+  to come, each with its own approval: CP3 PDF library; CP4 embeddings, RAG and read-only service tools; CP4.1
   sharing bundles (required) and optional photos, shortage projection, monitoring and forecasts; CP5 release evaluation.
   Scope, order and rules: [approved decisions](service/cp0-approved-decisions.md).
 - **v0.7.0**: unified UI/UX and viewer improvements.
 - **v0.8.0**: deployment and portfolio demo.
 - **v1.0.0**: final integration and release.
 
-## CP1 summary
-- **Implemented:** the items in the [report's table](service/cp1-report.md#what-was-built), including the browser interface
-  and the separate demo.
-- **Tested:** see the test table above. All 8 steps of the brief's browser walkthrough are automated. Retiring and
-  replacing assets, and answering, asking back, replying to and withdrawing requests, are covered by backend tests only.
-- **Only proposed:** ADR-006 waits for the owner's acceptance. Everything listed under CP2 to CP5 above.
-- **Open:** native Finnish review (D9), personal-data retention (D10), Compose and CI on PostgreSQL 17.
+## CP2 summary
+- **Implemented:** the items in the [report's table](service/cp2-report.md#1-verdict-and-scope): plans, scheduler, due
+  list, location confirmation, 3D service colours, the Harbour Workshop demo, CI steps. Live since 2026-12-21.
+- **Tested:** see the test table above. All 9 steps of the brief's browser walkthrough are automated
+  (`service-plans.spec.ts`); 13 races on real PostgreSQL; rehearsed migration, live comparison, backup restored and
+  compared ([rollout](service/cp2-report.md#6-live-rollout-and-recovery)).
+- **Only proposed:** the CP2 part of ADR-006 and the decisions in the report's section 2 wait for the owner. Everything
+  listed under CP3 to CP5 above.
+- **Not run:** Compose and CI on PostgreSQL 17 (no Docker, no push).
+- **Open:** native Finnish review (D9), personal-data retention (D10), off-site backups.
 
 ## Next checkpoint
-The owner reviews the [CP1 report](service/cp1-report.md) and the [screenshots](screenshots/service-cp1/README.md). CP2
-starts only with an approved scope.
+The owner reviews the [CP2 report](service/cp2-report.md) and the [screenshots](screenshots/service-cp2/README.md). The
+recommended next step is CP3, the PDF library; it starts only with an approved scope and needs a separate approval for a
+PDF parser package.

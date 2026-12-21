@@ -220,6 +220,8 @@ Rules and reasons are in [ADR-006](adr/006-service-management.md).
 - In narrow form grids, long option texts are cut ("No default (assign later)").
 - Due and plan tables have no sorting by column and no export.
 - The legend's "Due within 30 days" wraps in the side panel.
+- In Finnish, parts of the shared page header stay English (projects link, role and signed-in line, *Close*, the
+  empty-model note, the *Selection* heading).
 
 ## Deployment (Docker Compose)
 
