@@ -170,6 +170,10 @@ jobs:
         run: |
           python3 tests/smoke.py logistics
           docker compose exec -T api python manage.py verify_inventory
+      - name: Maintenance scheduler (v0.6.0) - the worker ran it at start; a manual run works on the migrated schema
+        run: |
+          docker compose logs --no-color worker | grep "service_tick "
+          docker compose exec -T api python manage.py service_tick --dry-run
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -229,6 +233,7 @@ jobs:
           ./restore.sh --yes backups/ci
           python3 tests/smoke.py verify --write
           docker compose exec -T api python manage.py verify_inventory
+          docker compose exec -T api python manage.py service_tick --dry-run
       - name: Service logs
         if: failure()
         run: |
