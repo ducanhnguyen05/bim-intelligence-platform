@@ -1,7 +1,29 @@
 import { describe, expect, it } from "vitest";
 import type { Role } from "../../src/api/client";
 import { suggestions } from "../../src/assistant/suggestions";
-import { changedFields, checklistProblems, codePrefix, displayStatus, hasService, isPlace, managesService, suggestItems, today, workSteps } from "../../src/service/model";
+import { DUE_FLAGS, SERVICE_STATES, type ServiceOverlay, type ServiceState } from "../../src/api/service";
+import { en } from "../../src/i18n/en";
+import { fi } from "../../src/i18n/fi";
+import {
+  changedFields,
+  checklistProblems,
+  codePrefix,
+  defaultMode,
+  displayStatus,
+  FLAG_ORDER,
+  firstFlag,
+  hasService,
+  intervalKey,
+  isPlace,
+  managesService,
+  overlayModes,
+  planNumber,
+  SERVICE_COLOR,
+  serviceColors,
+  suggestItems,
+  today,
+  workSteps,
+} from "../../src/service/model";
 import { changeText, valueText } from "../../src/service/views";
 import { parseRoute } from "../../src/ui/accountPages";
 import { initialTab, propertyTabs } from "../../src/ui/propertyTabs";
@@ -122,5 +144,74 @@ describe("service addresses", () => {
   it("keeps what follows /service/", () => {
     expect(parseRoute("#/projects/p1/service")).toEqual({ kind: "project", id: "p1", tab: "service", path: [] });
     expect(parseRoute("#/projects/p1/service/orders/o1")).toEqual({ kind: "project", id: "p1", tab: "service", path: ["orders", "o1"] });
+  });
+});
+
+describe("recurring maintenance and the overlay switch (CP2)", () => {
+  it("offers each role only the colour layers it may see", () => {
+    expect(Object.fromEntries(ROLES.map((r) => [r, overlayModes(r)]))).toEqual({
+      owner: ["construction", "service", "none"],
+      manager: ["construction", "none"],
+      logistics: [],
+      worker: ["construction", "none"],
+      viewer: [],
+      facility_manager: ["service", "none"],
+      technician: ["service", "none"],
+    });
+    expect(defaultMode("owner")).toBe("construction");
+    expect(defaultMode("facility_manager")).toBe("service");
+    expect(defaultMode("viewer")).toBe("none");
+  });
+
+  it("colours only the elements the overlay lists, and nothing on an unavailable layer", () => {
+    const element = (global_id: string, state: ServiceState) => ({ asset_id: global_id, code: global_id, name: global_id, global_id, state });
+    const overlay = {
+      available: true,
+      scope: "project",
+      version: 1,
+      soon_days: 30,
+      states: SERVICE_STATES,
+      counts: {},
+      elements: [element("a", "overdue"), element("b", "no_plan")],
+      uncertain: [{ asset_id: "c", code: "c", name: "c", global_id: "c", reason: "element_reappeared" }],
+    } as unknown as ServiceOverlay;
+    expect(serviceColors(overlay)).toEqual({ a: SERVICE_COLOR.overdue, b: SERVICE_COLOR.no_plan });
+    expect(serviceColors({ ...overlay, available: false })).toEqual({});
+    expect(serviceColors(null)).toEqual({});
+    // "No plan" is neutral: never the green of "up to date".
+    expect(SERVICE_COLOR.no_plan).not.toBe(SERVICE_COLOR.up_to_date);
+    expect(new Set(Object.values(SERVICE_COLOR)).size).toBe(SERVICE_STATES.length);
+  });
+
+  it("names intervals and picks the most urgent flag", () => {
+    expect(intervalKey("month", 1).key).toBe("svc.unit.month.one");
+    expect(intervalKey("week", 2).key).toBe("svc.unit.week.many");
+    expect(firstFlag(["upcoming", "skipped", "overdue"])).toBe("overdue");
+    expect(firstFlag(["due_soon", "location_uncertain"])).toBe("location_uncertain");
+    expect(firstFlag([])).toBeNull();
+    expect([...FLAG_ORDER].sort()).toEqual([...DUE_FLAGS].sort());
+    expect(planNumber(7)).toBe("MP-7");
+  });
+
+  it("has a text in both languages for every value the server sends", () => {
+    const keys = [
+      ...DUE_FLAGS.map((f) => `svc.flag.${f}`),
+      ...SERVICE_STATES.map((s) => `ov.state.${s}`),
+      ...["enabled", "paused", "retired"].map((s) => `svc.planState.${s}`),
+      ...["calendar", "completion"].flatMap((b) => [`svc.basis.${b}`, `svc.basis.${b}.note`, `svc.plan.rescheduleNote.${b}`]),
+      ...["day", "week", "month", "year"].flatMap((u) => [`svc.unit.${u}`, `svc.unit.${u}.one`, `svc.unit.${u}.many`]),
+      ...["plan_state", "schedule", "generated", "skipped", "advanced", "reset_needed", "location"].map((k) => `svc.event.${k}`),
+      ...["element_removed", "element_needs_review", "element_reappeared"].map((r) => `svc.held.${r}`),
+    ];
+    for (const k of keys) {
+      expect(k in en, k).toBe(true);
+      expect((fi as Record<string, string>)[k], k).toBeTruthy();
+    }
+  });
+
+  it("describes scheduler history without inventing a person", () => {
+    expect(valueText("skipped", { count: 2, dates: ["2027-01-31", "2027-02-28"], more: 0 })).toContain("2");
+    expect(valueText("plan", 3)).toBe("MP-3");
+    expect(valueText("confirmed_version", 4)).toBe("v4");
   });
 });

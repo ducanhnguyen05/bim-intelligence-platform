@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ALL_IDS, pixelsAt, visibility } from "./helpers";
 import { addMember, call, open3D, person, project, taskColors } from "./team";
 
-// Users can always get the model's original IFC appearance back: "No task colours" removes every task colour
+// Users can always get the model's original IFC appearance back: "None" (before v0.6.0 CP2: "No task colours") removes every task colour
 // (pixels identical to the model before any task existed), stays off across refreshes, and works together with
 // isolation and selection. Checked for a manager and a worker.
 
@@ -55,9 +55,9 @@ async function checkRole(page: Page, original: Rgb[], points: { x: number; y: nu
   await expect.poll(async () => Object.keys(await taskColors(page)).length).toBe(ALL_IDS.length);
   await expect.poll(async () => maxDiff(await pixels(page, points), original)).toBeGreaterThan(40);
 
-  // "No task colours": the original appearance, and it stays off when the data refreshes.
+  // "None": the original appearance, and it stays off when the data refreshes.
   const mode = page.getByTestId("task-mode");
-  await mode.selectOption("off");
+  await mode.selectOption("none");
   await expect.poll(() => taskColors(page)).toEqual({});
   await sameAs(page, points, original);
   await page.evaluate(() => window.__bim1.pollNow());
@@ -114,8 +114,8 @@ test("'No task colours' restores the original IFC appearance for managers and wo
     }
   }
 
-  await checkRole(maria.page, mOriginal, mPoints, "Show project progress");
-  await checkRole(wendy.page, wOriginal, wPoints, "Show my tasks");
+  await checkRole(maria.page, mOriginal, mPoints, "Construction tasks");
+  await checkRole(wendy.page, wOriginal, wPoints, "My tasks");
 
   for (const p of [owner, maria, wendy]) await p.context.close();
 });

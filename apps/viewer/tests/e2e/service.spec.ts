@@ -74,7 +74,9 @@ test("a door is registered, inspected, repaired and approved, and every step sta
 
   await test.step("1. the facility manager registers the door selected in the 3D view", async () => {
     await open3D(f, projectId);
-    await expect(f.getByTestId("tasks-panel")).toBeHidden(); // no construction tasks for this role
+    // No construction tasks for this role: the 3D colours are the service layer (v0.6.0 CP2), or none.
+    await expect(f.getByTestId("task-mode")).toHaveValue("service");
+    await expect(f.getByTestId("task-mode").locator("option")).toHaveText(["Service", "None"]);
     await selectInTree(f, DOOR, "IFCDOOR");
     const tabs = f.getByTestId("property-tabs").getByRole("tab");
     await expect(tabs).toHaveText(["IFC", "Service"]);
