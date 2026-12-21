@@ -1,22 +1,23 @@
-# ADR-006: Service assets, work orders, requests and completion records
+# ADR-006: Service assets, work orders, requests, completion records and recurring maintenance
 
-- Status: **Proposed for owner review** (2026-12-11, v0.6.0 CP1). Scope and direction were approved before
-  ([approved decisions](../service/cp0-approved-decisions.md)); the choices marked "chosen in CP1" were not.
-- Code: `backend/service/` (`models.py`, `policy.py`, `services.py`, `read.py`, `api.py`,
-  `migrations/0001_initial.py`, `0002_service_triggers.py`, `management/commands/seed_service_demo.py`),
-  `backend/projects/access.py`, `projects/locks.py`, `projects/migrations/0007_service_roles.py`; viewer:
-  `apps/viewer/src/api/service.ts`, `src/service/`, `src/ui/propertyTabs.ts`
-- Tests: `backend/tests/test_service.py`, `test_service_db.py`, `test_service_concurrency.py`,
-  `test_service_migrations.py`, `test_service_assistant.py`, `test_service_demo.py`, `test_permissions.py`;
-  viewer: `tests/unit/service.test.ts`, `tests/e2e/service.spec.ts`
+- Status: CP1 part **accepted** by the owner (2026-12-21, after the CP1 report and screenshots). CP2 part (recurring
+  maintenance, location confirmation, 3D service colours) **proposed for owner review** (2026-12-21).
+- Code: `backend/service/` (`models.py`, `policy.py`, `services.py`, `plans.py`, `recurrence.py`, `scheduler.py`,
+  `read.py`, `api.py`, migrations `0001`–`0004`, `management/commands/seed_service_demo.py`, `seed_harbour_demo.py`,
+  `service_tick.py`), `backend/projects/access.py`, `projects/locks.py`, `projects/migrations/0007_service_roles.py`,
+  `bim/worker.py`; generator `tools/fixtures/make_harbour_workshop.py`; viewer: `apps/viewer/src/api/service.ts`,
+  `src/service/`, `src/tasks/taskPanel.ts`, `src/ui/propertyTabs.ts`
+- Tests: `backend/tests/test_service*.py` (CP2: `test_service_recurrence.py`, `test_service_plans.py`,
+  `test_service_due.py`, `test_service_location.py`, `test_service_plan_concurrency.py`), `test_harbour_demo.py`,
+  `test_permissions.py`; viewer: `tests/unit/service.test.ts`, `tests/e2e/service.spec.ts`, `service-plans.spec.ts`
 - API: [backend/README.md](../../backend/README.md#service-management-v060)
 
 ## Context
 
 After handover a building is inspected and repaired. The platform needs to know which equipment is maintained, who does
 the work, what was found, and who accepted it. The record must still be true years later, when the model has new versions
-and people have left. This is corrective work and inspections created by hand. Recurring plans, the 3D service overlay,
-manuals and assistant tools belong to later checkpoints.
+and people have left. CP1 covered work created by hand; CP2 adds recurring maintenance, the explicit confirmation of an
+uncertain location and the service colours in the 3D view. Manuals and assistant tools belong to later checkpoints.
 
 ## Decision
 
@@ -61,8 +62,8 @@ their scope, whether it exists or not.
 - **Retirement** needs a reason, and is refused while orders are active or requests undecided. **Replacement** retires
   the old asset and creates a new one on the same element, linked to it. No history or technical data is copied.
 - **Location hold.** If the element was removed, needs an identity review, or was missing from a later version, the asset
-  is marked "location uncertain". This is computed when read, so nothing is lost and work can continue. Confirming the
-  location again is CP2.
+  is marked "location uncertain". This is computed when read, so nothing is lost and work can continue. See "Location
+  lifecycle" below for how the hold ends (CP2).
 
 ### Work orders
 
@@ -137,6 +138,85 @@ In the same transaction, under the exclusive membership lock:
 No service tools. Facility managers and technicians can ask about the model only. Task, material and proposal tools refuse
 them, also if the role changes during a run.
 
+## CP2: recurring maintenance
+
+### Plans
+
+- A **maintenance plan** belongs to one asset: title, kind (preventive or inspection), instructions, checklist, priority,
+  review rule, default technician, basis, interval (1–120 days, weeks, months or years), first due date and lead time
+  (0–90 days, default 14, shorter than one interval). Plans are numbered `MP-n` per project. No business-day calendars.
+- Only owners and facility managers see and manage plans. Technicians see the dates of their own orders only.
+- States: `enabled`, `paused`, `retired`. Pausing and retiring need a reason; retiring is final. Nothing is deleted.
+  Retiring or replacing the asset retires its plans in the same transaction; nothing moves to the replacement.
+- An **edit** (text, checklist, priority, review rule, default technician, lead time) applies to orders created later.
+  An order copies the plan when it is created and keeps that copy.
+- A **reschedule** (first date, interval) needs a reason and a date from today on, and never repeats a date that
+  already has an order. For a completion-based plan it is also the **reset** after a cancelled order.
+- **Chosen in CP2: a new plan may start up to 365 days back**, to continue an existing regime (and for the demo). Past
+  dates then count as missed: the form's preview lists them as "will be skipped" before saving.
+- An order made from a plan has `plan` and `occurrence_date` (both or neither, unique per plan and date, same project
+  and asset, never changed). Editing its due date does not move the plan.
+- A default technician who leaves the role is cleared from the plan, with an event. The scheduler checks the
+  technician again; if they are gone, the order is created unassigned and the event carries a warning.
+
+### Recurrence
+
+- **Fixed calendar:** date n = first date + n × interval, always counted from the first date, clamped to the end of a
+  short month (31 Jan monthly: 28 Feb, 31 Mar, 30 Apr; 29 Feb 2028 yearly: 28 Feb 2029, 29 Feb 2032). A date is due for
+  an order when `date − lead ≤ today` (UTC). Completing early or late, or cancelling, does not move the calendar.
+- **Missed dates:** only the latest past date gets an order; earlier ones are recorded, visibly, as skipped. The next
+  date inside the lead time may get its order in the same run. Catch-up is computed, not looped, so a long outage costs
+  one run. An older active order is never cancelled by the scheduler.
+- **Paused plans** create nothing. Resuming continues at the next date that is not in the past; the dates in between are
+  recorded as skipped.
+- **After completion:** the first date is explicit; the next one is the accepted work's `performed_on` + interval, set
+  in the transaction that accepts it (approval, or a submission without review). Submitted and rejected work do not move
+  it. At most one order is outstanding. A cancelled order sets "next date needed" until a manager reschedules.
+- A held location does not stop a plan: its orders are created and flagged. Out of service does not pause a plan.
+
+### Scheduler
+
+- `service/scheduler.tick()` is the only writer. The ingestion worker calls it at start and every
+  `SERVICE_TICK_SECONDS` (900) between jobs; `manage.py service_tick` calls the same function and reports the reference
+  date, plans evaluated, orders created, skipped dates and failures. `--dry-run` rolls back; `--date` is allowed only on
+  test and e2e databases. No Celery, broker or cron.
+- Plans are read in batches in a fixed order. **Each plan has its own transaction** (membership shared → asset
+  `FOR SHARE` → plan `FOR UPDATE`), so one failing plan does not stop the others; failures are logged by type only.
+  The unique (plan, date) constraint is the backstop for concurrent runs.
+- Scheduler events have no person: `actor` is empty and `operation` is `service_tick`. The last run is stored
+  (`SchedulerState`, with its source: `worker`, `command` or `seed`) and shown to managers; it is "late" after three
+  intervals without a run.
+
+### Locks
+
+`maintenance_plan` is step 4c in `projects/locks.py`, between the asset (4b) and the request (4d). Review, submission
+and cancellation lock the order's plan after the asset and before the order; plan and order numbers share the
+numbering lock (4f).
+
+### Location lifecycle
+
+- An asset's location is uncertain when its element was removed, needs an identity review, or was missing from a newer
+  ready version (it came back). A returning element does not end the hold. There is no fuzzy matching.
+- An identity review is resolved by an owner or manager in the model (as before). A facility manager is told only that
+  this has to happen, without the review's details.
+- For an element that came back, an owner or facility manager confirms the location on the current ready version:
+  `row_version`, a reason, the element present and not under review, all checked again under the model lock. The event
+  records the old and new confirmed version. A database rule lets the confirmed version only move forward.
+- No 3D action is offered for a removed element, and no service colours are shown on historical versions.
+
+### 3D service colours
+
+- The 3D panel switches between **Construction**, **Service** and **None**, by role: owners all three; managers and
+  workers Construction and None; facility managers and technicians Service and None. Other roles have no panel.
+- One state per asset, the first that applies: out of service > overdue > in progress (includes blocked and awaiting
+  review) > due within 30 days > up to date > no plan (neutral grey, never green). Uncertain locations are listed and
+  never coloured; retired assets get nothing. A technician's colours come only from their own unfinished orders.
+- Drawing order: selection > AI highlight > layer colour > the model's own colours. A newer answer always wins; a stale
+  one never repaints.
+- **Chosen in CP2: see-through.** In the Service layer, every element without a colour is drawn faint (on by default,
+  switchable), because most equipment is inside the building. "Show in 3D" draws everything but the focused element
+  faint and keeps the camera at least 7 m away, until the user selects something else or chooses "Show normally".
+
 ## Differences from the CP0 review
 
 | CP0 | CP1 | Why |
@@ -152,4 +232,9 @@ them, also if the role changes during a run.
 - A two-person minimum for reviewed work. This is deliberate and can block very small teams.
 - Order numbers are sequential, so a technician can guess roughly how many orders exist.
 - Free text can contain names or other sensitive details. The application does not check it.
-- The migrations can be reversed only while no assets and no members with the new roles exist.
+- The migrations can be reversed only while no assets and no members with the new roles exist (CP2: and no plans or
+  scheduler events).
+- The scheduler runs inside the ingestion worker. If the worker is stopped, no orders are created; managers see the
+  scheduler as late.
+- Backdated plans make missed dates visible immediately; a manager who enters a wrong first date sees the skipped dates
+  in the preview before saving.

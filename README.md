@@ -211,7 +211,7 @@ end to end on every push ([how](deploy/README.md#how-it-is-verified)).
 
 ### Service management (v0.6.0, in development)
 
-Not released: on a development branch, first checkpoint only ([guide](docs/service/user-guide.md),
+Not released: on a development branch, checkpoints 1 and 2 ([guide](docs/service/user-guide.md),
 [ADR-006](docs/adr/006-service-management.md), [limitations](docs/limitations.md#service-management-v060-in-development)).
 
 - **Two more roles.** A Facility Manager registers equipment from the model as service assets and plans the work. A Service
@@ -219,6 +219,14 @@ Not released: on a development branch, first checkpoint only ([guide](docs/servi
 - **Work orders** for inspections, repairs and preventive work, with checklists, due dates and a review by a second person.
 - **Defects and questions** from the technician go to a request board; an accepted defect becomes one corrective order.
 - **Records that stay true.** Submitted work cannot be changed. Corrections are added next to it, with author and reason.
+- **Recurring maintenance** (CP2): plans on a fixed calendar or counted from the last accepted work; the worker creates
+  the orders, at most one per date, and records missed dates as skipped. A due list groups what is overdue, due soon,
+  waiting for review or needing a decision.
+- **Service colours in 3D** (CP2): the panel switches between construction tasks, service state and none; the building
+  can be drawn see-through so equipment inside is visible. An asset whose element disappeared and came back keeps its
+  plans but has no location until a manager confirms it.
+- **Harbour Workshop**, a synthetic demo building with three model versions, for construction, logistics and service
+  together (`manage.py seed_harbour_demo`, see [backend/README.md](backend/README.md#demo-data)).
 
 ## Quick start
 
@@ -549,9 +557,8 @@ reviewed, reserved and issued for each task → each worker sees their elements 
 are ready → the manager sees the progress.** v0.5.0 added the AI assistant on top of its permission-checked read
 functions and services ([above](#ai-assistant-v050)). The next milestones build on it:
 
-- **Service, continued:** recurring maintenance plans, a service overlay in 3D, PDF manuals and answers from them
-  ([approved scope](docs/service/cp0-approved-decisions.md)). The first part is
-  [in development](#service-management-v060-in-development).
+- **Service, continued:** PDF manuals and answers from them ([approved scope](docs/service/cp0-approved-decisions.md)).
+  Assets, work orders, recurring plans and the service overlay are [in development](#service-management-v060-in-development).
 - **A unified interface update** once these modules exist, and a geometry cache so saved models open faster.
 
 "BIM-1" was the project's working name during the v0.1.0 work. It still appears in the historical

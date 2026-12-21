@@ -189,22 +189,37 @@ management system.
 
 Rules and reasons are in [ADR-006](adr/006-service-management.md).
 
-- **Work orders are created by hand.** No recurring plans, reminders or notifications. Due dates are shown in lists, not
-  as colours in the 3D view.
-- **An uncertain location is shown but cannot be resolved yet.** If an element was removed, is ambiguous or was missing
-  from a later version, its asset is marked. Confirming the location or moving the asset is not possible yet.
+- **Recurring plans run inside the ingestion worker.** No reminders, e-mail or notifications. If the worker is stopped,
+  no orders are created until it runs again (then only the latest missed date gets an order; the others are recorded as
+  skipped). Managers see when the scheduler last ran.
+- **No business-day calendars,** holidays or time zones: dates are calendar days in UTC, so near midnight "today" can
+  differ from the local date.
+- **A plan does not follow its asset to a replacement.** Retiring or replacing an asset retires its plans; new plans are
+  made by hand.
+- **Location is confirmed by hand.** An element that came back is not matched automatically; an owner or facility
+  manager confirms it. An identity review is resolved by an owner or manager in the model first.
 - **Reviewed work needs two people.** Nobody approves their own work, owners included. A project with one owner, no
   facility manager and the owner doing the work cannot finish it.
-- **Parts used are text.** They do not change the inventory.
+- **Parts used are text.** They do not change the inventory, and plans do not reserve stock.
 - **No photos, manuals or measurements,** and no export.
 - **An IFC download is complete.** Facility managers and technicians can download the original file with everything
   embedded in it.
-- **Free text is not checked** for names or other personal data. Order numbers are sequential, so a technician can guess
-  roughly how many orders a project has.
-- **Dates use UTC:** near midnight, "today" can differ from the local date.
+- **Free text is not checked** for names or other personal data. Order and plan numbers are sequential, so a technician
+  can guess roughly how many orders a project has.
 - **The assistant has no service tools.** Facility managers and technicians can ask it about the model only.
 - **Languages.** The service pages are in English and Finnish; the Finnish has not been reviewed by a native speaker.
-  Server error messages, the Members page and the Materials tab are in English only.
+  Server error messages, the Members page, the Materials tab, the construction legend and parts of the project header
+  ("Your role", "Signed in as", "Close", "← Projects") are in English only.
+
+### Polish noted for v0.7.0 (CP2 screenshots)
+
+- The see-through view draws the building faint everywhere; a section box or storey filter would show equipment more
+  clearly. Selecting an element through the spatial tree can need several clicks to open its class group.
+- "Show in 3D" frames a single small element closely; a little more context around it would help orientation.
+- The due list's state column can show two or three badges per row; a narrower layout for small screens is not done.
+- In narrow form grids, long option texts are cut ("No default (assign later)").
+- Due and plan tables have no sorting by column and no export.
+- The legend's "Due within 30 days" wraps in the side panel.
 
 ## Deployment (Docker Compose)
 
