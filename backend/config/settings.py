@@ -125,6 +125,7 @@ ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
 LOGISTICS_CURRENCY = env_str("LOGISTICS_CURRENCY", "EUR")
 # An open task whose materials are not ready is "at risk" when its deadline is at most this many days away.
 LOGISTICS_RISK_DAYS = env_int("LOGISTICS_RISK_DAYS", 7)
+SERVICE_TICK_SECONDS = env_int("SERVICE_TICK_SECONDS", 900)  # maintenance scheduler, run by the ingest worker
 IMPORT_MAX_ROWS = env_int("IMPORT_MAX_ROWS", 2000)  # data rows per sheet of an Excel import
 
 # --- AI assistant (v0.5.0, ADR-005) ----------------------------------------------------------------

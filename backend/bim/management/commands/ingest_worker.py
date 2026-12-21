@@ -4,6 +4,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand
 
 from bim import worker
+from service import scheduler
 
 
 class Command(BaseCommand):
@@ -36,5 +37,5 @@ class Command(BaseCommand):
         signal.signal(signal.SIGTERM, request_stop)
         signal.signal(signal.SIGINT, request_stop)
         self.stdout.write(f"ingest worker started (once={once}, poll={poll}s, timeout={timeout}s)")
-        n = worker.work(once=once, poll_seconds=poll, timeout=timeout, stop=should_stop)
+        n = worker.work(once=once, poll_seconds=poll, timeout=timeout, stop=should_stop, periodic=scheduler.Periodic())
         self.stdout.write(f"ingest worker stopped after {n} job(s)")

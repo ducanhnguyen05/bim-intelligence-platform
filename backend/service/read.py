@@ -7,18 +7,31 @@ is the asset's responsible person, as a contact. Explicit field lists, so a new 
 
 from __future__ import annotations
 
+from datetime import timedelta
+
+from django.conf import settings
 from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from bim.models import BimObject, ElementSnapshot
 from projects.models import Project, ProjectMembership
 
-from . import policy
-from .models import CompletionRecord, ServiceAsset, ServiceEvent, ServiceRequest, WorkOrder
+from . import policy, recurrence
+from .models import (
+    CompletionRecord,
+    MaintenancePlan,
+    SchedulerState,
+    ServiceAsset,
+    ServiceEvent,
+    ServiceRequest,
+    WorkOrder,
+)
 from .services import person
 
 Role = ProjectMembership.Role
 W = WorkOrder.Status
+P = MaintenancePlan.State
+SOON_DAYS = 30  # "due soon": within this many days, in the due list and the overlay
 HISTORY_LIMIT = 20  # earlier completed work shown to a technician on an asset
 
 
@@ -142,6 +155,8 @@ def asset_detail(user, a: ServiceAsset, role: str) -> dict:
         ],
         "history": [record_item(r, user, role) for r in accepted[:100]],
         "events": events(a.events),
+        "plans": plan_items(MaintenancePlan.objects.filter(asset=a).order_by("state", "number")),
+        "location_confirmable": item["location"]["reason"] == "element_reappeared",
     }  # fmt: skip
 
 
@@ -163,7 +178,7 @@ def history_item(r: CompletionRecord) -> dict:
 
 
 def order_rows(qs):
-    return qs.select_related("asset__bim_object__model", "assignee").order_by(
+    return qs.select_related("asset__bim_object__model", "assignee", "plan").order_by(
         F("due_date").asc(nulls_last=True), "-number"
     )
 
@@ -184,6 +199,7 @@ def order_item(w: WorkOrder, asset: ServiceAsset | None, snap, role: str) -> dic
         "row_version": w.row_version,
         "completed_at": w.completed_at.isoformat() if w.completed_at else None,
         "asset": {"id": str(w.asset_id), "code": w.asset.code, "name": w.asset.name},
+        "occurrence_date": day(w.occurrence_date),
     }
     if asset is not None:
         item["asset"] |= {
@@ -192,8 +208,12 @@ def order_item(w: WorkOrder, asset: ServiceAsset | None, snap, role: str) -> dic
             "location": policy.location(asset),
         }
     if policy.manages(role):
-        item |= {"created_at": w.created_at.isoformat(), "updated_at": w.updated_at.isoformat()}
-    return item
+        item |= {
+            "created_at": w.created_at.isoformat(),
+            "updated_at": w.updated_at.isoformat(),
+            "plan": {"id": str(w.plan_id), "number": w.plan.number, "title": w.plan.title} if w.plan_id else None,
+        }
+    return item  # fmt: skip
 
 
 def order_items(orders, role: str) -> list[dict]:
@@ -324,8 +344,10 @@ def request_detail(user, r: ServiceRequest, role: str) -> dict:
 
 
 def event_item(e: ServiceEvent) -> dict:
-    return {"id": e.pk, "at": e.at.isoformat(), "kind": e.kind, "actor": e.actor_name,
-            "on_behalf_of": e.on_behalf_of_name or None, "changes": e.changes, "comment": e.comment}  # fmt: skip
+    """`actor` is null for the scheduler; `operation` then names what wrote the event (never an invented person)."""
+    return {"id": e.pk, "at": e.at.isoformat(), "kind": e.kind, "actor": e.actor_name or None,
+            "operation": e.operation or None, "on_behalf_of": e.on_behalf_of_name or None, "changes": e.changes,
+            "comment": e.comment}  # fmt: skip
 
 
 def events(qs) -> list[dict]:
@@ -397,4 +419,246 @@ def summary(user, project: Project, role: str) -> dict:
             "out_of_service": assets.filter(status=ServiceAsset.Status.OUT_OF_SERVICE).count(),
             "location_held": policy.with_location(assets).filter(policy.held_q()).count(),
         }
+        plans = MaintenancePlan.objects.filter(project=project)
+        states = dict(plans.values_list("state").annotate(n=Count("id")).order_by())
+        out["plans"] = {s: states.get(s, 0) for s in P.values} | {
+            "reset_needed": plans.filter(state=P.ENABLED, needs_reset=True).count()
+        }
+        out["due"] = due_list(project)["counts"]
+        out["scheduler"] = scheduler_health()
     return out
+
+
+# --- maintenance plans (CP2) --------------------------------------------------------------------------------------
+# Owners and facility managers only: a technician sees no plan, only the occurrence date of their own orders.
+
+
+def plan_rows(qs):
+    return qs.select_related("default_assignee")
+
+
+def _active_by_plan(plan_ids) -> dict:
+    rows = WorkOrder.objects.filter(plan_id__in=plan_ids, status__in=WorkOrder.ACTIVE).select_related("assignee")
+    out: dict = {}
+    for w in rows.order_by("occurrence_date"):
+        out.setdefault(w.plan_id, []).append(w)
+    return out
+
+
+def _short_order(w: WorkOrder) -> dict:
+    return {"id": str(w.pk), "number": w.number, "status": w.status, "due_date": day(w.due_date),
+            "occurrence_date": day(w.occurrence_date), "assignee": person(w.assignee),
+            "overdue": w.due_date is not None and w.due_date < today()}  # fmt: skip
+
+
+def _short_asset(a: ServiceAsset) -> dict:
+    return {"id": str(a.pk), "code": a.code, "name": a.name, "status": a.status, "location": policy.location(a),
+            "global_id": a.bim_object.global_id, "model": str(a.bim_object.model_id)}  # fmt: skip
+
+
+def plan_due(p: MaintenancePlan, active: list[WorkOrder]):
+    """The date the plan's work is due next: its earliest unfinished order, or the next date it will create one for."""
+    if active:
+        return min((w.due_date or w.occurrence_date) for w in active)
+    return p.next_due if p.state == P.ENABLED else None
+
+
+def plan_flags(p: MaintenancePlan, asset: ServiceAsset, active: list[WorkOrder]) -> list[str]:
+    """Every due-list group the plan belongs in (see DUE_FLAGS)."""
+    t, flags = today(), []
+    due = plan_due(p, active)
+    if due is not None:
+        flags.append("overdue" if due < t else "due_soon" if due <= t + timedelta(days=SOON_DAYS) else "upcoming")
+    if any(w.status == W.AWAITING_REVIEW for w in active):
+        flags.append("awaiting_review")
+    if any(w.status == W.BLOCKED or (w.status == W.OPEN and w.assignee_id is None) for w in active):
+        flags.append("unassigned_or_blocked")
+    if p.missed_total:
+        flags.append("skipped")
+    if policy.location(asset)["held"]:
+        flags.append("location_uncertain")
+    if p.state == P.PAUSED:
+        flags.append("disabled")
+    if p.needs_reset:
+        flags.append("reset_needed")
+    return flags
+
+
+DUE_FLAGS = ("overdue", "due_soon", "upcoming", "awaiting_review", "unassigned_or_blocked", "skipped",
+             "location_uncertain", "disabled", "reset_needed")  # fmt: skip
+
+
+def plan_item(p: MaintenancePlan, asset: ServiceAsset, active: list[WorkOrder]) -> dict:
+    due = plan_due(p, active)
+    return {
+        "id": str(p.pk),
+        "number": p.number,
+        "kind": p.kind,
+        "title": p.title,
+        "priority": p.priority,
+        "review_required": p.review_required,
+        "default_assignee": person(p.default_assignee),
+        "basis": p.basis,
+        "interval": {"unit": p.interval_unit, "count": p.interval_count},
+        "first_due": day(p.first_due),
+        "lead_days": p.lead_days,
+        "state": p.state,
+        "next_due": day(p.next_due),
+        "due": day(due),
+        "needs_reset": p.needs_reset,
+        "missed_total": p.missed_total,
+        "asset": _short_asset(asset),
+        "orders": [_short_order(w) for w in active],
+        "flags": plan_flags(p, asset, active) if p.state != P.RETIRED else [],
+        "row_version": p.row_version,
+        "updated_at": p.updated_at.isoformat(),
+    }
+
+
+def plan_items(plans) -> list[dict]:
+    """`plans`: a queryset, or rows fetched with plan_rows()."""
+    plans = list(plan_rows(plans) if hasattr(plans, "select_related") else plans)
+    assets = {a.pk: a for a in asset_rows(ServiceAsset.objects.filter(pk__in={p.asset_id for p in plans}))}
+    active = _active_by_plan([p.pk for p in plans])
+    return [plan_item(p, assets[p.asset_id], active.get(p.pk, [])) for p in plans]
+
+
+def next_dates(p: MaintenancePlan, n: int = 4) -> list[dict]:
+    """The dates the plan will create orders for next, as the scheduler computes them."""
+    if p.state != P.ENABLED or p.next_due is None:
+        return []
+    if p.basis == MaintenancePlan.Basis.COMPLETION:
+        dates = [p.next_due]
+    else:
+        dates = [recurrence.occurrence(p.first_due, p.interval_unit, p.interval_count, p.next_index + i)
+                 for i in range(n)]  # fmt: skip
+    return [{"due": day(d), "created_on": day(d - timedelta(days=p.lead_days))} for d in dates]
+
+
+def plan_detail(user, p: MaintenancePlan) -> dict:
+    item = plan_items(MaintenancePlan.objects.filter(pk=p.pk))[0]
+    orders = WorkOrder.objects.filter(plan=p).select_related("assignee").order_by("-occurrence_date")
+    return item | {
+        "instructions": p.instructions,
+        "checklist": p.checklist,
+        "paused_at": p.paused_at.isoformat() if p.paused_at else None,
+        "retired_at": p.retired_at.isoformat() if p.retired_at else None,
+        "created_by": p.created_by.username if p.created_by else None,
+        "created_at": p.created_at.isoformat(),
+        "next_dates": next_dates(p),
+        "history": [_short_order(w) | {"title": w.title} for w in orders[:100]],
+        "events": events(p.events),
+    }
+
+
+def due_list(project: Project) -> dict:
+    """Everything with a date for owners and facility managers: each plan that is not retired, and each unfinished
+    work order that no plan created. Groups overlap: `counts` has every group, `flags` says which a row is in."""
+    plans = MaintenancePlan.objects.filter(project=project).exclude(state=P.RETIRED)
+    rows = [{"type": "plan", "plan": i, "due": i["due"], "flags": i["flags"], "asset": i["asset"]}
+            for i in plan_items(plans)]  # fmt: skip
+    loose = WorkOrder.objects.filter(project=project, plan__isnull=True, status__in=WorkOrder.ACTIVE)
+    loose = list(loose.select_related("assignee"))
+    assets = {a.pk: a for a in asset_rows(ServiceAsset.objects.filter(pk__in={w.asset_id for w in loose}))}
+    t = today()
+    for w in loose:
+        a, flags = assets[w.asset_id], []
+        if w.due_date is not None:
+            soon = w.due_date <= t + timedelta(days=SOON_DAYS)
+            flags.append("overdue" if w.due_date < t else "due_soon" if soon else "upcoming")
+        if w.status == W.AWAITING_REVIEW:
+            flags.append("awaiting_review")
+        if w.status == W.BLOCKED or (w.status == W.OPEN and w.assignee_id is None):
+            flags.append("unassigned_or_blocked")
+        if policy.location(a)["held"]:
+            flags.append("location_uncertain")
+        order = _short_order(w) | {"title": w.title, "kind": w.kind}
+        rows.append({"type": "order", "order": order, "due": day(w.due_date), "flags": flags, "asset": _short_asset(a)})
+    rows.sort(key=lambda r: (r["due"] is None, r["due"] or "", r["asset"]["code"]))
+    return {
+        "today": day(t),
+        "soon_days": SOON_DAYS,
+        "counts": {f: sum(f in r["flags"] for r in rows) for f in DUE_FLAGS},
+        "results": rows,
+    }
+
+
+# --- service overlay ----------------------------------------------------------------------------------------------
+# One colour per element, the first state that applies. Location uncertain is listed and never coloured; retired and
+# unregistered elements keep their own colours.
+
+OVERLAY_STATES = ("out_of_service", "overdue", "in_progress", "due_soon", "up_to_date", "no_plan")
+STARTED = (W.IN_PROGRESS, W.BLOCKED, W.AWAITING_REVIEW)
+
+
+def asset_state(a: ServiceAsset, orders: list[WorkOrder], plans: list[MaintenancePlan]) -> str:
+    """`orders` are the unfinished orders the caller may see, `plans` the asset's enabled plans (none for a
+    technician). An open order (assigned or not) counts by its due date; one without a date counts as due soon."""
+    t = today()
+    if a.status == ServiceAsset.Status.OUT_OF_SERVICE:
+        return "out_of_service"
+    dates = [w.due_date for w in orders if w.due_date is not None]
+    dates += [p.next_due for p in plans if p.next_due is not None]
+    if any(d < t for d in dates):
+        return "overdue"
+    if any(w.status in STARTED for w in orders):
+        return "in_progress"
+    soon = t + timedelta(days=SOON_DAYS)
+    if any(d <= soon for d in dates) or any(w.due_date is None for w in orders) or any(p.needs_reset for p in plans):
+        return "due_soon"
+    return "up_to_date" if orders or plans else "no_plan"
+
+
+def overlay(user, project: Project, role: str, version) -> dict:
+    """Service colours for the current version of one model. Managers: every current asset. A technician: only the
+    assets of their unfinished orders, from those orders alone."""
+    manager = policy.manages(role)
+    qs = policy.assets(user, project, role).filter(bim_object__model_id=version.model_id)
+    assets = list(asset_rows(qs.exclude(status=ServiceAsset.Status.RETIRED)))
+    orders = WorkOrder.objects.filter(asset__in=assets, status__in=WorkOrder.ACTIVE)
+    if not manager:
+        orders = orders.filter(assignee=user)
+    by_asset: dict = {}
+    for w in orders:
+        by_asset.setdefault(w.asset_id, []).append(w)
+    plans: dict = {}
+    if manager:
+        for p in MaintenancePlan.objects.filter(asset__in=assets, state=P.ENABLED):
+            plans.setdefault(p.asset_id, []).append(p)
+    present = set(
+        ElementSnapshot.objects.filter(version=version, bim_object__in=[a.bim_object_id for a in assets]).values_list(
+            "bim_object_id", flat=True
+        )
+    )
+    elements, uncertain = [], []
+    for a in assets:
+        where = policy.location(a)
+        short = {"asset_id": str(a.pk), "code": a.code, "name": a.name, "global_id": a.bim_object.global_id}
+        if where["held"] or a.bim_object_id not in present:
+            uncertain.append(short | {"reason": where["reason"] or "element_removed"})
+            continue
+        elements.append(short | {"state": asset_state(a, by_asset.get(a.pk, []), plans.get(a.pk, []))})
+    key = lambda e: e["code"]  # noqa: E731
+    return {
+        "available": True,
+        "scope": "project" if manager else "mine",
+        "version": str(version.pk),
+        "soon_days": SOON_DAYS,
+        "states": list(OVERLAY_STATES),
+        "counts": {s: sum(e["state"] == s for e in elements) for s in OVERLAY_STATES},
+        "elements": sorted(elements, key=key),
+        "uncertain": sorted(uncertain, key=key),
+    }
+
+
+def scheduler_health() -> dict | None:
+    """When the scheduler last ran. `late` once three ticks have been missed."""
+    s = SchedulerState.objects.filter(pk=1).first()
+    if s is None:
+        return {"last_tick": None, "late": True}
+    finished = s.finished_at or s.started_at
+    late = timezone.now() - finished > timedelta(seconds=3 * settings.SERVICE_TICK_SECONDS)
+    r = s.result
+    return {"last_tick": finished.isoformat(), "reference_date": day(s.reference_date), "source": s.source,
+            "late": late, "orders_created": r.get("orders_created", 0),
+            "skipped_occurrences": r.get("skipped_occurrences", 0), "failures": len(r.get("failures", []))}  # fmt: skip

@@ -188,10 +188,16 @@ def resident_mb(pid: int) -> int | None:
     return None
 
 
-def work(once: bool = False, poll_seconds: float = 2.0, timeout: float = DEFAULT_TIMEOUT_SECONDS, stop=None) -> int:
-    """Main loop. With once=True, process until the queue is empty, then return the number of jobs run."""
+def work(
+    once: bool = False, poll_seconds: float = 2.0, timeout: float = DEFAULT_TIMEOUT_SECONDS, stop=None, periodic=None
+) -> int:
+    """Main loop. With once=True, process until the queue is empty, then return the number of jobs run. `periodic`
+    is called before every queue check (between jobs, never during one): the service scheduler decides itself
+    whether its time has come."""
     done = 0
     while stop is None or not stop():
+        if periodic is not None:
+            periodic()
         requeue_stale()
         v = claim()
         if v is None:

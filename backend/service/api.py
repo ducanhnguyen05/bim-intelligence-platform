@@ -11,7 +11,8 @@ import uuid
 from datetime import date
 
 from django.db.models import Q
-from rest_framework.exceptions import ParseError
+from django.http import Http404
+from rest_framework.exceptions import ParseError, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,8 +20,9 @@ from rest_framework.views import APIView
 from projects import access
 from projects.api import checked_text, json_object, optional_text, required_text
 
+from . import plans as plan_services
 from . import policy, read, services
-from .models import CompletionRecord, Condition, Priority, ServiceAsset, ServiceRequest, WorkOrder
+from .models import CompletionRecord, Condition, MaintenancePlan, Priority, ServiceAsset, ServiceRequest, WorkOrder
 from .services import ServiceError
 
 A = ServiceAsset.Status
@@ -37,6 +39,11 @@ class Pagination(PageNumberPagination):
 
 def current_row(error: ServiceError, user) -> dict:
     """The conflicting row as the caller may see it now, or nothing when they no longer may."""
+    if isinstance(error.row, MaintenancePlan):
+        try:
+            return {"plan": read.plan_detail(user, plan_services.visible_plan(user, error.row.pk))}
+        except (Http404, PermissionDenied):
+            return {}
     key, show = {
         ServiceAsset: ("asset", policy.visible_asset),
         WorkOrder: ("work_order", policy.visible_order),
@@ -346,6 +353,8 @@ class OrderListView(ServiceView):
             (("status", WorkOrder.Status.values), ("kind", WorkOrder.Kind.values), ("priority", Priority.values)),
             (("asset", "asset_id"),),
         )
+        if manager and (v := f.get("plan")):
+            qs = qs.filter(plan_id=to_uuid("plan", v))
         if f.flag("active"):
             qs = qs.filter(status__in=WorkOrder.ACTIVE)
         if f.flag("overdue"):
@@ -578,3 +587,177 @@ class RequestWithdrawView(RequestView):
         data = json_object(request)
         services.withdraw(request.user, pk, row_version(data), text(data, "reason"))
         return self.respond(request, pk)
+
+
+# --- maintenance plans (CP2): owners and facility managers only --------------------------------------------------
+
+
+def to_int(field, value, low, high) -> int:
+    if type(value) is not int or not low <= value <= high:
+        raise ParseError({field: f"Must be a whole number from {low} to {high}."})
+    return value
+
+
+PLAN_FIELDS = {
+    "title": lambda d, f: required_text(d, f, 200),
+    "instructions": lambda d, f: text(d, f, MAX_TEXT),
+    "checklist": lambda d, f: checklist(d[f]),
+    "priority": lambda d, f: to_choice(f, d[f], Priority.values),
+    "review_required": lambda d, f: to_bool(f, d[f]),
+    "default_assignee_id": lambda d, f: to_user_id(f, d[f]),
+    "lead_days": lambda d, f: to_int(f, d[f], 0, 90),
+}
+SCHEDULE_FIELDS = {
+    "interval_unit": lambda d, f: to_choice(f, d[f], MaintenancePlan.Unit.values),
+    "interval_count": lambda d, f: to_int(f, d[f], 1, 120),
+}
+
+
+def preview_flag(data) -> bool:
+    return to_bool("preview", data.get("preview", False))
+
+
+class AssetPlansView(ServiceView):
+    """GET: the asset's plans. POST: a new plan; with "preview": true, only the dates it would create orders for."""
+
+    def get(self, request, pk):
+        asset, _ = policy.visible_asset(request.user, pk)
+        access.require(request.user, asset.project, "service.manage")
+        return Response({"results": read.plan_items(MaintenancePlan.objects.filter(asset=asset).order_by("number"))})
+
+    def post(self, request, pk):
+        asset, _ = policy.visible_asset(request.user, pk)
+        access.require(request.user, asset.project, "service.manage")
+        data = json_object(request)
+        dry_run = preview_flag(data)
+        plan, shown = plan_services.create_plan(
+            request.user,
+            pk,
+            kind=to_choice("kind", data.get("kind"), MaintenancePlan.Kind.values),
+            basis=to_choice("basis", data.get("basis"), MaintenancePlan.Basis.values),
+            interval_unit=SCHEDULE_FIELDS["interval_unit"](data, "interval_unit"),
+            interval_count=SCHEDULE_FIELDS["interval_count"](data, "interval_count"),
+            first_due=to_date("first_due", data.get("first_due"), required=True),
+            dry_run=dry_run,
+            **{"title": required_text(data, "title", 200)} | sent(data, PLAN_FIELDS),
+        )
+        if dry_run:
+            return Response({"preview": shown})
+        return Response(read.plan_detail(request.user, plan) | {"preview": shown}, status=201)
+
+
+class PlanListView(ServiceView):
+    """Plans of the project. Filters: state, basis, kind, asset, flag (a due-list group), q."""
+
+    def get(self, request, pk):
+        project, _ = self.project_and_role(request, pk, "service.manage")
+        f = Filters(request)
+        qs = f.apply(
+            MaintenancePlan.objects.filter(project=project),
+            (("state", MaintenancePlan.State.values), ("basis", MaintenancePlan.Basis.values),
+             ("kind", MaintenancePlan.Kind.values)),
+            (("asset", "asset_id"),),
+        )  # fmt: skip
+        if q := f.get("q"):
+            q = q.strip()[:200]
+            found = Q(title__icontains=q) | Q(asset__code__icontains=q) | Q(asset__name__icontains=q)
+            number = q.upper().removeprefix("MP-")
+            if number.isascii() and number.isdigit() and len(number) < 10:
+                found |= Q(number=int(number))
+            qs = qs.filter(found)
+        items = read.plan_items(qs.order_by("number"))
+        if flag := f.get("flag"):
+            to_choice("flag", flag, read.DUE_FLAGS)
+            items = [i for i in items if flag in i["flags"]]
+        return self.paginated(items, request, lambda page: page)
+
+
+class PlanView(ServiceView):
+    def respond(self, request, plan, status=200, **extra):
+        return Response(read.plan_detail(request.user, plan) | extra, status=status)
+
+
+class PlanDetailView(PlanView):
+    def get(self, request, pk):
+        return self.respond(request, plan_services.visible_plan(request.user, pk))
+
+    def patch(self, request, pk):
+        plan_services.visible_plan(request.user, pk)
+        data = json_object(request)
+        version = row_version(data)
+        refused = sorted(set(data) - set(PLAN_FIELDS) - {"row_version"})
+        if refused:
+            raise ParseError({refused[0]: "Cannot be changed here. Dates and the interval change through schedule/."})
+        plan = plan_services.update_plan(request.user, pk, version, sent(data, PLAN_FIELDS))
+        return self.respond(request, plan)
+
+
+class PlanStateView(PlanView):
+    """POST {state: enabled | paused | retired, reason, row_version}. A reason is required to pause or retire."""
+
+    def post(self, request, pk):
+        plan_services.visible_plan(request.user, pk)
+        data = json_object(request)
+        state = to_choice("state", data.get("state"), MaintenancePlan.State.values)
+        plan = plan_services.set_state(request.user, pk, row_version(data), state, text(data, "reason"))
+        return self.respond(request, plan)
+
+
+class PlanScheduleView(PlanView):
+    """POST {first_due, interval_unit?, interval_count?, reason, row_version, preview?}: the plan's dates start again
+    from first_due (calendar) or its next due date becomes first_due (completion-based, also the reset after a
+    cancellation)."""
+
+    def post(self, request, pk):
+        plan_services.visible_plan(request.user, pk)
+        data = json_object(request)
+        dry_run = preview_flag(data)
+        plan, shown = plan_services.reschedule(
+            request.user, pk, row_version(data), text(data, "reason"),
+            first_due=to_date("first_due", data.get("first_due"), required=True), dry_run=dry_run,
+            **sent(data, SCHEDULE_FIELDS),
+        )  # fmt: skip
+        if dry_run:
+            return Response({"preview": shown})
+        return self.respond(request, plan, preview=shown)
+
+
+class DueListView(ServiceView):
+    """Plans and unfinished orders by date, in groups (read.DUE_FLAGS). ?flag= keeps one group."""
+
+    def get(self, request, pk):
+        project, _ = self.project_and_role(request, pk, "service.manage")
+        data = read.due_list(project)
+        if flag := Filters(request).get("flag"):
+            to_choice("flag", flag, read.DUE_FLAGS)
+            data["results"] = [r for r in data["results"] if flag in r["flags"]]
+        return Response(data)
+
+
+class AssetConfirmLocationView(ServiceView):
+    """POST {version_id, reason, row_version}: the asset is still this element in the model's current version."""
+
+    def post(self, request, pk):
+        asset, role = policy.visible_asset(request.user, pk)
+        access.require(request.user, asset.project, "service.manage")
+        data = json_object(request)
+        reason = text(data, "reason")
+        asset = services.confirm_location(
+            request.user, pk, row_version(data), to_uuid("version_id", data.get("version_id")), reason
+        )
+        return Response(read.asset_detail(request.user, asset, role))
+
+
+class ServiceOverlayView(ServiceView):
+    """Service colours for one model version, for the caller's role. Only the model's current version has them."""
+
+    def get(self, request, pk):
+        version = access.get_version(request.user, pk)
+        project = version.model.project
+        role = access.require(request.user, project, "service.view")
+        if version.model.current_version_id != version.pk or not version.is_usable:
+            return Response(
+                {"available": False, "reason": "historical_version", "elements": [], "uncertain": [],
+                 "detail": "Service colours are shown only on the model's current version."}
+            )  # fmt: skip
+        return Response(read.overlay(request.user, project, role, version))

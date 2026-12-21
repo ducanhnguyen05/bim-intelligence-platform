@@ -32,6 +32,7 @@ from .models import (
     OBSERVED_CONDITIONS,
     CompletionRecord,
     Condition,
+    MaintenancePlan,
     Priority,
     RecordAmendment,
     ServiceAsset,
@@ -84,12 +85,17 @@ def iso(value):
     return value.isoformat() if isinstance(value, date) else value
 
 
-def event(subject, actor, kind: str, changes: dict | None = None, comment: str = "", behalf=None) -> ServiceEvent:
-    field = {ServiceAsset: "asset", WorkOrder: "work_order", ServiceRequest: "request"}[type(subject)]
+def event(subject, actor, kind: str, changes: dict | None = None, comment: str = "", behalf=None, *,
+          operation: str = "") -> ServiceEvent:  # fmt: skip
+    """One history row. `actor` is the person who acted; without one, `operation` names what did (the scheduler)."""
+    field = {ServiceAsset: "asset", WorkOrder: "work_order", ServiceRequest: "request",
+             MaintenancePlan: "plan"}[type(subject)]  # fmt: skip
+    assert (actor is None) == bool(operation), "an event has a person or an operation"
     return ServiceEvent.objects.create(
         project_id=subject.project_id,
         actor=actor,
-        actor_name=actor.username,
+        actor_name=actor.username if actor is not None else "",
+        operation=operation,
         on_behalf_of_name=behalf.username if behalf is not None and behalf.pk != actor.pk else "",
         at=timezone.now(),
         kind=kind,
@@ -130,6 +136,10 @@ def _order(user, role: str, pk) -> WorkOrder:
     return w
 
 
+def _lock_plan(pk) -> None:
+    MaintenancePlan.objects.select_for_update(of=("self",)).filter(pk=pk).values_list("pk", flat=True).first()
+
+
 def _request(user, role: str, pk) -> ServiceRequest:
     r = ServiceRequest.objects.select_for_update(of=("self",)).select_related("asset").get(pk=pk)
     if not policy.manages(role) and r.requester_id != user.pk:
@@ -137,7 +147,7 @@ def _request(user, role: str, pk) -> ServiceRequest:
     return r
 
 
-NOUN = {ServiceAsset: "asset", WorkOrder: "work order", ServiceRequest: "request"}
+NOUN = {ServiceAsset: "asset", WorkOrder: "work order", ServiceRequest: "request", MaintenancePlan: "plan"}
 
 
 def _check_version(row, row_version) -> None:
@@ -371,6 +381,9 @@ def _retire(user, asset: ServiceAsset, reason: str, kind: str, changes: dict) ->
     asset.retired_at = timezone.now()
     _save(asset)
     event(asset, user, kind, {"status": [old, A.RETIRED.value], **changes}, reason)
+    from .plans import retire_with_asset  # step 4c, after the asset's lock
+
+    retire_with_asset(user, asset, reason)
 
 
 def retire_asset(user, pk, row_version, reason: str) -> ServiceAsset:
@@ -410,6 +423,44 @@ def replace_asset(user, pk, row_version, reason: str, *, code: str, name: str, *
     return new
 
 
+def confirm_location(user, pk, row_version, version_id, reason: str) -> ServiceAsset:
+    """A person checked that this asset is still the element in the model's current version (CP2). Ends a location
+    hold. Identity reviews of the element stay with owners and managers (identity.confirm): a facility manager is told
+    to ask them first. Checked under the model lock, so an ingestion that makes another version current wins."""
+    with transaction.atomic():
+        refs = _refs(ServiceAsset, pk, "bim_object__global_id")
+        project, _ = _begin(user, refs["project_id"], "service.manage")
+        version, snaps = _current_elements(project, version_id, [refs["bim_object__global_id"]])  # step 3
+        asset = _asset(pk)  # step 4b
+        _check_version(asset, row_version)
+        if asset.status == A.RETIRED:
+            raise ServiceError(409, "asset_retired", "A retired asset cannot be changed.", asset)
+        if version.model_id != asset.bim_object.model_id:
+            raise ServiceError(400, "other_model", "Choose the current version of this asset's model.")
+        if not reason:
+            raise ServiceError(400, "comment_required", "Say how the location was checked.")
+        snap = snaps.get(refs["bim_object__global_id"])
+        if snap is None or asset.bim_object.status == BimObject.Status.REMOVED:
+            raise ServiceError(
+                409,
+                "element_removed",
+                "This element is not in the model's current version. Retire "
+                "the asset, or register the equipment on the element that represents it now.",
+                asset,
+            )
+        if asset.bim_object.needs_review or snap.duplicate_count > 1:
+            raise ServiceError(409, "identity_review_needed", "The identity of this element is under review. An owner "
+                               "or manager has to resolve the review in the model first.", asset)  # fmt: skip
+        held = policy.with_location(ServiceAsset.objects.filter(pk=asset.pk)).values_list("missed_version", flat=True)
+        if not held[0]:
+            raise ServiceError(409, "not_held", "The location of this asset is not in doubt.", asset)
+        old = asset.confirmed_version
+        asset.confirmed_version = version
+        _save(asset)
+        event(asset, user, Kind.LOCATION, {"confirmed_version": [old.number, version.number]}, reason)
+    return asset
+
+
 # --- work orders --------------------------------------------------------------------------------------------------
 
 
@@ -421,7 +472,9 @@ REVIEW_MANDATORY = "Repairs and inspections are always reviewed. Only preventive
 
 
 def _create_order(user, project, asset, *, kind, title, instructions="", checklist=(), priority=Priority.NORMAL,
-                  assignee=None, due_date=None, review_required=True, request=None) -> WorkOrder:  # fmt: skip
+                  assignee=None, due_date=None, review_required=True, request=None, plan=None, occurrence_date=None,
+                  operation="", extra=None) -> WorkOrder:  # fmt: skip
+    """user is None for an order the scheduler creates from a plan; `operation` then names it in the history."""
     if asset.status == A.RETIRED:
         raise ServiceError(409, "asset_retired", "This asset is retired. Register the current equipment instead.")
     if not review_required and kind != WorkOrder.Kind.PREVENTIVE:
@@ -431,14 +484,16 @@ def _create_order(user, project, asset, *, kind, title, instructions="", checkli
     order = WorkOrder.objects.create(
         project=project, asset=asset, request=request, number=last + 1, kind=kind, title=title,
         instructions=instructions, checklist=checklist_definition(checklist), priority=priority, assignee=assignee,
-        due_date=due_date, review_required=review_required, created_by=user,
+        due_date=due_date, review_required=review_required, created_by=user, plan=plan, occurrence_date=occurrence_date,
     )  # fmt: skip
     event(order, user, Kind.CREATED, {
         "title": [None, title], "kind": [None, kind], "status": [None, order.status], "priority": [None, priority],
         "due_date": [None, iso(due_date)], "assignee": [None, person(assignee)],
         "review_required": [None, review_required],
         **({"request": [None, str(request.pk)]} if request else {}),
-    })  # fmt: skip
+        **({"plan": [None, plan.number], "occurrence": [None, iso(occurrence_date)]} if plan else {}),
+        **(extra or {}),
+    }, operation=operation)  # fmt: skip
     return order
 
 
@@ -516,7 +571,10 @@ def _behalf(user, role: str, order: WorkOrder, on_behalf_of):
 def change_status(user, pk, row_version, status: str, comment: str = "", on_behalf_of=None) -> WorkOrder:
     """Start, block and resume (the assigned technician, or a manager naming them) and cancel (managers)."""
     with transaction.atomic():
-        _, role = _begin(user, _refs(WorkOrder, pk)["project_id"], "service.view")
+        refs = _refs(WorkOrder, pk, "plan_id")
+        _, role = _begin(user, refs["project_id"], "service.view")
+        if status == W.CANCELLED and refs["plan_id"] and policy.manages(role):
+            _lock_plan(refs["plan_id"])  # step 4c, before the order
         order = _order(user, role, pk)
         if status == W.CANCELLED:
             access.require(user, order.project, "service.manage")
@@ -538,6 +596,10 @@ def change_status(user, pk, row_version, status: str, comment: str = "", on_beha
             order.cancelled_at = now
         _save(order)
         event(order, user, Kind.STATUS, {"status": [old, status]}, comment, behalf)
+        if status == W.CANCELLED:
+            from .plans import order_cancelled
+
+            order_cancelled(user, order, comment)
     return order
 
 
@@ -593,9 +655,11 @@ def submit(user, pk, row_version, *, performed_on: date, work_done: str, conditi
            defects="", parts_text="", minutes=None, follow_up="", on_behalf_of=None):  # fmt: skip
     """Finish the work: writes the record and moves the order to review, or completes it when no review is required."""
     with transaction.atomic():
-        refs = _refs(WorkOrder, pk, "asset_id")
+        refs = _refs(WorkOrder, pk, "asset_id", "plan_id")
         _, role = _begin(user, refs["project_id"], "service.view")
         asset = _asset(refs["asset_id"])
+        if refs["plan_id"]:
+            _lock_plan(refs["plan_id"])  # step 4c: completion may move the plan
         order = _order(user, role, pk)
         _check_version(order, row_version)
         if order.status != W.IN_PROGRESS:
@@ -618,6 +682,10 @@ def submit(user, pk, row_version, *, performed_on: date, work_done: str, conditi
         order.completed_at = None if order.review_required else record.submitted_at
         _save(order)
         noted = {} if order.review_required else _apply_condition(user, asset, record)
+        if not order.review_required:
+            from .plans import work_accepted
+
+            work_accepted(user, order, record.performed_on)
         event(order, user, Kind.SUBMISSION,
               {"status": [W.IN_PROGRESS.value, order.status.value], "submission": [None, record.sequence], **noted},
               "", performer)  # fmt: skip
@@ -627,9 +695,11 @@ def submit(user, pk, row_version, *, performed_on: date, work_done: str, conditi
 def review(user, pk, row_version, decision: str, note: str = ""):
     """Approve (completes the order) or reject with a reason (the work goes back). One decision per submission."""
     with transaction.atomic():
-        refs = _refs(WorkOrder, pk, "asset_id")
+        refs = _refs(WorkOrder, pk, "asset_id", "plan_id")
         project, role = _begin(user, refs["project_id"], "service.review")
         asset = _asset(refs["asset_id"])
+        if refs["plan_id"]:
+            _lock_plan(refs["plan_id"])  # step 4c: approval may move the plan
         order = _order(user, role, pk)
         _check_version(order, row_version)
         if order.status != W.AWAITING_REVIEW:
@@ -657,6 +727,10 @@ def review(user, pk, row_version, decision: str, note: str = ""):
         changes |= {"status": [W.AWAITING_REVIEW.value, order.status.value], "review": [Review.PENDING.value, decision]}
         _save(order)
         event(order, user, Kind.REVIEW, changes, note)
+        if decision == Review.APPROVED:
+            from .plans import work_accepted
+
+            work_accepted(user, order, record.performed_on)
     return order, record
 
 
@@ -804,6 +878,9 @@ def release_member(project: Project, member, actor, new_role: str | None, reason
             event(asset, actor, Kind.EDIT, {"responsible": [person(member), None]}, reason)
             cleared["cleared_responsibilities"] += 1
     if new_role != Role.TECHNICIAN:
+        from .plans import release_default_assignee  # step 4c, before the orders
+
+        cleared["cleared_plan_assignees"] = release_default_assignee(actor, project, member, reason)
         for order in (
             WorkOrder.objects.select_for_update()
             .filter(project=project, assignee=member, status__in=EDITABLE)

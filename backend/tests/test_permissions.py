@@ -18,6 +18,7 @@ from logistics import importer
 from logistics import services as logistics
 from projects.models import ProjectMembership
 from projects.services import add_version
+from service import plans
 from service import services as service
 from tasks.services import create_task
 
@@ -320,6 +321,43 @@ MATRIX = {
     "service-request-withdraw": [
         ("post", "/api/service-requests/{sr}/withdraw/", {"row_version": 1}, write(200, TECHNICIAN)),
     ],
+    # --- v0.6.0 CP2: maintenance plans, the due list, location confirmation and the service overlay. A technician
+    # sees no plan (403 on every plan route) and gets overlay colours from their own orders only ---
+    "asset-plans": [
+        ("get", "/api/assets/{asset}/plans/", None, write(200, *SERVICE) | {TECHNICIAN: 403}),
+        ("post", "/api/assets/{asset}/plans/",
+         {"kind": "inspection", "basis": "calendar", "interval_unit": "month", "interval_count": 1,
+          "first_due": "{soon}", "title": "Monthly", "preview": True}, write(200, *SERVICE)),
+        ("post", "/api/assets/{asset}/plans/",
+         {"kind": "inspection", "basis": "calendar", "interval_unit": "month", "interval_count": 1,
+          "first_due": "{soon}", "title": "Monthly"}, write(201, *SERVICE)),
+    ],
+    "asset-confirm-location": [
+        ("post", "/api/assets/{asset}/confirm-location/",
+         {"version_id": "{v}", "reason": "Checked on site", "row_version": "{asset_rv}"},
+         write(409, *SERVICE)),  # the location is not in doubt here: test_service_location.py covers the rest
+    ],
+    "maintenance-plan-list": [
+        ("get", "/api/projects/{p}/maintenance-plans/", None, write(200, *SERVICE)),
+    ],
+    "maintenance-plan-detail": [
+        ("get", "/api/maintenance-plans/{plan}/", None, write(200, *SERVICE)),
+        ("patch", "/api/maintenance-plans/{plan}/", {"row_version": 1, "title": "Renamed"}, write(200, *SERVICE)),
+    ],
+    "maintenance-plan-state": [
+        ("post", "/api/maintenance-plans/{plan}/state/", {"row_version": 1, "state": "paused", "reason": "Closed"},
+         write(200, *SERVICE)),
+    ],
+    "maintenance-plan-schedule": [
+        ("post", "/api/maintenance-plans/{plan}/schedule/",
+         {"row_version": 1, "first_due": "{later}", "reason": "Moved"}, write(200, *SERVICE)),
+    ],
+    "service-due": [
+        ("get", "/api/projects/{p}/service/due/", None, write(200, *SERVICE)),
+    ],
+    "service-overlay": [
+        ("get", "/api/versions/{v}/service-overlay/", None, write(200, *SERVICE, TECHNICIAN)),
+    ],
 }  # fmt: skip
 
 
@@ -395,9 +433,13 @@ def service_world(owner, project, version, tech):
         for _ in range(2)
     )  # fmt: skip
     service.decide(owner, sr2.pk, 1, "clarify", "Which side?")
+    plan, _ = plans.create_plan(owner, asset.pk, kind="inspection", title="Monthly check", basis="calendar",
+                                interval_unit="month", interval_count=1, first_due=SOON)  # fmt: skip
     idle.refresh_from_db()
-    return {"asset": asset.pk, "idle": idle.pk, "idle_rv": idle.row_version, "wo": wo.pk, "wo2": wo2.pk,
-            "wo3": wo3.pk, "rec": record.pk, "sr": sr.pk, "sr2": sr2.pk, "tech": tech.pk, "g3": SLAB,
+    asset.refresh_from_db()
+    return {"asset": asset.pk, "asset_rv": asset.row_version, "plan": plan.pk, "idle": idle.pk,
+            "idle_rv": idle.row_version, "wo": wo.pk, "wo2": wo2.pk, "wo3": wo3.pk, "rec": record.pk, "sr": sr.pk,
+            "sr2": sr2.pk, "tech": tech.pk, "g3": SLAB,
             "today": date.today().isoformat()}  # fmt: skip
 
 
