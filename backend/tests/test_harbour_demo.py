@@ -132,6 +132,12 @@ def test_the_seed_covers_every_state_and_keeps_passwords_private(seeded, capsys)
     assert policy.location(assets["SD-02"])["reason"] == "element_reappeared"
     assert policy.location(assets["EL-02"])["reason"] == "element_needs_review"
     assert BimObject.objects.get(model=model, global_id=guid("EL-02")).needs_review
+    # every colour of the service overlay is on the building, and the uncertain ones are only listed
+    owner = User.objects.get(username="harbour.owner")
+    shown = read.overlay(owner, project, "owner", model.current_version)
+    assert {e["state"] for e in shown["elements"]} == set(read.OVERLAY_STATES)
+    assert {u["code"] for u in shown["uncertain"]} == {"SD-02", "EL-02"}
+    assert "WIN-G-01" not in {e["code"] for e in shown["elements"]}  # retired
     # every group of the due list has something in it
     due = read.due_list(project)
     assert all(due["counts"][f] for f in read.DUE_FLAGS), due["counts"]

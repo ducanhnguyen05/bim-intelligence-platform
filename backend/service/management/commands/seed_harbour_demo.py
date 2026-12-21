@@ -33,7 +33,7 @@ from projects import members, provenance
 from projects.models import IfcModel, ModelVersion, Project
 from projects.services import add_version, create_project
 from service import plans, scheduler, services
-from service.models import MaintenancePlan, WorkOrder
+from service.models import MaintenancePlan, ServiceAsset, WorkOrder
 from tasks import services as tasks
 from tasks.models import Task
 
@@ -280,7 +280,7 @@ class Command(BaseCommand):
             "pump": plan("P-01", "Pump inspection", "inspection", "completion", "month", 3, day(-5), tech_a),
             "bearing": plan("P-01", "Pump bearing check", "preventive", "completion", "month", 12, day(3), tech_a),
             "db": plan("DB-01", "Thermographic inspection", "inspection", "calendar", "year", 1, day(8)),
-            "door": plan("FD-01", "Fire door inspection", "inspection", "calendar", "month", 6, day(-40), tech_b,
+            "door": plan("FD-01", "Fire door inspection", "inspection", "calendar", "month", 6, day(6), tech_b,
                          checklist=DOOR, priority="high"),
             "window": plan("WIN-G-02", "Window seal check", "preventive", "calendar", "year", 1, day(60), tech_a),
             "west": plan("WIN-G-01", "Window seal check", "preventive", "calendar", "year", 1, day(300), tech_a),
@@ -292,7 +292,7 @@ class Command(BaseCommand):
             raise CommandError(f"The scheduler failed on {len(result['failures'])} plan(s).")
 
         def order(key) -> WorkOrder:
-            return WorkOrder.objects.filter(plan=p[key]).order_by("-occurrence_date").first()
+            return WorkOrder.objects.filter(plan=p[key]).order_by("occurrence_date").first()  # the oldest first
 
         def step(who, key, status, comment=""):
             w = order(key)
@@ -317,8 +317,11 @@ class Command(BaseCommand):
         # blocked: the pump inspection waits for a part
         step(tech_a, "pump", "in_progress")
         step(tech_a, "pump", "blocked", "Waiting for a new flange gasket.")
-        # in progress: the fire door
+        # in progress: the fire door, ahead of its date
         step(tech_b, "door", "in_progress")
+        # out of service: the workshop smoke detector is covered while the fire wall is painted
+        sd1 = ServiceAsset.objects.get(pk=assets["SD-01"].pk)
+        services.update_asset(fm, sd1.pk, sd1.row_version, {"status": "out_of_service"})
         # reset needed: a cancelled order of a completion-based plan
         w = order("bearing")
         services.change_status(fm, w.pk, w.row_version, "cancelled", "The pump is replaced under warranty first.")
