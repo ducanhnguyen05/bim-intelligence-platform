@@ -433,3 +433,24 @@ body.assistant-open .app-overlay { right: var(--ai-w); }
 /* In the narrow property panel */
 .side .svc-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .side .svc-fold { margin: 10px 0 0; }
+
+/* --- v0.6.0 CP2: recurring maintenance, due list, overlay switch --- */
+/* Codes, user names and dates stay on one line (CP1 screenshots 01/02); long titles still wrap. */
+.nowrap, .nowrap-id { white-space: nowrap; }
+.service .task-table td .nowrap { overflow-wrap: normal; }
+.svc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.svc-chips .chip { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: #334155; text-decoration: none; white-space: nowrap; background: #fff; }
+.svc-chips .chip:hover { border-color: var(--accent); }
+.svc-chips .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.svc-flags { display: flex; flex-wrap: wrap; gap: 4px; }
+.svc-stack { display: flex; flex-direction: column; gap: 2px; }
+.svc-badge.flag-overdue, .svc-badge.flag-location_uncertain { background: #fee2e2; color: #991b1b; }
+.svc-badge.flag-due_soon, .svc-badge.flag-reset_needed, .svc-badge.flag-awaiting_review { background: #fef3c7; color: #78350f; }
+.svc-badge.flag-unassigned_or_blocked { background: #ffedd5; color: #9a3412; }
+.svc-badge.flag-skipped, .svc-badge.flag-disabled, .svc-badge.plan-paused { background: #f1f5f9; color: #475569; }
+.svc-badge.plan-enabled { background: #dcfce7; color: #166534; }
+.svc-badge.plan-retired { background: #e5e7eb; color: #374151; }
+.svc-dates { margin: 4px 0; padding-left: 20px; font-size: 13px; }
+.svc-dates .past { color: var(--err); }
+.svc-preview:not(:empty) { margin: 8px 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: #f8fafc; }
+.xray-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; color: #334155; }

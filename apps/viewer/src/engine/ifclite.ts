@@ -136,6 +136,7 @@ export class IfcLiteEngine implements ViewerEngine {
     this.selectedGids = new Set();
     this.taskColors = {};
     this.aiGids = new Set();
+    this.xrayGids = [];
     this.modelRoot.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -215,6 +216,7 @@ export class IfcLiteEngine implements ViewerEngine {
   private selectedGids = new Set<string>();
   private taskColors: Record<string, string> = {};
   private aiGids = new Set<string>();
+  private xrayGids: string[] = [];
 
   /** Selection over AI highlight over task colour over the element's own material (as in the That Open engine). */
   private repaint(gids: Iterable<string>) {
@@ -309,6 +311,15 @@ export class IfcLiteEngine implements ViewerEngine {
     this.camera.updateProjectionMatrix();
     this.controls.target.copy(center);
     this.controls.update();
+  }
+
+  /** The benchmark engine records see-through but does not draw it (the product engine is That Open). */
+  async xray(globalIds: readonly string[] | null): Promise<void> {
+    this.xrayGids = [...(globalIds ?? [])];
+  }
+
+  getXray(): string[] {
+    return [...this.xrayGids];
   }
 
   async isVisible(globalIds: readonly string[]): Promise<boolean[]> {

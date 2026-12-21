@@ -211,6 +211,14 @@ export function pastWorkCard(p: PastWork): HTMLElement {
 export function valueText(field: string, v: unknown): string {
   if (v === null || v === undefined || v === "") return "—";
   if (typeof v === "boolean") return t(v ? "svc.yes" : "svc.no");
+  if (field === "skipped" && typeof v === "object" && "count" in (v as object)) {
+    const x = v as { count: number; dates: string[]; more: number };
+    return t("svc.skippedDates", { n: x.count, dates: x.dates.map(formatDate).join(", ") + (x.more ? ` +${x.more}` : "") });
+  }
+  if (field === "plan" && typeof v === "number") return `MP-${v}`;
+  if (field === "work_order" && typeof v === "number") return orderNumber(v);
+  if (field === "confirmed_version" && typeof v === "number") return `v${v}`;
+  if (/(_due|_on|^occurrence)$/.test(field) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return formatDate(v);
   if (Array.isArray(v)) return t("svc.items", { n: v.length });
   if (typeof v === "object") return (v as { username?: string }).username ?? "—";
   const prefixes: Record<string, string[]> = {
@@ -247,7 +255,7 @@ export function eventList(events: ServiceEventDto[], testid = "events"): HTMLEle
   for (const e of [...events].reverse()) {
     const li = el("li");
     li.dataset.kind = e.kind;
-    const who = e.actor ?? t("svc.someone");
+    const who = e.actor ?? (e.operation ? t("svc.scheduler") : t("svc.someone"));
     const behalf = e.on_behalf_of ? ` ${t("svc.onBehalf", { name: e.on_behalf_of })}` : "";
     li.append(el("span", `${dateTime(e.at)} · ${who}${behalf}`, "muted small"), el("div", tv("svc.event.", e.kind)));
     const changed = changeText(e.changes);
@@ -257,6 +265,9 @@ export function eventList(events: ServiceEventDto[], testid = "events"): HTMLEle
   }
   return ol;
 }
+
+/** A short identifier (a code, a user name, a date) that must not be broken across lines in a table. */
+export const nowrap = (text: string): HTMLElement => el("span", text, "nowrap");
 
 export const orderLink = (base: string, o: { id: string; number: number; title?: string }) => {
   const a = el("a", o.title ? `${orderNumber(o.number)} · ${o.title}` : orderNumber(o.number));

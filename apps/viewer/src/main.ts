@@ -5,7 +5,7 @@ import { looksLikeIfcStep, looksLikeZip } from "./ifc/header";
 import { header, parseRoute, projectHeader, renderLogin, renderProject, renderProjects, type PageContext } from "./ui/accountPages";
 import { TaskLayer } from "./tasks/taskPanel";
 import { Workspace } from "./tasks/workspace";
-import { el, link } from "./ui/dom";
+import { button, el, link } from "./ui/dom";
 import { renderMembers, renderTasks, roleLabel, workspaceTabs, type WorkspaceContext } from "./ui/workspacePages";
 import { renderLogistics } from "./logistics/pages";
 import { elementMaterials } from "./logistics/elementMaterials";
@@ -296,6 +296,8 @@ async function selectElement(globalId: string | null) {
   if (!engine || state !== "ready") return;
   const eng = engine;
   const token = ++selectionToken;
+  // Only a "Show in 3D" focus ends when the selection moves away; the service layer's see-through stays.
+  if (focusNote() && eng.getXray().length && !(globalId && eng.getXray().includes(globalId))) await clearXray();
   selected = globalId;
   setState(state); // refresh button state
   markTreeSelection(treeEl, globalId);
@@ -462,6 +464,8 @@ declare global {
       workspace: () => { projectId: string | null; role: string | null };
       /** The AI layer: GlobalIds the engine draws in the AI colour, and whether a view can be restored. */
       ai: () => { highlighted: string[]; canRestore: boolean; layer: string[] };
+      /** Elements kept solid while the rest is see-through ("Show in 3D"); [] when off. */
+      xray: () => string[];
     };
   }
 }
@@ -482,6 +486,13 @@ window.__bim1 = {
   pollNow: () => ws.check(),
   workspace: () => ({ projectId: ws.project?.id ?? null, role: ws.role }),
   ai: () => ({ ...aiView.state, layer: engine?.getAiHighlight() ?? [] }),
+  xray: () => {
+    try {
+      return engine?.getXray() ?? [];
+    } catch {
+      return [];
+    }
+  },
 };
 
 fileInput.addEventListener("change", () => {
@@ -549,7 +560,17 @@ function fit() {
   if (engine && state === "ready") void engine.fit(selectionTargets());
 }
 function showAll() {
-  if (engine && state === "ready") void engine.showAll();
+  if (engine && state === "ready") void engine.showAll().then(() => clearXray());
+}
+
+/** The note of a "Show in 3D" focus, while that focus's see-through is on. */
+const focusNote = () => propsEl.querySelector("[data-testid=xray-note]");
+
+/** Ends the see-through of "Show in 3D": every element is drawn normally again (except the service layer's own). */
+async function clearXray() {
+  focusNote()?.remove();
+  if (engine && state === "ready" && engine.getXray().length) await engine.xray(null);
+  await taskLayer.reapply(); // the service layer's own see-through, if it is on
 }
 
 btn.fit.addEventListener("click", fit);
@@ -654,6 +675,14 @@ async function showProjectModel(projectId: string) {
   if (focus?.globalId && engine && state === "ready") {
     await selectElement(focus.globalId);
     await engine.fit([focus.globalId]);
+    // Walls in front must not hide it (doors and equipment inside the building): the rest is drawn see-through.
+    // The note goes first: while it is there, the service layer leaves this see-through alone.
+    focusNote()?.remove();
+    const note = el("p", undefined, "xray-note muted small");
+    note.dataset.testid = "xray-note";
+    note.append(t("view.xray"), " ", button(t("view.xrayOff"), () => void clearXray(), "btn link"));
+    propsEl.prepend(note);
+    await engine.xray([focus.globalId]);
   }
   renderWorkspaceNav();
 }

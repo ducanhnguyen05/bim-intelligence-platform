@@ -3,7 +3,7 @@
  * avoid offering what it would refuse. No DOM here.
  */
 import type { Role } from "../api/client";
-import type { BulkItem, ChecklistItem, ElementRow, OrderKind, OrderStatus, Review, WorkOrder } from "../api/service";
+import type { BulkItem, ChecklistItem, DueFlag, ElementRow, OrderKind, OrderStatus, PlanUnit, Review, ServiceOverlay, ServiceState, WorkOrder } from "../api/service";
 
 /** Owners and facility managers run the service work; a technician does the work assigned to them. */
 export const managesService = (role: Role | null | undefined) => role === "owner" || role === "facility_manager";
@@ -74,3 +74,48 @@ export function changedFields<T extends object>(before: object, after: T): Parti
 
 /** Spaces, storeys and other places, and openings: the server does not register these as equipment. */
 export const isPlace = (ifcClass: string) => /^ifc(project|site|building|buildingstorey|space|spatialzone|facility\w*|openingelement|openingstandardcase)$/i.test(ifcClass);
+
+// --- CP2: maintenance plans and the service overlay ----------------------------------------------------------------
+
+export const planNumber = (n: number) => `MP-${n}`;
+
+/** The service colours in the 3D view: one map, the first state that applies (backend read.asset_state). Location
+ * uncertain is never coloured, and "no plan" is neutral, never green. The state is also always shown as text. */
+export const SERVICE_COLOR: Record<ServiceState, string> = {
+  out_of_service: "#6b7280", // grey
+  overdue: "#b91c1c", // dark red
+  in_progress: "#f97316", // orange
+  due_soon: "#facc15", // yellow
+  up_to_date: "#16a34a", // green
+  no_plan: "#cbd5e1", // light slate: registered, nothing planned
+};
+
+/** GlobalId -> colour; nothing for historical versions (the server says unavailable). */
+export function serviceColors(overlay: ServiceOverlay | null): Record<string, string> {
+  if (!overlay?.available) return {};
+  return Object.fromEntries(overlay.elements.map((e) => [e.global_id, SERVICE_COLOR[e.state]]));
+}
+
+export type OverlayMode = "construction" | "service" | "none";
+
+/** The colour layers a role may switch between in the 3D view: construction progress for owners, managers and
+ * workers; service status for owners, facility managers and technicians; and none. Empty: no panel at all. */
+export function overlayModes(role: Role | null | undefined): OverlayMode[] {
+  const modes: OverlayMode[] = [];
+  if (role === "owner" || role === "manager" || role === "worker") modes.push("construction");
+  if (hasService(role)) modes.push("service");
+  if (modes.length) modes.push("none");
+  return modes;
+}
+
+/** The layer shown first: construction where the role has it (as before v0.6.0 CP2), else service. */
+export const defaultMode = (role: Role | null | undefined): OverlayMode => overlayModes(role)[0] ?? "none";
+
+/** "every 3 months", "every week" (English and Finnish through the i18n keys of the units). */
+export function intervalKey(unit: PlanUnit, count: number): { key: `svc.unit.${PlanUnit}.${"one" | "many"}`; count: number } {
+  return { key: `svc.unit.${unit}.${count === 1 ? "one" : "many"}`, count };
+}
+
+/** Which due-list flag is shown first for a row (its most urgent one). */
+export const FLAG_ORDER: DueFlag[] = ["location_uncertain", "reset_needed", "overdue", "unassigned_or_blocked", "awaiting_review", "due_soon", "skipped", "disabled", "upcoming"];
+export const firstFlag = (flags: DueFlag[]): DueFlag | null => FLAG_ORDER.find((f) => flags.includes(f)) ?? null;

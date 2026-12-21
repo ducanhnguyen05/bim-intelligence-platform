@@ -6,12 +6,13 @@ import { formatDate } from "../tasks/model";
 import { button, el, labelled, link, select } from "../ui/dom";
 import type { Ctx } from "./pages";
 import { askThen, completionForm, draftForm, orderFields, textArea } from "./forms";
-import { changedFields, isEditable, ORDER_KINDS, ORDER_STATUSES, orderNumber, workSteps } from "./model";
+import { changedFields, isEditable, ORDER_KINDS, ORDER_STATUSES, orderNumber, planNumber, workSteps } from "./model";
 import { type Live, livePage } from "./page";
-import { assetBadge, conditionBadge, elementText, eventList, facts, fold, locationWarning, orderBadge, orderLink, pager, pastWorkCard, prose, recordCard, row, section, table } from "./views";
+import { assetBadge, conditionBadge, elementText, eventList, facts, fold, locationWarning, nowrap, orderBadge, orderLink, pager, pastWorkCard, prose, recordCard, row, section, table } from "./views";
 
 const dueText = (o: Pick<WorkOrder, "due_date" | "overdue">) => {
-  const s = el("span", o.due_date ? formatDate(o.due_date) : t("svc.noDueDate"), o.overdue ? "overdue" : undefined);
+  const s = el("span", undefined, o.overdue ? "overdue" : undefined);
+  s.append(o.due_date ? nowrap(formatDate(o.due_date)) : t("svc.noDueDate"));
   if (o.overdue) s.append(` · ${t("svc.overdue")}`);
   return s;
 };
@@ -87,7 +88,7 @@ export async function ordersPage(root: HTMLElement, c: Ctx, preset: string | nul
     (list: Page<WorkOrder>, l) => {
       live = l;
       const rows = list.results.map((o) => {
-        const tr = row(orderLink(c.base, o), `${o.asset.code} · ${o.asset.name}`, tv("svc.kind.", o.kind), orderBadge(o), o.assignee?.username ?? t("svc.unassigned"), tv("svc.priority.", o.priority), dueText(o));
+        const tr = row(orderLink(c.base, o), `${o.asset.code} · ${o.asset.name}`, tv("svc.kind.", o.kind), orderBadge(o), nowrap(o.assignee?.username ?? t("svc.unassigned")), tv("svc.priority.", o.priority), dueText(o));
         tr.dataset.orderId = o.id;
         if (o.asset.location?.held) tr.children[1].append(el("span", `⚠ ${t("svc.held.short")}`, "flag"));
         return tr;
@@ -248,6 +249,8 @@ function orderHead(c: Ctx, o: WorkOrderDetail): HTMLElement[] {
     [t("svc.f.kind"), tv("svc.kind.", o.kind)],
     [t("svc.f.priority"), tv("svc.priority.", o.priority)],
     [t("svc.f.due"), dueText(o)],
+    [t("svc.f.occurrence"), o.occurrence_date ? formatDate(o.occurrence_date) : null],
+    [t("svc.f.plan"), c.manager && o.plan ? link(`${planNumber(o.plan.number)} · ${o.plan.title}`, `${c.base}/plans/${o.plan.id}`, "nowrap-id") : null],
     [t("svc.f.assignee"), c.manager ? (o.assignee?.username ?? t("svc.unassigned")) : null],
     [t("svc.f.review"), o.review_required ? t("svc.review.byAnother") : t("svc.review.not_required")],
     [t("svc.f.createdBy"), o.created_by],

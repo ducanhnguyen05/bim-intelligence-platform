@@ -61,6 +61,10 @@ const subtypesOf = (cls: number): number[] =>
 const VOIDS = new Set([WEBIFC.IFCFEATUREELEMENTSUBTRACTION, ...subtypesOf(WEBIFC.IFCFEATUREELEMENTSUBTRACTION), WEBIFC.IFCVIRTUALELEMENT]);
 const EXTRA_ELEMENT_CLASSES = [...new Set(subtypesOf(WEBIFC.IFCELEMENT))].filter((c) => !VOIDS.has(c));
 
+/** How far (metres) "Show in 3D" keeps the camera from the element, and how faint see-through draws the rest. */
+const MIN_FOCUS_DISTANCE = 7;
+const XRAY_OPACITY = 0.15;
+
 /** One opaque highlight material per colour, reused (Fragments keeps one highlight per item). */
 const materials = new Map<string, FRAGS.MaterialDefinition>();
 function material(hex: string): FRAGS.MaterialDefinition {
@@ -89,7 +93,10 @@ export class ThatOpenEngine implements ViewerEngine {
   private taskColors = new Map<number, string>();
   private taskColorsByGid: Record<string, string> = {};
   private aiIds = new Set<number>();
+  /** While see-through is on: the elements drawn normally (every other one is faint). */
+  private xrayKeep: Set<number> | null = null;
   private aiGids: string[] = [];
+  private xrayGids: string[] = [];
 
   constructor(options: ThatOpenOptions = {}) {
     this.opts = {
@@ -163,6 +170,8 @@ export class ThatOpenEngine implements ViewerEngine {
     this.taskColorsByGid = {};
     this.aiIds = new Set();
     this.aiGids = [];
+    this.xrayGids = [];
+    this.xrayKeep = null;
     if (!this.model) return;
     const id = this.model.modelId;
     this.world.scene.three.remove(this.model.object);
@@ -258,13 +267,20 @@ export class ThatOpenEngine implements ViewerEngine {
     const model = this.requireModel();
     const reset: number[] = [];
     const byColor = new Map<string, number[]>();
-    for (const id of new Set(ids)) {
+    const all = [...new Set(ids)];
+    for (const id of all) {
       const color = composedColor(this.selectedIds.has(id), this.aiIds.has(id), this.taskColors.get(id));
       if (color === undefined) reset.push(id);
       else byColor.set(color, [...(byColor.get(color) ?? []), id]);
     }
     if (reset.length) await model.resetHighlight(reset);
     for (const [color, group] of byColor) await model.highlight(group, material(color));
+    // A new highlight (or none) is opaque again: keep the see-through of the elements it does not keep.
+    const keep = this.xrayKeep;
+    if (keep) {
+      const faint = all.filter((id) => !keep.has(id));
+      if (faint.length) await model.setOpacity(faint, XRAY_OPACITY);
+    }
     await this.fragments.core.update(true);
   }
 
@@ -374,7 +390,43 @@ export class ThatOpenEngine implements ViewerEngine {
     if (!this.model) return;
     const ids = globalIds?.length ? await this.localIds(globalIds) : [];
     await this.world.camera.fitToItems(ids.length ? { [this.model.modelId]: new Set(ids) } : undefined);
+    if (ids.length) {
+      // A thin element fits from a few centimetres away, often from inside the building: step back, look down a bit.
+      const c = this.world.camera.controls;
+      const pos = c.getPosition(new THREE.Vector3());
+      const target = c.getTarget(new THREE.Vector3());
+      const dir = pos.clone().sub(target);
+      if (dir.lengthSq() < 1e-9) dir.set(1, 1, 1);
+      dir.normalize();
+      dir.y = Math.max(dir.y, 0.35);
+      dir.normalize();
+      const distance = Math.max(pos.distanceTo(target), MIN_FOCUS_DISTANCE);
+      const p = target.clone().add(dir.multiplyScalar(distance));
+      await c.setLookAt(p.x, p.y, p.z, target.x, target.y, target.z, false);
+    }
     await this.fragments.core.update(true);
+  }
+
+  async xray(globalIds: readonly string[] | null): Promise<void> {
+    const model = this.requireModel();
+    await model.resetOpacity(undefined);
+    this.xrayKeep = null;
+    // Resetting the opacity drops the colour highlights (selection, AI, task or service colours): paint them again
+    // before the rest is made faint, so a coloured element outside `globalIds` keeps its colour, see-through.
+    await this.repaint([...this.taskColors.keys(), ...this.selectedIds, ...this.aiIds]);
+    this.xrayGids = [];
+    if (globalIds?.length) {
+      const keep = new Set(await this.localIds(globalIds));
+      this.xrayKeep = keep;
+      const others = (await this.geometryIds()).filter((id) => !keep.has(id));
+      if (others.length) await model.setOpacity(others, XRAY_OPACITY);
+      this.xrayGids = [...globalIds];
+    }
+    await this.fragments.core.update(true);
+  }
+
+  getXray(): string[] {
+    return [...this.xrayGids];
   }
 
   async isVisible(globalIds: readonly string[]): Promise<boolean[]> {

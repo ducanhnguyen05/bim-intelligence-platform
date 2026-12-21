@@ -11,6 +11,7 @@ import type { WorkspaceContext } from "../ui/workspacePages";
 import { assetPage, assetsPage, registerPage } from "./assetPages";
 import { hasService, managesService } from "./model";
 import { myWorkPage, orderPage, ordersPage } from "./orderPages";
+import { duePage, planPage, plansPage } from "./planPages";
 import { historyPage, recordPage, requestPage, requestsPage } from "./requestPages";
 
 export interface Ctx extends WorkspaceContext {
@@ -20,8 +21,8 @@ export interface Ctx extends WorkspaceContext {
   manager: boolean;
 }
 
-type View = "assets" | "orders" | "requests" | "history";
-const MANAGER_VIEWS: [View, Key][] = [["assets", "svc.tab.assets"], ["orders", "svc.tab.orders"], ["requests", "svc.tab.requests"], ["history", "svc.tab.history"]];
+type View = "assets" | "due" | "plans" | "orders" | "requests" | "history";
+const MANAGER_VIEWS: [View, Key][] = [["assets", "svc.tab.assets"], ["due", "svc.tab.due"], ["plans", "svc.tab.plans"], ["orders", "svc.tab.orders"], ["requests", "svc.tab.requests"], ["history", "svc.tab.history"]];
 const TECHNICIAN_VIEWS: [View, Key][] = [["orders", "svc.tab.myWork"], ["requests", "svc.tab.myRequests"], ["history", "svc.tab.myHistory"]];
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 
@@ -71,6 +72,8 @@ export async function renderService(root: HTMLElement, ctx: WorkspaceContext, pr
 
   let cleanup: () => void;
   if (view === "assets") cleanup = item === "register" ? await registerPage(body, c) : id ? await assetPage(body, c, id) : await assetsPage(body, c, item);
+  else if (view === "due") cleanup = await duePage(body, c, item);
+  else if (view === "plans") cleanup = id ? await planPage(body, c, id) : await plansPage(body, c);
   else if (view === "orders") cleanup = id ? await orderPage(body, c, id) : manager ? await ordersPage(body, c, item) : await myWorkPage(body, c);
   else if (view === "requests") cleanup = id ? await requestPage(body, c, id) : await requestsPage(body, c);
   else cleanup = id ? await recordPage(body, c, id) : await historyPage(body, c);
@@ -102,13 +105,32 @@ export function summaryCards(s: ServiceSummary, base: string): HTMLElement {
     card("svc.sum.toDecide", s.requests.submitted, `${base}/requests`, "sum-requests");
     card("svc.sum.outOfService", s.assets.out_of_service, `${base}/assets/out_of_service`, "sum-out");
     card("svc.sum.held", s.assets.location_held, `${base}/assets/held`, "sum-held", true);
+    if (s.due) {
+      card("svc.sum.dueSoon", s.due.due_soon, `${base}/due/due_soon`, "sum-due-soon");
+      card("svc.sum.resetNeeded", s.due.reset_needed, `${base}/due/reset_needed`, "sum-reset", true);
+    }
   } else {
     card("svc.sum.overdue", s.overdue, `${base}/orders`, "sum-overdue", true);
     card("svc.sum.waiting", o.awaiting_review ?? 0, `${base}/orders`, "sum-review");
     card("svc.sum.yourReply", s.requests.needs_clarification, `${base}/requests`, "sum-requests", true);
   }
   wrap.append(cards);
+  if (s.scheduler) wrap.append(schedulerLine(s.scheduler));
   return wrap;
+}
+
+/** When the scheduler last ran, and a warning when it is late (the worker is not running). */
+function schedulerLine(h: NonNullable<ServiceSummary["scheduler"]>): HTMLElement {
+  const p = el("p", undefined, h.late ? "task-warning small" : "muted small");
+  p.dataset.testid = "scheduler-health";
+  p.dataset.late = String(h.late);
+  if (!h.last_tick) p.textContent = `⚠ ${t("svc.scheduler.never")}`;
+  else {
+    const when = new Date(h.last_tick).toLocaleString();
+    p.textContent = h.late ? `⚠ ${t("svc.scheduler.late", { when })}` : t("svc.scheduler.ok", { when, n: h.orders_created ?? 0 });
+    if (h.failures) p.append(` ${t("svc.scheduler.failures", { n: h.failures })}`);
+  }
+  return p;
 }
 
 /** The project overview for facility managers and technicians (owners see the construction summary there). */

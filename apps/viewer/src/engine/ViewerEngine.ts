@@ -117,8 +117,18 @@ export interface ViewerEngine {
   hide(globalIds: readonly string[]): Promise<void>;
   isolate(globalIds: readonly string[]): Promise<void>;
   showAll(): Promise<void>;
-  /** Fits the camera to the given elements, or to the whole model when omitted/empty. */
+  /**
+   * Fits the camera to the given elements, or to the whole model when omitted/empty. For given elements the camera
+   * keeps a few metres away and looks slightly down, so a thin element (a window, a door) is framed with its context.
+   */
   fit(globalIds?: readonly string[]): Promise<void>;
+  /**
+   * See-through (v0.6.0 CP2): every element except these is drawn faint, so an element inside the building is not
+   * hidden by the walls in front of it. null or [] draws everything normally again. Colours and selection are kept.
+   */
+  xray(globalIds: readonly string[] | null): Promise<void>;
+  /** The elements kept solid while see-through is on ([] = off). */
+  getXray(): string[];
   /** Visibility per GlobalId (false = hidden or unknown). */
   isVisible(globalIds: readonly string[]): Promise<boolean[]>;
   /** Name attribute per GlobalId (null = absent). Used to label tree entries lazily. */

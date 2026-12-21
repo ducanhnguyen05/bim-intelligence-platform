@@ -1,5 +1,6 @@
 /**
- * Client for the service endpoints (v0.6.0 CP1): assets, work orders, completion records and requests.
+ * Client for the service endpoints (v0.6.0): assets, work orders, completion records and requests (CP1); maintenance
+ * plans, the due list, location confirmation and the service overlay (CP2).
  * The server decides who sees and may do what. Fields marked "managers" are only sent to owners and facility
  * managers; a technician's answer does not contain them.
  */
@@ -47,6 +48,8 @@ export interface ServiceEventDto {
   /** null: someone else (technicians are not told who). */
   actor: string | null;
   on_behalf_of?: string | null;
+  /** Set when the scheduler wrote the event (actor is then null): "service_tick". */
+  operation?: string | null;
   changes: Record<string, [unknown, unknown]>;
   comment: string;
 }
@@ -105,6 +108,9 @@ export interface AssetDetail extends Asset {
   created_at?: string;
   orders?: { id: string; number: number; kind: OrderKind; title: string; status: OrderStatus; due_date: string | null; assignee: PersonRef | null }[];
   events?: ServiceEventDto[];
+  plans?: Plan[];
+  /** The element is back in the current version after it was missing: a manager may confirm the location. */
+  location_confirmable?: boolean;
 }
 
 export interface ChecklistItem {
@@ -133,6 +139,10 @@ export interface WorkOrder {
   completed_at: string | null;
   /** status, element and location are missing once a technician's work on it has ended. */
   asset: AssetShort & { status?: AssetStatus; element?: ServiceElement; location?: AssetLocation };
+  /** The plan date this order was created for (orders from a plan only). */
+  occurrence_date: string | null;
+  // managers
+  plan?: { id: string; number: number; title: string } | null;
 }
 
 export interface WorkOrderDetail extends WorkOrder {
@@ -216,6 +226,144 @@ export interface ServiceSummary {
   // managers
   unassigned?: number;
   assets?: { current: number; out_of_service: number; location_held: number };
+  plans?: Record<PlanState | "reset_needed", number>;
+  due?: Record<DueFlag, number>;
+  scheduler?: SchedulerHealth;
+}
+
+// --- maintenance plans (CP2): owners and facility managers only -----------------------------------------------------
+
+export type PlanKind = "preventive" | "inspection";
+export type PlanBasis = "calendar" | "completion";
+export type PlanUnit = "day" | "week" | "month" | "year";
+export type PlanState = "enabled" | "paused" | "retired";
+export type DueFlag = "overdue" | "due_soon" | "upcoming" | "awaiting_review" | "unassigned_or_blocked" | "skipped" | "location_uncertain" | "disabled" | "reset_needed";
+export const DUE_FLAGS: DueFlag[] = ["overdue", "due_soon", "upcoming", "awaiting_review", "unassigned_or_blocked", "skipped", "location_uncertain", "disabled", "reset_needed"];
+
+export interface PlanAsset extends AssetShort {
+  status: AssetStatus;
+  location: AssetLocation;
+  global_id: string;
+  model: string;
+}
+
+export interface PlanOrder {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  due_date: string | null;
+  occurrence_date: string | null;
+  assignee: PersonRef | null;
+  overdue: boolean;
+  title?: string;
+  kind?: OrderKind;
+}
+
+export interface Plan {
+  id: string;
+  number: number;
+  kind: PlanKind;
+  title: string;
+  priority: Priority;
+  review_required: boolean;
+  default_assignee: PersonRef | null;
+  basis: PlanBasis;
+  interval: { unit: PlanUnit; count: number };
+  first_due: string;
+  lead_days: number;
+  state: PlanState;
+  next_due: string | null;
+  /** When the plan's work is due next: its earliest unfinished order, or the next date it will create one for. */
+  due: string | null;
+  needs_reset: boolean;
+  missed_total: number;
+  asset: PlanAsset;
+  orders: PlanOrder[];
+  flags: DueFlag[];
+  row_version: number;
+  updated_at: string;
+}
+
+export interface PlanDetail extends Plan {
+  instructions: string;
+  checklist: ChecklistItem[];
+  paused_at: string | null;
+  retired_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  next_dates: PreviewDate[];
+  history: PlanOrder[];
+  events: ServiceEventDto[];
+}
+
+export interface PreviewDate {
+  due: string;
+  created_on: string;
+  past?: boolean;
+}
+
+export interface PlanPreview {
+  dates: PreviewDate[];
+  skipped: { count: number; dates: string[]; more: number };
+}
+
+export interface PlanFields {
+  title?: string;
+  instructions?: string;
+  checklist?: { text: string; mandatory: boolean }[];
+  priority?: Priority;
+  review_required?: boolean;
+  default_assignee_id?: number | null;
+  lead_days?: number;
+}
+
+export interface NewPlan extends PlanFields {
+  kind: PlanKind;
+  basis: PlanBasis;
+  interval_unit: PlanUnit;
+  interval_count: number;
+  first_due: string;
+  title: string;
+}
+
+export interface DueRow {
+  type: "plan" | "order";
+  plan?: Plan;
+  order?: PlanOrder;
+  due: string | null;
+  flags: DueFlag[];
+  asset: PlanAsset;
+}
+
+export interface DueList {
+  today: string;
+  soon_days: number;
+  counts: Record<DueFlag, number>;
+  results: DueRow[];
+}
+
+export interface SchedulerHealth {
+  last_tick: string | null;
+  late: boolean;
+  reference_date?: string;
+  source?: string;
+  orders_created?: number;
+  skipped_occurrences?: number;
+  failures?: number;
+}
+
+export type ServiceState = "out_of_service" | "overdue" | "in_progress" | "due_soon" | "up_to_date" | "no_plan";
+export const SERVICE_STATES: ServiceState[] = ["out_of_service", "overdue", "in_progress", "due_soon", "up_to_date", "no_plan"];
+
+export interface ServiceOverlay {
+  available: boolean;
+  reason?: "historical_version";
+  scope?: "project" | "mine";
+  version?: string;
+  soon_days?: number;
+  counts?: Record<ServiceState, number>;
+  elements: { asset_id: string; code: string; name: string; global_id: string; state: ServiceState }[];
+  uncertain: { asset_id: string; code: string; name: string; global_id: string; reason: HeldReason }[];
 }
 
 export interface ServicePeople {
@@ -337,4 +485,23 @@ export const service = {
     request<ServiceRequestDetail>("POST", `/api/service-requests/${id}/withdraw/`, { row_version: rowVersion, reason }),
 
   elements: (versionId: string, params: Params = {}) => request<Page<ElementRow>>("GET", `/api/versions/${versionId}/elements/${query(params)}`),
+
+  confirmLocation: (assetId: string, rowVersion: number, versionId: string, reason: string) =>
+    request<AssetDetail>("POST", `/api/assets/${assetId}/confirm-location/`, { row_version: rowVersion, version_id: versionId, reason }),
+  assetPlans: (assetId: string) => request<{ results: Plan[] }>("GET", `/api/assets/${assetId}/plans/`),
+  previewPlan: (assetId: string, body: NewPlan) =>
+    request<{ preview: PlanPreview }>("POST", `/api/assets/${assetId}/plans/`, { ...body, preview: true }),
+  createPlan: (assetId: string, body: NewPlan) => request<PlanDetail & { preview: PlanPreview }>("POST", `/api/assets/${assetId}/plans/`, body),
+  plans: (projectId: string, params: Params = {}) => request<Page<Plan>>("GET", `${p(projectId)}/maintenance-plans/${query(params)}`),
+  plan: (id: string) => request<PlanDetail>("GET", `/api/maintenance-plans/${id}/`),
+  updatePlan: (id: string, rowVersion: number, fields: PlanFields) =>
+    request<PlanDetail>("PATCH", `/api/maintenance-plans/${id}/`, { row_version: rowVersion, ...fields }),
+  setPlanState: (id: string, rowVersion: number, state: PlanState, reason: string) =>
+    request<PlanDetail>("POST", `/api/maintenance-plans/${id}/state/`, { row_version: rowVersion, state, reason }),
+  previewSchedule: (id: string, rowVersion: number, body: { first_due: string; interval_unit?: PlanUnit; interval_count?: number; reason: string }) =>
+    request<{ preview: PlanPreview }>("POST", `/api/maintenance-plans/${id}/schedule/`, { row_version: rowVersion, ...body, preview: true }),
+  reschedule: (id: string, rowVersion: number, body: { first_due: string; interval_unit?: PlanUnit; interval_count?: number; reason: string }) =>
+    request<PlanDetail>("POST", `/api/maintenance-plans/${id}/schedule/`, { row_version: rowVersion, ...body }),
+  due: (projectId: string, flag?: DueFlag) => request<DueList>("GET", `${p(projectId)}/service/due/${query({ flag })}`),
+  overlay: (versionId: string) => request<ServiceOverlay>("GET", `/api/versions/${versionId}/service-overlay/`),
 };

@@ -3,14 +3,14 @@
  * Managers can register the element here; a technician sees the asset only while they have active work on it.
  */
 import type { StoredElement, Version } from "../api/client";
-import { type Asset, type ServicePeople, service, type WorkOrder } from "../api/service";
+import { type Asset, type Plan, type ServicePeople, service, type WorkOrder } from "../api/service";
 import { t } from "../i18n";
 import { formatDate } from "../tasks/model";
 import type { Workspace } from "../tasks/workspace";
 import type { PanelSection } from "../ui/propertyTabs";
 import { el, link } from "../ui/dom";
 import { assetFields, draftForm } from "./forms";
-import { codePrefix, isPlace, managesService } from "./model";
+import { codePrefix, isPlace, managesService, planNumber } from "./model";
 import { type Live, livePage } from "./page";
 import { assetBadge, conditionBadge, facts, fold, locationWarning, orderBadge, orderLink } from "./views";
 
@@ -18,6 +18,7 @@ interface Data {
   assets: Asset[];
   orders: WorkOrder[];
   people: ServicePeople | null;
+  plans: Plan[];
 }
 
 export function elementService(ws: Workspace, projectId: string, version: Version, globalId: string, stored: StoredElement | null, onCount: (n: number) => void): PanelSection {
@@ -34,7 +35,9 @@ export function elementService(ws: Workspace, projectId: string, version: Versio
     const assets = (await service.assets(projectId, { bim_object: objectId })).results;
     const current = assets.find((a) => a.status !== "retired");
     const orders = current ? (await service.orders(projectId, { asset: current.id, active: "1" })).results : [];
-    return { assets, orders, people: manager && !current ? await service.people(projectId) : null };
+    // Plans are for the facility manager and owner only; a technician sees the dates on their own orders.
+    const plans = manager && current ? (await service.assetPlans(current.id)).results.filter((p) => p.state === "enabled") : [];
+    return { assets, orders, people: manager && !current ? await service.people(projectId) : null, plans };
   };
   const render = (d: Data, live: Live): HTMLElement[] => {
     const current = d.assets.find((a) => a.status !== "retired");
@@ -45,7 +48,7 @@ export function elementService(ws: Workspace, projectId: string, version: Versio
       p.dataset.testid = "service-historical";
       out.push(p);
     }
-    if (current) out.push(...assetSummary(base, current, d.orders, manager));
+    if (current) out.push(...assetSummary(base, current, d.orders, manager, d.plans));
     else out.push(el("p", t(manager ? "svc.el.none" : "svc.el.noneOfYours"), "muted"));
     const earlier = d.assets.filter((a) => a.status === "retired");
     if (earlier.length) {
@@ -89,7 +92,18 @@ export function elementService(ws: Workspace, projectId: string, version: Versio
   };
 }
 
-function assetSummary(base: string, a: Asset, orders: WorkOrder[], manager: boolean): HTMLElement[] {
+/** The plan whose work is due first, read-only: "Next due 12 Mar 2027 · MP-3 Filter change". */
+function nextDue(base: string, plans: Plan[]): HTMLElement | null {
+  const due = plans.filter((p) => p.due).sort((a, b) => a.due!.localeCompare(b.due!))[0];
+  if (!due) return null;
+  const span = el("span");
+  span.dataset.testid = "element-next-due";
+  span.append(`${formatDate(due.due!)} · `, link(`${planNumber(due.number)} ${due.title}`, `${base}/plans/${due.id}`));
+  if (due.needs_reset) span.append(` (${t("svc.flag.reset_needed")})`);
+  return span;
+}
+
+function assetSummary(base: string, a: Asset, orders: WorkOrder[], manager: boolean, plans: Plan[]): HTMLElement[] {
   const head = el("p", undefined, "svc-head");
   head.dataset.testid = "element-asset";
   const title = `${a.code} · ${a.name}`;
@@ -104,6 +118,7 @@ function assetSummary(base: string, a: Asset, orders: WorkOrder[], manager: bool
       [t("svc.f.condition"), condition],
       [t("svc.f.criticality"), t(`svc.criticality.${a.criticality}`)],
       [t("svc.f.responsible"), a.responsible?.username],
+      [t("svc.f.nextDue"), manager ? (nextDue(base, plans) ?? (plans.length ? null : t("svc.el.noPlan"))) : null],
     ]),
     el("h4", t(manager ? "svc.el.activeOrders" : "svc.el.yourOrders")),
   ];

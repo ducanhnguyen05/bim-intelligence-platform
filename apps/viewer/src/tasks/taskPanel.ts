@@ -1,8 +1,15 @@
 /**
- * Tasks in the 3D view of a saved model: the side panel (view mode, legend, isolate) and the "Tasks on this
- * element" section of the selection panel. Colours come from the server's overlay for the caller's role.
+ * Colours in the 3D view of a saved model, and tasks on the selected element.
+ *
+ * The side panel switches between the colour layers the role may see (v0.6.0 CP2): Construction (task progress),
+ * Service (maintenance status) or None. Colours come from the server's overlay for the caller's role; only one layer
+ * is drawn at a time, under the selection and the AI highlight. The "Tasks on this element" section of the selection
+ * panel is here too.
  */
 import { api, type Member, type StoredElement, type TaskOverlay, type Version } from "../api/client";
+import { SERVICE_STATES, service, type ServiceOverlay } from "../api/service";
+import { t, tv } from "../i18n";
+import { defaultMode, type OverlayMode, overlayModes, SERVICE_COLOR, serviceColors } from "../service/model";
 import type { ViewerEngine } from "../engine/ViewerEngine";
 import { busy, button, el, link, message, select } from "../ui/dom";
 import { STATUS_COLOR, STATUS_LABEL, STATUSES } from "./colors";
@@ -11,7 +18,6 @@ import { deadlineText, elementWarningLine, newTaskForm, PRIORITY_LABEL, statusBa
 import type { Workspace } from "./workspace";
 import { readinessBadge } from "../logistics/views";
 
-export type ViewMode = "tasks" | "off";
 
 interface Selected {
   globalId: string;
@@ -24,8 +30,15 @@ export class TaskLayer {
   /** The project of the attached model; task data is shown only while it is the workspace's project. */
   private attachedProject: string | null = null;
   private overlay: TaskOverlay | null = null;
-  private mode: ViewMode = "tasks";
+  private serviceOverlay: ServiceOverlay | null = null;
+  private mode: OverlayMode = "construction";
+  /** Every overlay request gets a number; an answer that is not the latest is dropped (never repaints). */
+  private fetchSeq = 0;
   private isolated = false;
+  /** Service layer: draw every element that is not coloured see-through, so equipment inside the building shows. */
+  private seeThrough = true;
+  /** Whether the see-through on the engine is this layer's (not a "Show in 3D" focus, which main.ts owns). */
+  private xrayed = false;
   private seq = 0;
   private selected: Selected | null = null;
   private workers: Member[] | null = null;
@@ -67,7 +80,7 @@ export class TaskLayer {
       return;
     }
     this.version = version;
-    this.mode = "tasks";
+    this.mode = defaultMode(this.ws.role);
     await this.refresh();
   }
 
@@ -81,6 +94,7 @@ export class TaskLayer {
     this.version = null;
     this.attachedProject = null;
     this.overlay = null;
+    this.serviceOverlay = null;
     this.isolated = false;
     this.workers = null;
     this.selected = null;
@@ -88,6 +102,13 @@ export class TaskLayer {
     this.panel.replaceChildren();
     const eng = this.engine();
     if (eng) void eng.setTaskColors({}).catch(() => undefined);
+    if (eng && this.xrayed) void eng.xray(null).catch(() => undefined);
+    this.xrayed = false;
+  }
+
+  /** Puts this layer's see-through back, after a focus or "Show all" cleared it. */
+  async reapply(): Promise<void> {
+    if (this.version) await this.applyColors();
   }
 
   /** The role changed: drop what the old role showed, then show what the new role may see. */
@@ -96,10 +117,14 @@ export class TaskLayer {
     const selected = this.selected;
     const eng = this.engine();
     this.overlay = null;
+    this.serviceOverlay = null;
     this.workers = null;
+    if (!overlayModes(this.ws.role).includes(this.mode)) this.mode = defaultMode(this.ws.role);
     if (eng) await eng.setTaskColors({}).catch(() => undefined);
     if (this.isolated && eng) await eng.showAll().catch(() => undefined);
+    if (this.xrayed && eng) await eng.xray(null).catch(() => undefined);
     this.isolated = false;
+    this.xrayed = false;
     if (selected) selected.section.replaceChildren();
     if (version) await this.refresh();
   }
@@ -108,22 +133,31 @@ export class TaskLayer {
     const version = this.version;
     const scope = overlayScope(this.ws.role);
     const seq = this.seq;
+    const fetch = ++this.fetchSeq;
+    const mode = this.mode;
     if (!version || !this.projectId) return;
-    if (!scope) {
+    if (!overlayModes(this.ws.role).length) {
       this.overlay = null;
+      this.serviceOverlay = null;
       this.render();
       await this.applyColors();
       if (this.selected) await this.fillElementSection(this.selected);
       return;
     }
     try {
-      const [overlay, fresh] = await Promise.all([api.overlay(version.id, scope), api.version(version.id)]);
-      if (seq !== this.seq) return;
-      this.overlay = overlay;
+      // Only the layer on show is fetched; the task overlay also feeds the "Tasks on this element" section.
+      const [overlay, serviceOverlay, fresh] = await Promise.all([
+        mode === "construction" && scope ? api.overlay(version.id, scope) : Promise.resolve(null),
+        mode === "service" ? service.overlay(version.id) : Promise.resolve(null),
+        api.version(version.id),
+      ]);
+      if (seq !== this.seq || fetch !== this.fetchSeq || mode !== this.mode) return; // a newer request or mode won
+      this.overlay = overlay ?? this.overlay;
+      this.serviceOverlay = serviceOverlay ?? this.serviceOverlay;
       this.version = fresh;
       this.updatedAt = new Date();
     } catch (e) {
-      if (seq === this.seq && !(await this.ws.onRefused(e))) this.renderError(message(e));
+      if (seq === this.seq && fetch === this.fetchSeq && !(await this.ws.onRefused(e))) this.renderError(message(e));
       return;
     }
     this.render();
@@ -131,30 +165,55 @@ export class TaskLayer {
     if (this.selected && seq === this.seq) await this.fillElementSection(this.selected);
   }
 
+  /** The colours of the layer on show (nothing for None or a historical version). */
+  private colors(): Record<string, string> {
+    if (this.mode === "construction") return overlayColors(this.overlay);
+    if (this.mode === "service") return serviceColors(this.serviceOverlay);
+    return {};
+  }
+
+  /** The elements "Isolate" keeps: the coloured ones; with None, those of the last layer shown (uncoloured, as before
+   * v0.6.0 CP2 with "No task colours"). */
+  private isolateIds(): string[] {
+    if (this.mode !== "none") return Object.keys(this.colors());
+    return Object.keys(this.overlay ? overlayColors(this.overlay) : serviceColors(this.serviceOverlay));
+  }
+
   private async applyColors() {
     const eng = this.engine();
     if (!eng) return;
-    const colors = this.mode === "tasks" ? overlayColors(this.overlay) : {};
+    const colors = this.colors();
     await eng.setTaskColors(colors);
     if (this.isolated) {
-      const ids = Object.keys(overlayColors(this.overlay));
+      const ids = this.isolateIds();
       if (ids.length) await eng.isolate(ids);
       else {
         this.isolated = false;
         await eng.showAll();
       }
     }
+    // A "Show in 3D" focus has its own see-through (and its note): leave it alone until it is closed.
+    const focus = document.querySelector("[data-testid=xray-note]") !== null;
+    const ids = Object.keys(colors);
+    if (this.mode === "service" && this.seeThrough && !this.isolated && ids.length && !focus) {
+      await eng.xray(ids);
+      this.xrayed = true;
+    } else if (this.xrayed) {
+      this.xrayed = false;
+      if (!focus) await eng.xray(null);
+    }
   }
 
   private renderError(text: string) {
     this.panel.hidden = false;
-    this.panel.replaceChildren(el("h2", "Tasks"), el("p", `Tasks unavailable: ${text}`, "form-error"));
+    this.panel.replaceChildren(el("h2", t("ov.colours")), el("p", `${t("ov.unavailable")}: ${text}`, "form-error"));
   }
 
   private render() {
     const role = this.ws.role;
     const project = this.ws.project;
-    if (!this.version || !project || !hasTasks(role)) {
+    const modes = overlayModes(role);
+    if (!this.version || !project || !modes.length) {
       this.panel.hidden = true;
       this.panel.replaceChildren();
       return;
@@ -162,30 +221,32 @@ export class TaskLayer {
     const overlay = this.overlay;
     this.panel.hidden = false;
     const mine = role === "worker";
-    const head = el("h2", mine ? "My tasks in this model" : "Task progress in this model");
-    const modeSel = select<ViewMode>(
-      [
-        ["tasks", mine ? "Show my tasks" : "Show project progress"],
-        ["off", "No task colours"],
-      ],
-      this.mode,
-      "Task colours",
-    );
+    const technician = role === "technician";
+    const head = el("h2",
+      this.mode === "construction" ? (mine ? "My tasks in this model" : "Task progress in this model")
+        : this.mode === "service" ? t(technician ? "ov.service.mine" : "ov.service.title") : t("ov.colours"));  // prettier-ignore
+    const label = (m: OverlayMode): string =>
+      m === "construction" ? t(mine ? "ov.construction.mine" : "ov.construction") : m === "service" ? t(technician ? "ov.service.myWork" : "ov.service") : t("ov.none");
+    const modeSel = select<OverlayMode>(modes.map((m) => [m, label(m)]), this.mode, t("ov.colours"));
     modeSel.dataset.testid = "task-mode";
     modeSel.addEventListener("change", async () => {
-      this.mode = modeSel.value as ViewMode;
+      this.mode = modeSel.value as OverlayMode;
+      ++this.fetchSeq; // an answer for the previous layer must not repaint this one
       await this.applyColors();
       this.render();
+      await this.refresh();
     });
-    const isolate = button(mine ? "Isolate my tasks" : "Isolate task elements", async () => {
+    const colored = this.isolateIds();
+    const serviceIds = this.mode === "service" || (this.mode === "none" && !this.overlay);
+    const isolate = button(serviceIds ? t("ov.isolate.service") : mine ? "Isolate my tasks" : "Isolate task elements", async () => {
       const eng = this.engine();
-      const ids = Object.keys(overlayColors(this.overlay));
+      const ids = this.isolateIds();
       if (!eng || !ids.length) return;
       this.isolated = true;
       await eng.isolate(ids);
       this.render();
     }, "btn small");
-    isolate.disabled = !overlay?.available || !overlay.elements.length || this.isolated;
+    isolate.disabled = !colored.length || this.isolated;
     const whole = button("Show whole building", async () => {
       this.isolated = false;
       await this.engine()?.showAll();
@@ -194,9 +255,24 @@ export class TaskLayer {
     whole.disabled = !this.isolated;
     const tools = el("div", undefined, "task-tools");
     tools.append(modeSel, isolate, whole);
+    if (this.mode === "service") {
+      const label = el("label", undefined, "check small");
+      label.dataset.testid = "see-through";
+      const box = el("input");
+      box.type = "checkbox";
+      box.checked = this.seeThrough;
+      box.addEventListener("change", () => {
+        this.seeThrough = box.checked;
+        void this.applyColors();
+      });
+      label.append(box, ` ${t("ov.seeThrough")}`);
+      tools.append(label);
+    }
 
     const body: HTMLElement[] = [head, tools];
-    if (overlay && !overlay.available) {
+    if (this.mode === "service") body.push(...this.serviceLegend(project.id));
+    else if (this.mode === "none") body.push(el("p", t("ov.none.note"), "muted small"));
+    else if (overlay && !overlay.available) {
       const current = this.version.is_current ? "" : " Open the current version from the project page to see them.";
       const p = el("p", `Viewing historical version v${this.version.number}: task colours are shown only on the model's current version.${current}`, "task-warning");
       p.dataset.testid = "historical-notice";
@@ -231,11 +307,48 @@ export class TaskLayer {
     foot.append(
       this.updatedAt ? `Updated ${this.updatedAt.toLocaleTimeString()} · refreshes every 30 s · ` : "",
       button("Refresh", () => this.ws.changed(), "btn link"),
-      " · ",
-      link(mine ? "My tasks" : "All tasks", `#/projects/${project.id}/tasks`),
     );
+    if (this.mode === "construction") foot.append(" · ", link(mine ? "My tasks" : "All tasks", `#/projects/${project.id}/tasks`));
+    if (this.mode === "service") foot.append(" · ", link(t(technician ? "tab.myWork" : "tab.service"), `#/projects/${project.id}/service`));
     body.push(foot);
     this.panel.replaceChildren(...body);
+  }
+
+  /** Service legend: a count per state, the rule, and the assets whose place is uncertain (listed, never coloured). */
+  private serviceLegend(projectId: string): HTMLElement[] {
+    const o = this.serviceOverlay;
+    if (!o) return [];
+    if (!o.available) {
+      const p = el("p", t("ov.service.historical"), "task-warning");
+      p.dataset.testid = "historical-notice";
+      return [p];
+    }
+    const legend = el("ul", undefined, "legend");
+    legend.dataset.testid = "service-legend";
+    for (const s of SERVICE_STATES) {
+      const li = el("li");
+      li.dataset.state = s;
+      const sw = el("span", undefined, "swatch");
+      sw.style.background = SERVICE_COLOR[s];
+      li.append(sw, `${tv("ov.state.", s)}: `, el("strong", String(o.counts?.[s] ?? 0)));
+      legend.append(li);
+    }
+    const out: HTMLElement[] = [legend, el("p", t(o.scope === "mine" ? "ov.service.ruleMine" : "ov.service.rule"), "muted small")];
+    if (!o.elements.length && !o.uncertain.length) out.push(el("p", t(o.scope === "mine" ? "ov.service.noneMine" : "ov.service.noAssets"), "muted"));
+    if (o.uncertain.length) {
+      const box = el("div", undefined, "task-warning");
+      box.dataset.testid = "service-uncertain";
+      box.append(el("p", `⚠ ${t("ov.service.uncertain")}`));
+      const ul = el("ul", undefined, "plain-list");
+      for (const u of o.uncertain) {
+        const li = el("li");
+        li.append(o.scope === "mine" ? el("span", `${u.code} · ${u.name}`) : link(`${u.code} · ${u.name}`, `#/projects/${projectId}/service/assets/${u.asset_id}`), ` — ${t(`svc.held.${u.reason}`)}`);
+        ul.append(li);
+      }
+      box.append(ul);
+      out.push(box);
+    }
+    return out;
   }
 
   /** The "Tasks on this element" section for the selection panel (null when the role has no task access). */

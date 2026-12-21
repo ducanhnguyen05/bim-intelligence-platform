@@ -9,7 +9,8 @@ import { assetFields, draftForm, orderFields, textArea, textInput } from "./form
 import { changedFields, codePrefix, suggestItems } from "./model";
 import { show3D } from "./orderPages";
 import { type Live, livePage } from "./page";
-import { assetBadge, conditionBadge, elementText, eventList, facts, fold, locationWarning, orderBadge, orderLink, pager, prose, recordCard, row, section, table } from "./views";
+import { assetPlansSection, confirmLocationSection } from "./planPages";
+import { assetBadge, conditionBadge, elementText, eventList, facts, fold, locationWarning, nowrap, orderBadge, orderLink, pager, prose, recordCard, row, section, table } from "./views";
 
 export async function assetsPage(root: HTMLElement, c: Ctx, preset: string | null): Promise<() => void> {
   let page = 1;
@@ -60,7 +61,7 @@ export async function assetsPage(root: HTMLElement, c: Ctx, preset: string | nul
       const rows = list.results.map((a) => {
         const open = el("span", String(a.open_orders ?? 0));
         if (a.overdue_orders) open.append(el("span", ` · ${t("svc.nOverdue", { n: a.overdue_orders })}`, "overdue"));
-        const tr = row(link(a.code, `${c.base}/assets/${a.id}`, "strong"), a.name, elementText(a.element), assetBadge(a.status), conditionBadge(a.condition), open, a.responsible?.username ?? "—", show3D(c, a));
+        const tr = row(link(a.code, `${c.base}/assets/${a.id}`, "strong nowrap"), a.name, elementText(a.element), assetBadge(a.status), conditionBadge(a.condition), open, nowrap(a.responsible?.username ?? "—"), show3D(c, a));
         tr.dataset.assetId = a.id;
         if (a.location.held) tr.children[2].append(el("span", `⚠ ${t("svc.held.short")}`, "flag"));
         return tr;
@@ -267,7 +268,9 @@ function assetView(c: Ctx, a: AssetDetail, people: ServicePeople, live: Live): H
       [t("svc.f.commissionedOn"), a.commissioned_on && formatDate(a.commissioned_on)],
       [t("svc.f.warrantyUntil"), a.warranty_until && formatDate(a.warranty_until)],
       [t("svc.f.notes"), a.notes && prose(a.notes)],
-      [t("svc.f.registered"), a.created_at && `${formatDate(a.created_at)}${a.created_by ? ` · ${a.created_by}` : ""} · v${a.confirmed_version?.number}`],
+      [t("svc.f.registered"), a.created_at && `${formatDate(a.created_at)}${a.created_by ? ` · ${a.created_by}` : ""}`],
+      // The model version the location was last confirmed on: the registration's, or a later explicit confirmation.
+      [t("svc.field.confirmed_version"), a.confirmed_version ? `v${a.confirmed_version.number}` : null],
       [t("svc.f.replaces"), short(a.replaces)],
       [t("svc.f.replacedBy"), short(a.replaced_by)],
       [t("svc.f.retired"), a.retired_at && formatDate(a.retired_at)],
@@ -275,8 +278,11 @@ function assetView(c: Ctx, a: AssetDetail, people: ServicePeople, live: Live): H
   );
   const show = show3D(c, a);
   if (show) out.push(show);
+  const where = confirmLocationSection(a, live);
+  if (where) out.push(where);
+  out.push(assetPlansSection(c, a, people, live));
 
-  const orders = (a.orders ?? []).map((o) => row(orderLink(c.base, o), t(`svc.kind.${o.kind}`), orderBadge(o), o.assignee?.username ?? t("svc.unassigned"), o.due_date ? formatDate(o.due_date) : "—"));
+  const orders = (a.orders ?? []).map((o) => row(orderLink(c.base, o), t(`svc.kind.${o.kind}`), orderBadge(o), nowrap(o.assignee?.username ?? t("svc.unassigned")), o.due_date ? nowrap(formatDate(o.due_date)) : "—"));
   const orderSection = section(t("svc.tab.orders"), "asset-orders", table([t("svc.f.order"), t("svc.f.kind"), t("svc.f.status"), t("svc.f.assignee"), t("svc.f.due")], orders, t("svc.empty.assetOrders"), "asset-order-table"));
   if (!retired) {
     const f = orderFields(people, {}, { kind: "choose" });
