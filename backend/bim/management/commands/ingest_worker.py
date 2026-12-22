@@ -4,11 +4,15 @@ from pathlib import Path
 from django.core.management.base import BaseCommand
 
 from bim import worker
+from documents import extraction
 from service import scheduler
 
 
 class Command(BaseCommand):
-    help = "Process queued IFC model versions (IfcOpenShell extraction into PostgreSQL)."
+    help = (
+        "Process queued IFC model versions (IfcOpenShell extraction into PostgreSQL), then queued PDF text "
+        "extraction, and run the service scheduler between jobs."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--once", action="store_true", help="Exit when the queue is empty.")
@@ -37,5 +41,12 @@ class Command(BaseCommand):
         signal.signal(signal.SIGTERM, request_stop)
         signal.signal(signal.SIGINT, request_stop)
         self.stdout.write(f"ingest worker started (once={once}, poll={poll}s, timeout={timeout}s)")
-        n = worker.work(once=once, poll_seconds=poll, timeout=timeout, stop=should_stop, periodic=scheduler.Periodic())
+        n = worker.work(
+            once=once,
+            poll_seconds=poll,
+            timeout=timeout,
+            stop=should_stop,
+            periodic=scheduler.Periodic(),
+            side=extraction.run_next,
+        )
         self.stdout.write(f"ingest worker stopped after {n} job(s)")

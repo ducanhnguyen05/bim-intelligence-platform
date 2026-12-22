@@ -189,11 +189,17 @@ def resident_mb(pid: int) -> int | None:
 
 
 def work(
-    once: bool = False, poll_seconds: float = 2.0, timeout: float = DEFAULT_TIMEOUT_SECONDS, stop=None, periodic=None
+    once: bool = False,
+    poll_seconds: float = 2.0,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    stop=None,
+    periodic=None,
+    side=None,
 ) -> int:
     """Main loop. With once=True, process until the queue is empty, then return the number of jobs run. `periodic`
     is called before every queue check (between jobs, never during one): the service scheduler decides itself
-    whether its time has come."""
+    whether its time has come. `side` runs one smaller job of another queue (document text extraction) and returns
+    whether it found one; it is only called when no IFC version is waiting, so models keep priority."""
     done = 0
     while stop is None or not stop():
         if periodic is not None:
@@ -201,6 +207,9 @@ def work(
         requeue_stale()
         v = claim()
         if v is None:
+            if side is not None and side():
+                done += 1
+                continue
             if once:
                 return done
             time.sleep(poll_seconds)
