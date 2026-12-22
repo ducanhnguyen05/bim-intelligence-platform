@@ -152,3 +152,37 @@ test("Show in 3D frames the task's element, and signing out clears every task vi
   await owner.context.close();
   await wendy.context.close();
 });
+
+test("'Show normally' pressed while the see-through is still being drawn leaves the model drawn normally", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const owner = await person(browser, "owner");
+  const wendy = await person(browser, "wendy");
+  const { projectId, versionId } = await project(owner, "Focus race");
+  await addMember(owner, projectId, wendy, "worker");
+  await call(owner.page, "POST", `/api/projects/${projectId}/tasks/`, { version_id: versionId, global_id: COLUMN, title: "Column", assignee_id: wendy.id });
+
+  const w = wendy.page;
+  await w.goto(`/#/projects/${projectId}/tasks`);
+  // Press "Show normally" the moment its note appears: the see-through has only just started drawing then.
+  await w.evaluate(() => {
+    const flag = window as unknown as { earlyClick?: { xrayWhenClicked: string[]; busy: boolean } };
+    new MutationObserver((_, observer) => {
+      const off = document.querySelector<HTMLButtonElement>("[data-testid=xray-note] button");
+      if (!off) return;
+      observer.disconnect();
+      flag.earlyClick = { xrayWhenClicked: window.__bim1.xray(), busy: window.__bim1.xrayBusy() };
+      off.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await w.getByTestId("my-tasks").getByRole("button", { name: "Show in 3D" }).click();
+  await expect.poll(() => w.evaluate(() => window.__bim1.selected()), { timeout: 45_000 }).toBe(COLUMN);
+  const early = await w.waitForFunction(() => (window as unknown as { earlyClick?: unknown }).earlyClick ?? null);
+  expect(await early.jsonValue()).toEqual({ xrayWhenClicked: [], busy: true }); // clicked before it was drawn
+  await expect.poll(() => w.evaluate(() => window.__bim1.xrayBusy())).toBe(false);
+  expect(await w.evaluate(() => window.__bim1.xray())).toEqual([]); // not left see-through without a note
+  await expect(w.getByTestId("xray-note")).toHaveCount(0);
+  expect(await w.evaluate(() => window.__bim1.selected())).toBe(COLUMN);
+
+  await owner.context.close();
+  await wendy.context.close();
+});

@@ -167,6 +167,9 @@ test("the owner's library: summary, search with highlights and page text, a secu
 });
 
 test("upload, link and publish; only the technician with unfinished work on the asset sees it, until the link goes", async ({ browser }) => {
+  // Three users, an upload, text extraction (allowed 60 s by itself) and a publication: 35-45 s here, 2-2.5 times
+  // that on CI's software renderer, where the default 60 s was exceeded (CI run 51186689829).
+  test.setTimeout(240_000);
   const fm = await harbour(browser, "harbour.facility");
   const title = unique("Pump P-01 seal replacement");
   const id = await uploadThroughPage(fm.who.page, fm.projectId, title, leaflet("Pump P-01 seal replacement", ["Replace the zephyrine gasket every 3 years.", "Tighten the flange bolts crosswise."]), "technicians");
@@ -217,6 +220,8 @@ test("upload, link and publish; only the technician with unfinished work on the 
 });
 
 test("warranty evidence: a withdrawn certificate asks for a review and the dates stay", async ({ browser }) => {
+  // An upload, text extraction, publication and the warranty form: about 37 s here, so about 90 s on CI.
+  test.setTimeout(180_000);
   const fm = await harbour(browser, "harbour.facility");
   const page = fm.who.page;
   const title = unique("P-01 warranty certificate");

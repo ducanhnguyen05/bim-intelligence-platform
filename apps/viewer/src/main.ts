@@ -466,6 +466,8 @@ declare global {
       ai: () => { highlighted: string[]; canRestore: boolean; layer: string[] };
       /** Elements kept solid while the rest is see-through ("Show in 3D"); [] when off. */
       xray: () => string[];
+      /** True while a "Show in 3D" see-through is being drawn or cleared: read `xray()` once this is false. */
+      xrayBusy: () => boolean;
     };
   }
 }
@@ -493,6 +495,7 @@ window.__bim1 = {
       return [];
     }
   },
+  xrayBusy: () => xrayWork > 0,
 };
 
 fileInput.addEventListener("change", () => {
@@ -566,11 +569,29 @@ function showAll() {
 /** The note of a "Show in 3D" focus, while that focus's see-through is on. */
 const focusNote = () => propsEl.querySelector("[data-testid=xray-note]");
 
+/** The "Show in 3D" see-through still being drawn. Its note (and "Show normally") appears before drawing starts, so
+ * clearing, or the next focus, first waits for it: otherwise it would finish after them and stay on without a note. */
+let focusXray: Promise<void> | null = null;
+/** "Show in 3D" see-through changes in progress, drawing or clearing (test hook `xrayBusy`). */
+let xrayWork = 0;
+
+async function xrayStep<T>(work: () => Promise<T>): Promise<T> {
+  xrayWork++;
+  try {
+    return await work();
+  } finally {
+    xrayWork--;
+  }
+}
+
 /** Ends the see-through of "Show in 3D": every element is drawn normally again (except the service layer's own). */
 async function clearXray() {
   focusNote()?.remove();
-  if (engine && state === "ready" && engine.getXray().length) await engine.xray(null);
-  await taskLayer.reapply(); // the service layer's own see-through, if it is on
+  await xrayStep(async () => {
+    if (focusXray) await focusXray.catch(() => undefined);
+    if (engine && state === "ready" && engine.getXray().length) await engine.xray(null);
+    await taskLayer.reapply(); // the service layer's own see-through, if it is on
+  });
 }
 
 btn.fit.addEventListener("click", fit);
@@ -682,7 +703,21 @@ async function showProjectModel(projectId: string) {
     note.dataset.testid = "xray-note";
     note.append(t("view.xray"), " ", button(t("view.xrayOff"), () => void clearXray(), "btn link"));
     propsEl.prepend(note);
-    await engine.xray([focus.globalId]);
+    const eng = engine;
+    const gid = focus.globalId;
+    const earlier = focusXray; // an earlier focus still drawing goes first
+    const drawing = (async () => {
+      if (earlier) await earlier.catch(() => undefined);
+      await eng.xray([gid]);
+    })();
+    focusXray = drawing; // set before anything can click "Show normally"
+    await xrayStep(async () => {
+      try {
+        await drawing;
+      } finally {
+        if (focusXray === drawing) focusXray = null;
+      }
+    });
   }
   renderWorkspaceNav();
 }

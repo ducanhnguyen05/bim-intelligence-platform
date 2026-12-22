@@ -11,7 +11,8 @@ permissions:
 jobs:
   viewer:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The browser tests took 18.5 min at v0.6.0 CP2; CP3.1 adds about 4 min, and one retry of a long test can add 2-4.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: apps/viewer

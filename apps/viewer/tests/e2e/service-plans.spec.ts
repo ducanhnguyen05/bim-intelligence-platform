@@ -246,6 +246,8 @@ test("a monthly plan is created with a date preview, the scheduler makes one ord
     await t.getByRole("button", { name: "Show in 3D" }).click();
     await t.waitForFunction((g) => window.__bim1.selected() === g, gid("AHU-01"), { timeout: 45_000 });
     await expect(t.getByTestId("xray-note")).toBeVisible();
+    // The note appears as drawing starts; the see-through is complete when xrayBusy() turns false.
+    await expect.poll(() => t.evaluate(() => window.__bim1.xrayBusy())).toBe(false);
     expect(await t.evaluate(() => window.__bim1.xray())).toEqual([gid("AHU-01")]);
     await t.getByTestId("xray-note").getByRole("button", { name: "Show normally" }).click();
     await expect(t.getByTestId("xray-note")).toHaveCount(0);
