@@ -46,7 +46,7 @@ Code of the CP3.1 branch. All runs on PostgreSQL 16.16. Details: [CP3.1 report](
 | Playwright e2e (scripted AI provider) | 61 passed, 4 skipped by design (CP2: 55 and 3) | 2026-12-22 |
 | Browser smoke tests after the live migration: old demo accounts; CP2 service roles; CP3.1 documents | all passed (37, 51 and 47 checks) | 2026-12-22 |
 | **Real** Qwen3.5-9B | not run in CP3.1 (no model feature changed); last run 2026-12-21 for CP2 | – |
-| Compose and CI (PostgreSQL 17) | **not run** for CP3.1: no Docker here, no push. CI passed for CP2 only | – |
+| CI on `67c8367` (PostgreSQL 17), run 51186689829 | Compose **passed**; backend **failed** (pypdf missing from `requirements-dev.txt`, fixed locally, clean-venv suite 2595 passed); viewer **failed** (browser-test timeouts, job time limit; diagnosed, not fixed) ([report §11](service/cp31-report.md#11-ci-correction-after-the-owners-push-2026-12-22)) | 2026-12-22 |
 | Held-out evaluation, Qwen3.5-9B | 95 and 96 of 100 ([CP4 report](ai/cp4-report.md)) | 2026-12-06 |
 
 `assistant.spec.ts:89` can exceed its time limit on a slow machine with a software renderer (seen on 2026-12-10). The
