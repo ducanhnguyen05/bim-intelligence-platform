@@ -17,8 +17,9 @@ handover outside Git (CLAUDE.md says where).
   gap ("Show in 3D" enabled for held locations) is fixed in `12ede2f`.
 - CP3.0 (research and design) is finished ([report](service/cp30-document-architecture-review.md)). The owner approved
   its decisions ([CP3-D1 to D12](service/cp30-approved-decisions.md)).
-- **CP3.1 is finished and waits for owner review** ([report](service/cp31-report.md)): S1–S7 built, S8 deferred. Local
-  commits only; nothing pushed.
+- **CP3.1 is finished and waits for owner review** ([report](service/cp31-report.md)): S1–S7 built, S8 deferred. The owner
+  pushed it up to `67c8367`; CI failed there. The two corrections the owner approved are local commits, not pushed:
+  `97b471b` (pypdf in CI's test lock file) and `cf939f7` (viewer: an app fix and test timing; CI job limit 35 min).
 
 ## Implemented (v0.1.0 to v0.5.0)
 | Module | Reference |
@@ -43,10 +44,10 @@ Code of the CP3.1 branch. All runs on PostgreSQL 16.16. Details: [CP3.1 report](
 | Backend pytest | 2592 passed, 12 deselected (CP2: 2157; CP1: 1957); 3 tests added after it, then 1407 passed in the document, permission and service-due modules | 2026-12-22 |
 | ruff, Django check, migration drift, deployment checks | clean | 2026-12-22 |
 | Viewer typecheck and unit tests | clean, 80 passed (CP2: 75) | 2026-12-22 |
-| Playwright e2e (scripted AI provider) | 61 passed, 4 skipped by design (CP2: 55 and 3) | 2026-12-22 |
+| Playwright e2e (scripted AI provider) | 62 passed, 4 skipped by design (CP2: 55 and 3); race and plan tests also 3× each, all passed | 2026-12-22 |
 | Browser smoke tests after the live migration: old demo accounts; CP2 service roles; CP3.1 documents | all passed (37, 51 and 47 checks) | 2026-12-22 |
 | **Real** Qwen3.5-9B | not run in CP3.1 (no model feature changed); last run 2026-12-21 for CP2 | – |
-| CI on `67c8367` (PostgreSQL 17), run 51186689829 | Compose **passed**; backend **failed** (pypdf missing from `requirements-dev.txt`, fixed locally, clean-venv suite 2595 passed); viewer **failed** (browser-test timeouts, job time limit; diagnosed, not fixed) ([report §11](service/cp31-report.md#11-ci-correction-after-the-owners-push-2026-12-22)) | 2026-12-22 |
+| CI on `67c8367` (PostgreSQL 17), run 51186689829 | Compose **passed**; backend **failed** (pypdf missing from `requirements-dev.txt`, fixed locally, clean-venv suite 2595 passed); viewer **failed** (browser-test timeouts, see-through race, job time limit; fixed locally in `cf939f7`, including an app defect: "Show normally" pressed while a see-through was still being drawn left it on) ([report §11](service/cp31-report.md#11-ci-correction-after-the-owners-push-2026-12-22)) | 2026-12-22 |
 | Held-out evaluation, Qwen3.5-9B | 95 and 96 of 100 ([CP4 report](ai/cp4-report.md)) | 2026-12-06 |
 
 `assistant.spec.ts:89` can exceed its time limit on a slow machine with a software renderer (seen on 2026-12-10). The
@@ -124,9 +125,12 @@ No known blockers.
 - **Tested:** see the test table above; rehearsed migration on a restored copy, live comparison, browser smoke tests,
   final backup restored and compared ([rollout](service/cp31-report.md#8-live-rollout-and-recovery)).
 - **Only proposed:** ADR-007 and the decisions in the report's section 3 wait for the owner.
-- **Not run:** Compose and CI on PostgreSQL 17; real manufacturer PDFs.
+- **CI correction (after the owner's push):** implemented in `97b471b` and `cf939f7`, tested locally (clean-venv
+  backend suite 2595 passed; Playwright 62 passed); CI itself runs only after the next push
+  ([report §11](service/cp31-report.md#11-ci-correction-after-the-owners-push-2026-12-22)).
+- **Not run:** the CI run on the corrected branch; real manufacturer PDFs.
 - **Deferred:** S8, technician report submission.
 
 ## Next checkpoint
-Owner review of CP3.1. Recommended next: CP4 (document retrieval for the assistant), which needs its own approval,
+Owner review of CP3.1 and its CI correction, then a push so CI can confirm it. Recommended next: CP4 (document retrieval for the assistant), which needs its own approval,
 including the embedding model and runtime. CP4 is not authorized.

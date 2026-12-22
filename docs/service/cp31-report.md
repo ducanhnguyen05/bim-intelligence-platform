@@ -9,7 +9,8 @@ Brief: CP3.1, with the CP2 held-location fix first. CP4 is not started.
 development system and recovered from a fresh backup on an isolated copy. S8 is deferred, as the brief allows. **Update
 after the owner's push:** CI's Compose job passed on PostgreSQL 17; the backend job failed because CI's test lock file
 lacked pypdf (fixed locally, section 11); the viewer job's browser tests failed on two timing problems and the job time
-limit (diagnosed, not fixed, section 11). CP4 is not started.
+limit; with the owner's approval both were fixed locally in `cf939f7`, one of them an application defect (section
+11). CP4 is not started.
 
 | Slice | Result | Where | Tests |
 |---|---|---|---|
@@ -313,10 +314,12 @@ document), so the live demo shows no malformed or withdrawn files.
 - A code typed without punctuation (`AHU01`) is found, but only the other query words are marked in the snippet.
 - Network isolation of the extraction process is not available here.
 - Backups: one disk, no off-site copy.
-- During development I ran `npx eslint` once; it downloaded eslint 10.17.0 into the npm cache (the project has no eslint
-  and no project file changed). It was not used further.
+- During development I ran `npx eslint` once, and during the CI correction `npx prettier --check` once. Neither tool
+  is a project dependency, so npx downloaded eslint 10.17.0 and prettier 3.10.3 into the npm cache on the persistent
+  share. No project file changed and neither result was used.
 
-**Not verified:** real manufacturer PDFs; PostgreSQL 17, Compose and CI; browsers other than Chromium (how the PDF viewer
+**Not verified:** real manufacturer PDFs; CI's backend and viewer jobs on the corrected branch (Compose passed in CI on
+`67c8367`, PostgreSQL 17); browsers other than Chromium (how the PDF viewer
 handles `#page=N` depends on the browser); extraction under memory pressure on a loaded host; the database disk guard in
 Compose (the backend cannot see the database volume there).
 
@@ -342,7 +345,9 @@ Branch `feature/v0.6.0-service-management`. Commits after `30038e0` (CP2, pushed
 | `e1ecab1` | Tests: technician access ends on cancellation, retirement and audience change |
 | `67c8367` | This report and the handover |
 | `97b471b` | CI: pypdf in `requirements-dev.txt` (section 11) |
-| next | Report update for the CI correction |
+| `2ea5b46` | This report and the handover: pypdf correction |
+| `cf939f7` | Viewer: "Show normally" waits for a see-through still being drawn; CI timeouts (section 11) |
+| next | This report and the handover: viewer correction |
 
 About 100 files changed and 10 600 lines added. One dependency was added, as approved: pypdf 7.4.2 with hashes. All
 commits are under the owner's configured identity, without AI co-author lines. Before each commit, the staged changes
@@ -376,20 +381,48 @@ files. Hash checking (`--require-hashes`), the pins and the tests are unchanged.
 `pytest -q` on a fresh scratch PostgreSQL 16.16 cluster: **2595 passed, 12 deselected** (12 min 15 s; the 2592 of section 7 plus the three tests added after it). CI itself uses PostgreSQL 17; that runs only
 after the next push.
 
-**Viewer job: not caused by pypdf, not fixed here (owner decision).** Its end-to-end step was cancelled at the job's
-25-minute limit, after two real problems:
-- `service-documents.spec.ts:169` (upload, link and publish) exceeded Playwright's default 60 s test timeout twice
-  (first run and retry). It takes 35–43 s locally; CI's software renderer is slower, and the test has no
-  `test.setTimeout` of its own, unlike the other multi-user browser tests (180–420 s). The failed retry also left a
-  truncated trace file.
-- `service-plans.spec.ts:173` (CP2 walkthrough) failed once on `window.__bim1.xray()` being empty right after the
-  see-through note appeared, and passed on retry. The step is CP2 test code; CP3.1 changed the button it clicks (the
-  held-location fix re-reads the asset before focusing). Not reproduced locally (it passed in every local run).
-- Time: CP2's end-to-end step took 18.5 min in CI; CP3.1 adds about 3–4 min of tests, plus the retries above, so the
-  25-minute job limit was reached.
+**Viewer job: not caused by pypdf.** Its end-to-end step was cancelled at the job's 25-minute limit, after two
+problems. The owner approved a separate correction (`cf939f7`):
 
-Proposed, not done: give the longer document tests their own timeout as the other multi-user tests have, look at the
-see-through race, and raise the viewer job's limit (for example to 35 minutes).
+1. **`service-documents.spec.ts:169` exceeded Playwright's default 60 s test timeout** (first run and retry; the
+   failed retry also left a truncated trace file). CI ran these tests 2–2.5 times slower than this machine (CP2 plan
+   tests: 13 → 23 s, 15.7 → 28.6 s, 18.5 → 40.8 s). This test takes 35–45 s here (three users, an upload, text extraction
+   allowed 60 s by itself, a publication), so about 90–110 s on CI. It now has `test.setTimeout(240_000)`, and the
+   warranty test (about 37 s here) `180_000`, both about twice the expected CI time and in line with the other
+   multi-user tests (180–420 s). The other three document tests stay at the default (at most about 25 s on CI). No
+   assertion, retry or skip was changed.
+2. **`service-plans.spec.ts:173` read `window.__bim1.xray()` as `[]` right after the see-through note appeared**
+   (passed on retry). Root cause: "Show in 3D" inserts its note *before* drawing the see-through (so that the service
+   layer leaves it alone), and the engine reports the new see-through only at the end of several asynchronous steps
+   (opacity reset, repaint, id lookups, setting opacity). On a slow renderer the test read it in between: **a test
+   race**. While tracing it I found **an application defect** in the same window: `clearXray()` ("Show normally")
+   looked at the engine's current see-through, found nothing yet, skipped the reset, and the pending see-through then
+   finished with no note and no button to end it. A diagnostic browser run (not committed) reproduced it
+   deterministically on the old code by pressing "Show normally" the moment the note appeared: the see-through came on
+   about 1 s later and stayed, without its note, for the 10 s observed. With the fix it stayed off.
+   - **Fix (`main.ts`):** the see-through being drawn is kept as a promise, set before anything can press "Show
+     normally"; clearing and a following focus wait for it first. A new test hook, `xrayBusy()`, is true while a
+     see-through is being drawn or cleared.
+   - **Tests:** the CP2 step now waits until `xrayBusy()` is false and then makes the same assertion (a readiness
+     condition, no delay). New browser test in `revisions.spec.ts`: "Show normally" pressed the instant the note
+     appears (asserted: nothing drawn yet and work in progress at that moment); once settled, nothing is see-through,
+     the note is gone and the element stays selected.
+   - Not changed: the engine's other appearance calls (selection, colours, isolate) are still not serialised against
+     the see-through. No problem was observed there; it is noted for the v0.7.0 viewer work.
+3. **Job limit:** the viewer job's `timeout-minutes` is now 35 (the CP2 end-to-end step took 18.5 min; CP3.1 adds
+   about 4 min; one retry of a long test can add 2–4).
+
+**Tests of the viewer correction** (scratch PostgreSQL 16.16 cluster for the e2e backend; live api and viewer stopped
+during the runs because the tests need port 8000, database and worker left running; stopped from 23:42 to 23:58
+UTC):
+- `npm run typecheck`: clean. vitest: 80 passed.
+- Full Playwright suite (`npm run test:e2e`, CI unset, so no retries): **62 passed, 4 skipped by design, 0 failed, 11.8
+  min**; 61 before plus the new race test. Document tests: `:169` 44.5 s, `:222` 37.8 s, within their new limits.
+  `service-plans.spec.ts:173` 34.8 s; new race test 10.5 s.
+- Repeat run, `revisions.spec.ts:156` and `service-plans.spec.ts:173` with `--repeat-each=3`: **6 passed** (9.3–9.6 s
+  and 23.2–29.2 s).
+- Not checked here: the CI run itself, which needs a push. The 35-minute limit and the document timeouts are estimates
+  from the CI slowdown measured on CP2, not measured on CI.
 
 ## 12. Next checkpoint and open decisions
 
