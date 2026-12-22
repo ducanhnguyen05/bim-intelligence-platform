@@ -392,36 +392,91 @@ test("equipment removed in a revision keeps its due dates without a 3D location 
   const nextDue = (await call<PlanRow>(f, "GET", `/api/maintenance-plans/${plan.id}/`)).next_due;
 
   await test.step("6. v2 removes SD-02: the plan and its order stay due, the location is withheld", async () => {
+    // A page opened while the location was still confirmed: the click checks again and does not focus (CP3-D11).
+    await openService(f, projectId, `/assets/${sd.id}`);
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toBeEnabled();
     await uploadVersion(owner.page, modelId, HARBOUR[1], "harbour-workshop-v2.ifc");
+    const before = f.url();
+    await f.getByRole("button", { name: "Show in 3D" }).click();
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+    await expect(f.getByTestId("show3d-held")).toHaveText("Not shown in 3D: location uncertain");
+    expect(f.url()).toBe(before);
     await openService(f, projectId, `/assets/${sd.id}`);
     await expect(f.getByTestId("asset-location")).toContainText("not in the current model version");
     await expect(f.getByTestId("confirm-location")).toHaveCount(0);
     await expect(f.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toHaveAccessibleDescription("Not shown in 3D: location uncertain");
     await expect(f.getByTestId("asset-plans")).toContainText("Yearly smoke detector test");
     await openService(f, projectId, "/due/location_uncertain");
     await expect(f.getByTestId("due-table")).toContainText("SD-02");
     await expect(f.getByTestId("due-table")).toContainText("EL-02"); // changed class: an identity review first
+    for (const code of ["SD-02", "EL-02"]) {
+      const r = f.getByTestId("due-table").locator("tr", { hasText: code });
+      await expect(r.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+      await expect(r.getByTestId("show3d-held")).toBeVisible();
+    }
     expect((await call<PlanRow>(f, "GET", `/api/maintenance-plans/${plan.id}/`)).next_due).toBe(nextDue);
     expect((await ordersOf(f, projectId, plan.id)).map((o) => o.status)).toEqual(["open"]); // the order stays due
     await openService(f, projectId, `/assets/${el.id}`);
     await expect(f.getByTestId("asset-location")).toContainText("An owner or manager has to resolve the review");
     await expect(f.getByTestId("confirm-location")).toHaveCount(0);
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toBeDisabled(); // identity review: no focus either
+    await openService(f, projectId, `/plans/${plan.id}`);
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
   });
 
   await test.step("6. v3 returns SD-02: still held until the facility manager checks and confirms it", async () => {
     await uploadVersion(owner.page, modelId, HARBOUR[2], "harbour-workshop-v3.ifc");
     await openService(f, projectId, `/assets/${sd.id}`);
     await expect(f.getByTestId("asset-location")).toContainText("missing in between");
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toBeDisabled(); // came back: not yet confirmed
     const confirm = f.getByTestId("confirm-location");
     await confirm.getByRole("button", { name: "Confirm location" }).click();
     await confirm.getByRole("textbox").fill("Checked on site: same detector, same ceiling position.");
     await confirm.getByRole("button", { name: "Confirm location" }).click();
     await expect(f.getByTestId("asset-location")).toHaveCount(0);
     await expect(f.getByRole("button", { name: "Show in 3D" })).toBeEnabled();
+    await expect(f.getByTestId("show3d-held")).toHaveCount(0);
     await expect(f.getByTestId("events")).toContainText("Location confirmed");
     await expect(f.getByTestId("events")).toContainText("same ceiling position");
+    await f.getByRole("button", { name: "Show in 3D" }).click(); // confirmed: the focus works again
+    await f.waitForFunction((g) => window.__bim1.selected() === g, gid("SD-02"), { timeout: 45_000 });
   });
   await closeAll(owner, fiona);
+});
+
+test("held locations in the Harbour demo never get a service focus, on any page and for any role", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { who: fm, projectId } = await harbour(browser, "harbour.facility");
+  const f = fm.page;
+  await openService(f, projectId, "/due");
+  for (const code of ["EL-02", "SD-02"]) {
+    const r = f.getByTestId("due-table").locator("tr", { hasText: code }).first();
+    await expect(r.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+  }
+  const ahu = f.getByTestId("due-table").locator("tr", { hasText: "AHU-01" }).first();
+  await expect(ahu.getByRole("button", { name: "Show in 3D" })).toBeEnabled();
+  await openService(f, projectId, "/assets");
+  for (const code of ["EL-02", "SD-02"]) {
+    const r = f.locator("tr", { hasText: code }).first();
+    await expect(r.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+    await r.getByRole("link", { name: code }).click();
+    await expect(f.getByTestId("asset-location")).toBeVisible();
+    await expect(f.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+    await expect(f.getByTestId("show3d-held")).toBeVisible();
+    await openService(f, projectId, "/assets");
+  }
+  // The technician's own EL-02 order: the warning, a due order, and no focus.
+  const { who: tech } = await harbour(browser, "harbour.technician-b");
+  const t = tech.page;
+  await openService(t, projectId);
+  const card = t.getByTestId("my-orders").locator("article", { hasText: "EL-02 ·" }).first();
+  await expect(card.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+  await card.locator(".task-top a").click();
+  await expect(t.getByTestId("order-head")).toBeVisible();
+  await expect(t.getByRole("button", { name: "Show in 3D" })).toBeDisabled();
+  await expect(t.getByTestId("show3d-held")).toBeVisible();
+  await closeAll(fm, tech);
 });
 
 // --- 7 and 8: roles, long pages, Finnish -------------------------------------------------------------------------------

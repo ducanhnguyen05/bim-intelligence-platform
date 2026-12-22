@@ -70,9 +70,9 @@ const dueCell = (iso: string | null, overdue: boolean) => {
 
 const assetCell = (base: string, a: { id: string; code: string; name: string }) => link(`${a.code} · ${a.name}`, `${base}/assets/${a.id}`);
 
-/** "Show in 3D" for a due-list row or a plan: not offered when the element is not in the current model. */
+/** "Show in 3D" for a due-list row or a plan: disabled while the location is held (see show3D). */
 function show3DFor(c: Ctx, a: DueRow["asset"]): HTMLElement | null {
-  return show3D(c, { element: { model: { id: a.model }, global_id: a.global_id }, location: a.location });
+  return show3D(c, { id: a.id, element: { model: { id: a.model }, global_id: a.global_id }, location: a.location });
 }
 
 // --- the due list -------------------------------------------------------------------------------------------------

@@ -189,6 +189,8 @@ export const serviceEn = {
 
   // --- actions ---
   "svc.show3d": "Show in 3D",
+  "svc.show3dHeld": "Not shown in 3D: location uncertain",
+  "svc.show3dUnknown": "The location could not be checked. Open the asset again.",
   "svc.save": "Save changes",
   "svc.cancel": "Cancel",
   "svc.remove": "Remove",

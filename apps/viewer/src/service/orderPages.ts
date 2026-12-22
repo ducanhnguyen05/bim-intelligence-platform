@@ -1,6 +1,6 @@
 /** Work orders: the manager's list and review queue, the technician's "My work", and the page of one order. */
 import type { Page } from "../api/client";
-import { type AssetDetail, type PastWork, requestId, type RequestKind, type ServicePeople, service, type WorkOrder, type WorkOrderDetail } from "../api/service";
+import { type AssetDetail, type AssetLocation, type HeldReason, type PastWork, requestId, type RequestKind, type ServicePeople, service, type WorkOrder, type WorkOrderDetail } from "../api/service";
 import { t, tv } from "../i18n";
 import { formatDate } from "../tasks/model";
 import { button, el, labelled, link, select } from "../ui/dom";
@@ -17,15 +17,45 @@ const dueText = (o: Pick<WorkOrder, "due_date" | "overdue">) => {
   return s;
 };
 
-export function show3D(c: Ctx, place: { element?: { model: { id: string }; global_id: string }; location?: { reason: string | null } }): HTMLElement | null {
-  const e = place.element;
+let heldNoteSeq = 0;
+
+/** Turns the "Show in 3D" control into a disabled one with a visible reason (CP3-D11). */
+function holdShow3D(wrap: HTMLElement, b: HTMLButtonElement, reason: HeldReason | null | undefined) {
+  b.disabled = true;
+  const text = reason ? t(`svc.held.${reason}`) : t("svc.show3dUnknown");
+  b.title = text;
+  wrap.querySelector(".show3d-held")?.remove();
+  const note = el("span", `${t("svc.show3dHeld")}`, "show3d-held muted small");
+  note.id = `show3d-held-${++heldNoteSeq}`;
+  note.title = text;
+  note.dataset.testid = "show3d-held";
+  b.setAttribute("aria-describedby", note.id);
+  wrap.append(note);
+}
+
+/**
+ * "Show in 3D" for an asset: focuses its element only while its location is confirmed. Any held reason (removed,
+ * identity to review, came back after missing) or an unknown location disables it with a visible reason. The click
+ * reads the asset again, so a page opened before the location became uncertain cannot focus it either.
+ */
+export function show3D(c: Ctx, a: { id: string; element?: { model: { id: string }; global_id: string }; location?: AssetLocation }): HTMLElement | null {
+  const e = a.element;
   if (!e) return null;
-  const b = button(t("svc.show3d"), () => c.focusElement(e.model.id, e.global_id), "btn small");
-  if (place.location?.reason === "element_removed") {
-    b.disabled = true;
-    b.title = t("svc.held.element_removed");
-  }
-  return b;
+  const wrap = el("span", undefined, "show3d");
+  const b = button(t("svc.show3d"), async () => {
+    let now: AssetDetail;
+    try {
+      now = await service.asset(a.id);
+    } catch {
+      return holdShow3D(wrap, b, null);
+    }
+    if (now.location.held || now.element?.global_id !== e.global_id || now.element?.model.id !== e.model.id) return holdShow3D(wrap, b, now.location.reason);
+    await c.focusElement(e.model.id, e.global_id);
+  }, "btn small");
+  b.dataset.testid = "show3d";
+  wrap.append(b);
+  if (!a.location || a.location.held) holdShow3D(wrap, b, a.location?.reason);
+  return wrap;
 }
 
 // --- managers: the list -------------------------------------------------------------------------------------------

@@ -191,6 +191,8 @@ export const serviceFi: Record<keyof typeof serviceEn, string> = {
 
   // --- toiminnot ---
   "svc.show3d": "Näytä 3D-mallissa",
+  "svc.show3dHeld": "Ei näytetä 3D-mallissa: sijainti epävarma",
+  "svc.show3dUnknown": "Sijaintia ei voitu tarkistaa. Avaa laite uudelleen.",
   "svc.save": "Tallenna muutokset",
   "svc.cancel": "Peruuta",
   "svc.remove": "Poista",

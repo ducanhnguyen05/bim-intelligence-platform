@@ -112,6 +112,9 @@ table.props td:first-child { color: var(--muted); width: 45%; }
 .versions td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .versions a { color: var(--accent); font-weight: 600; }
 .card-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+/* "Show in 3D" with its reason when the location is held (service pages) */
+.show3d { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.show3d-held { color: #475569; }
 .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #e2e8f0; }
 .chip.ready, .chip.ready_with_warnings { background: #dcfce7; color: #166534; }
 .chip.failed { background: #fee2e2; color: var(--err); }
