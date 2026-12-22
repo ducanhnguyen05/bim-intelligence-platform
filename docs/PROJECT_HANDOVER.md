@@ -1,19 +1,22 @@
 # Project handover
 
-Last update: 2026-12-21 (v0.6.0 CP2 done: recurring maintenance, BIM locations, 3D service colours; waiting for owner
-review).
+Last update: 2026-12-22 (v0.6.0 CP3.0 research and design done: operational documents; waiting for the owner's
+CP3.1 decision).
 Agent rules are in [CLAUDE.md](../CLAUDE.md). Machine paths, scripts, backups and private models are in the private
 handover outside Git (CLAUDE.md says where).
 
 ## Baseline
 - Released version **v0.5.0**: branch `main`, tag `v0.5.0`, commit `677768f`.
-- v0.6.0 is in development on the local branch `feature/v0.6.0-service-management` (not pushed). The
+- v0.6.0 is in development on the branch `feature/v0.6.0-service-management`, pushed by the owner; CI passed on
+  `30038e0` (run 51040049195). The
   [approved decisions](service/cp0-approved-decisions.md) apply; the [CP0 review](service/cp0-architecture-review.md) is
   the research behind them.
 - CP0.1 (PostgreSQL 16.16) is accepted ([report](service/cp01-postgresql-upgrade.md)).
 - CP1 is accepted ([report](service/cp1-report.md)).
-- **CP2 is finished and waits for the owner's review** ([report](service/cp2-report.md)). Local HEAD after CP2: see the
-  report's Git section (`cb7dd37` plus the report commit). CP3 is not authorized.
+- CP2 is finished ([report](service/cp2-report.md)), HEAD `30038e0`. The owner accepted its defaults. One gap is open:
+  "Show in 3D" stays enabled for held locations ([CP3.0 §2.3](service/cp30-document-architecture-review.md#23-cp2-held-location-show-in-3d-stays-enabled-real-gap-not-a-leak)); the fix waits for approval.
+- CP3.0 (research and design) is finished ([report](service/cp30-document-architecture-review.md)). The owner approved
+  its decisions ([CP3-D1 to D12](service/cp30-approved-decisions.md)). **CP3.1 (documents, S1–S7) is in progress.**
 
 ## Implemented (v0.1.0 to v0.5.0)
 | Module | Reference |
@@ -90,10 +93,19 @@ No known blockers.
   compared ([rollout](service/cp2-report.md#6-live-rollout-and-recovery)).
 - **Only proposed:** the CP2 part of ADR-006 and the decisions in the report's section 2 wait for the owner. Everything
   listed under CP3 to CP5 above.
-- **Not run:** Compose and CI on PostgreSQL 17 (no Docker, no push).
+- **Not run in CP2:** Compose and CI on PostgreSQL 17 (no Docker, no push). CI has since passed on `30038e0`
+  after the owner's push, including the Compose backup–restore and scheduler checks.
 - **Open:** native Finnish review (D9), personal-data retention (D10), off-site backups.
 
+## CP3.0 summary
+- **Implemented:** nothing. Research, measurements and design only.
+- **Tested (isolated, outside the repository):** the CP2 held-location behaviour on a scratch cluster with the Harbour
+  seed; pypdf 7.4.2 and pdfplumber 0.11.11 on synthetic PDFs; PostgreSQL full-text search on 60,000 synthetic pages.
+- **Only proposed:** the `documents` app design, permission matrix, CP3.1 slices and decisions D1–D12 in the
+  [report](service/cp30-document-architecture-review.md).
+- **Found:** the container disk that holds the database is 99 % full; documents must not share the IFC file table
+  because `gc_files` would delete them.
+
 ## Next checkpoint
-The owner reviews the [CP2 report](service/cp2-report.md) and the [screenshots](screenshots/service-cp2/README.md). The
-recommended next step is CP3, the PDF library; it starts only with an approved scope and needs a separate approval for a
-PDF parser package.
+CP3.1 as approved in [cp30-approved-decisions.md](service/cp30-approved-decisions.md): the CP2 held-location fix first,
+then slices S1–S7, then owner review. CP4 is not authorized.
