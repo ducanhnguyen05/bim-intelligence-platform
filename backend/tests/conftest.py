@@ -92,3 +92,15 @@ def sv(site, make_user):
     from .service_helpers import service_site
 
     return service_site(site, make_user)
+
+
+@pytest.fixture
+def dv(sv, settings, make_user):
+    """sv + a logistics member (lena), with document storage under the test's own STORAGE_ROOT and the disk guards off
+    (they are tested with their own settings). All seven roles: owner, maria (manager), wendy (worker), carol
+    (viewer), lena (logistics), fiona and frank (facility managers), tess and theo (technicians)."""
+    settings.DOCUMENT_MIN_FREE_STORAGE_BYTES = 0
+    settings.DOCUMENT_DB_DISK_PATH = ""
+    sv.lena = make_user("lena")
+    ProjectMembership.objects.create(project=sv.project, user=sv.lena, role=ProjectMembership.Role.LOGISTICS)
+    return sv

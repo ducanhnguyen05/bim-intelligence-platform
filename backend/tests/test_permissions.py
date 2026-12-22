@@ -25,6 +25,8 @@ from tasks.services import create_task
 from .ifc_edits import COLUMN, GID, MINIMAL_IFC4, WALL_SOUTH, demo_bytes
 from .logistics_helpers import SOON
 
+PDF = __import__("documents.synthetic", fromlist=["leaflet"]).leaflet("Permission test", ["A new revision."])
+
 pytestmark = pytest.mark.django_db
 
 ANON, OWNER, MANAGER, WORKER, VIEWER, STRANGER = "anon", "owner", "manager", "worker", "viewer", "stranger"
@@ -60,7 +62,9 @@ MATRIX = {
     "project-detail": [
         ("get", "/api/projects/{p}/", None, read()),
         ("patch", "/api/projects/{p}/", {"name": "Renamed"}, write(200, OWNER)),
-        ("delete", "/api/projects/{p}/", None, write(204, OWNER)),
+        # The world has service documents, which are never deleted (CP3-D10): the owner gets 409 has_documents.
+        # Deleting a project without documents: test_api.py.
+        ("delete", "/api/projects/{p}/", None, write(409, OWNER)),
     ],
     "model-list": [
         ("get", "/api/projects/{p}/models/", None, read()),
@@ -358,6 +362,84 @@ MATRIX = {
     "service-overlay": [
         ("get", "/api/versions/{v}/service-overlay/", None, write(200, *SERVICE, TECHNICIAN)),
     ],
+    # operational documents (CP3.1): technicians read what is linked to their unfinished work; drafts are not theirs
+    "document-list": [
+        ("get", "/api/projects/{p}/documents/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("pdf", "/api/projects/{p}/documents/?meta={meta}", None, write(201, *SERVICE)),
+    ],
+    "document-summary": [("get", "/api/projects/{p}/documents/summary/", None, write(200, *SERVICE))],
+    "document-search": [
+        ("get", "/api/projects/{p}/documents/search/?q=filter", None, write(200, *SERVICE, TECHNICIAN)),
+    ],
+    "equipment-type-list": [
+        ("get", "/api/projects/{p}/equipment-types/", None, write(200, *SERVICE)),
+        ("post", "/api/projects/{p}/equipment-types/",
+         {"code": "NEW-1", "name": "New", "manufacturer": "Maker", "model_designation": "M"}, write(201, *SERVICE)),
+    ],
+    "equipment-type-detail": [
+        ("get", "/api/equipment-types/{etype}/", None, write(200, *SERVICE)),
+        ("patch", "/api/equipment-types/{etype}/", {"row_version": 1, "notes": "Roof"}, write(200, *SERVICE)),
+    ],
+    "document-detail": [
+        ("get", "/api/documents/{doc}/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("patch", "/api/documents/{doc}/", {"row_version": "{doc_rv}", "title": "Renamed", "reason": "Typo"},
+         write(200, *SERVICE)),
+    ],
+    "document-history": [("get", "/api/documents/{doc}/history/", None, write(200, *SERVICE))],
+    "document-revisions": [("pdf", "/api/documents/{doc}/revisions/?row_version={doc_rv}", None, write(201, *SERVICE))],
+    "document-links": [
+        ("post", "/api/documents/{doc}/links/",
+         {"row_version": "{doc_rv}", "target": {"kind": "project"}, "applies": True, "reason": "Site-wide"},
+         write(200, *SERVICE)),
+    ],
+    "document-withdraw": [
+        ("post", "/api/documents/{doc}/withdraw/", {"row_version": "{doc_rv}", "reason": "Recalled"},
+         write(200, *SERVICE)),
+    ],
+    "document-archive": [
+        ("post", "/api/documents/{doc}/archive/", {"row_version": "{doc_rv}", "reason": "Gone"}, write(200, *SERVICE)),
+    ],
+    "document-link-remove": [
+        ("post", "/api/document-links/{dlink}/remove/", {"row_version": "{draft_doc_rv}"},
+         write(200, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "revision-detail": [
+        ("get", "/api/document-revisions/{rev}/", None, write(200, *SERVICE, TECHNICIAN)),
+        ("patch", "/api/document-revisions/{draft}/", {"row_version": "{draft_rv}", "issuer": "Maker"},
+         write(200, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "revision-file": [("get", "/api/document-revisions/{rev}/file", None, write(200, *SERVICE, TECHNICIAN))],
+    "revision-pages": [("get", "/api/document-revisions/{rev}/pages/", None, write(200, *SERVICE, TECHNICIAN))],
+    "revision-submit": [
+        ("post", "/api/document-revisions/{draft}/submit/", {"row_version": "{draft_rv}"},
+         write(200, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "revision-publish": [
+        ("post", "/api/document-revisions/{draft}/publish/", {"row_version": "{draft_rv}", "applies": True},
+         write(200, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "revision-reject": [  # a draft is not in review: access passes, the state is refused
+        ("post", "/api/document-revisions/{draft}/reject/", {"row_version": "{draft_rv}", "reason": "No"},
+         write(409, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "revision-discard": [
+        ("post", "/api/document-revisions/{draft}/discard/", {"row_version": "{draft_rv}", "reason": "Duplicate"},
+         write(200, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "revision-retry": [  # not failed: access passes, the state is refused
+        ("post", "/api/document-revisions/{draft}/retry/", {"row_version": "{draft_rv}"},
+         write(409, *SERVICE) | {TECHNICIAN: 404}),
+    ],
+    "asset-equipment-type": [
+        ("post", "/api/assets/{asset}/equipment-type/", {"row_version": "{asset_rv}", "equipment_type": "{etype}"},
+         write(200, *SERVICE)),
+    ],
+    "asset-warranty": [
+        ("post", "/api/assets/{asset}/warranty/", {"row_version": "{asset_rv}", "warranty_until": "2030-12-31"},
+         write(200, *SERVICE)),
+    ],
+    "asset-documents": [("get", "/api/assets/{asset}/documents/", None, write(200, *SERVICE, TECHNICIAN))],
+    "work-order-documents": [("get", "/api/work-orders/{wo}/documents/", None, write(200, *SERVICE, TECHNICIAN))],
 }  # fmt: skip
 
 
@@ -435,17 +517,58 @@ def service_world(owner, project, version, tech):
     service.decide(owner, sr2.pk, 1, "clarify", "Which side?")
     plan, _ = plans.create_plan(owner, asset.pk, kind="inspection", title="Monthly check", basis="calendar",
                                 interval_unit="month", interval_count=1, first_due=SOON)  # fmt: skip
+    docs = document_world(owner, project, asset)
     idle.refresh_from_db()
     asset.refresh_from_db()
-    return {"asset": asset.pk, "asset_rv": asset.row_version, "plan": plan.pk, "idle": idle.pk,
+    return {**docs, "asset": asset.pk, "asset_rv": asset.row_version, "plan": plan.pk, "idle": idle.pk,
             "idle_rv": idle.row_version, "wo": wo.pk, "wo2": wo2.pk, "wo3": wo3.pk, "rec": record.pk, "sr": sr.pk,
             "sr2": sr2.pk, "tech": tech.pk, "g3": SLAB,
             "today": date.today().isoformat()}  # fmt: skip
 
 
+def document_world(owner, project, asset):
+    """A published technician manual on the asset (the technician has open work there), an extracted draft also
+    linked to it, and an equipment type."""
+    import json
+    from urllib.parse import quote
+
+    from documents import extraction, storage
+    from documents import services as docs
+    from documents import synthetic as pdfs
+    from documents.models import Document
+
+    def upload(body, title):
+        staged = storage.stage([body], 10**8)
+        try:
+            meta = {"title": title, "category": "manual", "language": "en", "audience": "technicians"}
+            return docs.create_document(owner, project.pk, meta, staged, "m.pdf")
+        finally:
+            staged.discard()
+
+    rev, draft = upload(pdfs.manual(), "Manual"), upload(pdfs.manual(revision="Z"), "Draft")
+    while extraction.run_next():
+        pass
+    on_asset = {"kind": "asset", "id": str(asset.pk)}
+    link = docs.add_link(owner, draft.document_id, 1, on_asset)
+    doc = docs.add_link(owner, rev.document_id, 1, on_asset).document
+    rev.refresh_from_db()
+    docs.publish(owner, rev.pk, rev.row_version, applies=True)
+    doc.refresh_from_db()
+    draft.refresh_from_db()
+    t = docs.create_type(
+        owner, project.pk, {"code": "T-1", "name": "Type", "manufacturer": "M", "model_designation": "D"}
+    )
+    meta = {"title": "New", "category": "datasheet", "language": "fi"}
+    return {"doc": doc.pk, "doc_rv": doc.row_version, "rev": rev.pk, "draft": draft.pk, "draft_rv": draft.row_version,
+            "draft_doc_rv": Document.objects.get(pk=draft.document_id).row_version, "dlink": link.pk, "etype": t.pk,
+            "meta": quote(json.dumps(meta))}  # fmt: skip
+
+
 @pytest.fixture
 def world(tmp_path, settings, project, ifc_model, alice, bob, make_user):
     settings.STORAGE_ROOT = tmp_path / "storage"
+    settings.DOCUMENT_MIN_FREE_STORAGE_BYTES = 0
+    settings.DOCUMENT_DB_DISK_PATH = ""
     users = {OWNER: alice, STRANGER: bob}
     for role, name in ((MANAGER, "maria"), (LOGISTICS, "lena"), (WORKER, "wendy"), (VIEWER, "carol"),
                        (FACILITY, "fiona"), (TECHNICIAN, "tess")):  # fmt: skip
@@ -506,6 +629,8 @@ def test_permission_matrix(world, name, method, path, body, who, expected):
     url = path.format(**world)
     if method == "upload":
         r = client.post(url, MINIMAL_IFC4, content_type="application/octet-stream", headers={"X-File-Name": "new.ifc"})
+    elif method == "pdf":
+        r = client.generic("POST", url, PDF, content_type="application/pdf", headers={"X-File-Name": "new.pdf"})
     elif method == "xlsx":
         r = client.post(url, import_workbook("UP-1"), content_type=importer.XLSX)
     elif method == "get":
@@ -535,6 +660,7 @@ def state_of(world):
     from django.contrib.auth import get_user_model
 
     from bim.models import BimObject
+    from documents.models import Document, DocumentLink, DocumentRevision, EquipmentType
     from logistics.models import Delivery, DeliveryLine, InventoryTxn, Material, MaterialImport, StockBalance, Supplier
     from logistics.models import TaskMaterialRequirement as Requirement
     from projects.models import IfcModel, ModelVersion, Project
@@ -567,6 +693,10 @@ def state_of(world):
         "requests": sorted(ServiceRequest.objects.values_list("status", "row_version")),
         "service_events": ServiceEvent.objects.count(),
         "imports": sorted(MaterialImport.objects.values_list("file_name", "status")),
+        "documents": sorted(Document.objects.values_list("title", "status", "row_version", "current_revision__number")),
+        "revisions": sorted(DocumentRevision.objects.values_list("number", "review_state", "row_version")),
+        "types": sorted(EquipmentType.objects.values_list("code", "row_version")),
+        "links": sorted(DocumentLink.objects.values_list("pk", "removed_at")),
     }
 
 
@@ -577,6 +707,8 @@ def send(client, method, url, body, **extra):
         return client.post(
             url, MINIMAL_IFC4, content_type="application/octet-stream", headers={"X-File-Name": "n.ifc"}, **extra
         )
+    if method == "pdf":
+        return client.generic("POST", url, PDF, content_type="application/pdf", **extra)
     return getattr(client, method)(url, body, content_type="application/json", **extra)
 
 
