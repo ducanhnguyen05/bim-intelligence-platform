@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restores a backup made by backup.sh, REPLACING the current database and IFC storage.
+# Restores a backup made by backup.sh, REPLACING the current database and file storage (IFC files, document PDFs).
 #   ./restore.sh backups/20261215T120000Z          # asks for confirmation
 #   ./restore.sh --yes backups/20261215T120000Z    # no question (scripts, CI)
 # The services may be running or stopped; afterwards everything is started and checked.
@@ -27,12 +27,13 @@ docker compose exec -T db dropdb -U bim_platform --if-exists --force bim_platfor
 docker compose exec -T db createdb -U bim_platform -O bim_platform bim_platform
 docker compose exec -T db pg_restore -U bim_platform -d bim_platform --no-owner --role=bim_platform --exit-on-error < "$src/db.dump"
 
-echo "IFC storage ← $src/storage.tar.gz"
+echo "file storage ← $src/storage.tar.gz"
 docker compose run --rm --no-deps -T --entrypoint sh api -c \
   'find /data/storage -mindepth 1 -delete && tar -xzf - -C /data/storage' < "$src/storage.tar.gz"
 
 echo "starting and checking"
 docker compose up -d --wait
-# Every stored file the database refers to must be present.
+# Every stored file the database refers to must be present: IFC files, and document PDFs re-hashed byte by byte.
 docker compose run --rm --no-deps -T api python manage.py storage_check
+docker compose run --rm --no-deps -T api python manage.py documents_check --verify
 echo "restore complete"

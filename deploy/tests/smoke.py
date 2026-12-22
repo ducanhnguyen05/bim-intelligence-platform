@@ -5,6 +5,7 @@ Used by the `compose` CI job (.github/workflows/ci.yml); runs by hand too (Pytho
   python3 deploy/tests/smoke.py basic limits     # TLS, headers, cookies, CSRF, proxy limits
   python3 deploy/tests/smoke.py workflow         # needs the demo data (accounts in deploy/secrets/demo-accounts.txt)
   python3 deploy/tests/smoke.py logistics        # after `workflow`: the materials workflow of v0.4.0
+  python3 deploy/tests/smoke.py documents        # after `workflow`: service documents of v0.6.0
   python3 deploy/tests/smoke.py verify [--write] # after a restart / restore: everything from `workflow` and
                                                  # `logistics` is still there
   python3 deploy/tests/smoke.py empty            # a wiped deployment holds no accounts
@@ -24,9 +25,14 @@ Stages:
             file again refused → manager requests the material for the demo door task → Logistics approves →
             partial receipt of the imported delivery → reservation → the worker sees the task materially ready
             → issue → balances equal the ledger sums; no commercial data in any manager or worker response
+  documents the demo owner creates a project, uploads a 2 MB synthetic PDF (through the proxy's document route,
+            above the 1 MB default), the worker reads its text, the owner links and publishes it; search finds the
+            page, the file downloads byte-identical with no-store and nosniff, a non-member gets 404
   verify    the state from `workflow` and `logistics` survived (task status and history, version, file bytes,
-            demo data, stock figures, ledger sums, import, readiness); with --write the worker then completes
-            the task and Logistics receives more of the delivery (the restored database accepts writes)
+            demo data, stock figures, ledger sums, import, readiness, the published document, its searchable page
+            and PDF bytes); with --write the worker then completes the task, Logistics receives more of the
+            delivery and the owner withdraws the document, which then leaves the search (the restored database
+            accepts writes)
   empty     no demo account can sign in
 """
 
@@ -185,6 +191,33 @@ def raw_post_status(path: str, content_length: int) -> tuple[int, str]:
         conn.close()
 
 
+def synthetic_pdf(lines: list[str], pad_bytes: int = 0) -> bytes:
+    """A one-page PDF with the given lines in Helvetica, padded with comment lines to about `pad_bytes`: original,
+    fictitious text, standard library only. The cross-reference offsets are computed, so strict readers accept it."""
+    text = " ".join(f"({ln.replace(chr(92), '').replace('(', '').replace(')', '')}) Tj T*" for ln in lines)
+    stream = f"BT /F1 12 Tf 50 750 Td 16 TL {text} ET".encode("latin-1")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> "
+        b"/Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+    ]
+    out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+    while len(out) < pad_bytes:
+        out += b"%" + b"0" * 1022 + b"\n"
+    offsets = []
+    for i, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return bytes(out)
+
+
 # --- stages -------------------------------------------------------------------------------------------------
 
 
@@ -233,6 +266,8 @@ def stage_limits() -> None:
     model = uuid.uuid4()
     status, server = raw_post_status(f"/api/models/{model}/versions/", 300 * 1024 * 1024)
     check(status == 413 and server.startswith("nginx"), f"300 MB upload refused by the proxy (413 from {server!r})")
+    status, server = raw_post_status(f"/api/projects/{model}/documents/", 150 * 1024 * 1024)
+    check(status == 413 and server.startswith("nginx"), "150 MB document upload refused by the proxy (413)")
     status, server = raw_post_status("/api/auth/login", 2 * 1024 * 1024)
     check(status == 413 and server.startswith("nginx"), "2 MB body on a JSON route refused by the proxy (413)")
 
@@ -491,6 +526,70 @@ def verify_logistics(state: dict, write: bool) -> None:
         check_stock(logistics, pid, state["material"], stock, "after a receipt on the restored database")
 
 
+DOC_WORD = "zephyrine"  # an invented word: only the smoke document contains it
+
+
+def stage_documents() -> None:
+    owner = signed_in("owner")
+    project = owner.ok("POST", "/api/projects/", {"name": "Smoke test documents"})
+    pid = project["id"]
+    data = synthetic_pdf(
+        ["Smoke test pump P-1 (synthetic)", f"Replace the {DOC_WORD} gasket every 3 years.", "Tighten crosswise."],
+        pad_bytes=2 * 1024 * 1024,
+    )
+    meta = urllib.parse.quote(json.dumps({"title": "Smoke test pump manual", "category": "manual", "language": "en"}))
+    started = time.monotonic()
+    doc = owner.ok(
+        "POST",
+        f"/api/projects/{pid}/documents/?meta={meta}",
+        data=data,
+        headers={"Content-Type": "application/pdf", "X-File-Name": "smoke-pump.pdf"},
+        timeout=300,
+    )
+    check(doc["pending_revision"] is not None, f"2 MB PDF accepted through the proxy in {time.monotonic() - started:.1f} s")
+    deadline = time.monotonic() + 120
+    while doc["pending_revision"]["extraction_state"] in ("queued", "running", "deferred") and time.monotonic() < deadline:
+        time.sleep(1)
+        doc = owner.ok("GET", f"/api/documents/{doc['id']}/")
+    rev = doc["pending_revision"]
+    check(rev["extraction_state"] == "ready", f"the worker read the text ({rev['extraction_state']})")
+    doc = owner.ok("POST", f"/api/documents/{doc['id']}/links/",
+                   {"row_version": doc["row_version"], "target": {"kind": "project"}})  # fmt: skip
+    rev = owner.ok("GET", f"/api/document-revisions/{rev['id']}/")
+    owner.ok("POST", f"/api/document-revisions/{rev['id']}/publish/", {"row_version": rev["row_version"], "applies": True})
+    doc = owner.ok("GET", f"/api/documents/{doc['id']}/")
+    check(doc["current_revision"]["id"] == rev["id"], "linked to the building and published after confirmation")
+    hits = owner.ok("GET", f"/api/projects/{pid}/documents/search/?q={DOC_WORD}")
+    check(hits["count"] == 1 and hits["results"][0]["page"] == 1, "search finds the page")
+    status, body = owner.request("GET", f"/api/document-revisions/{rev['id']}/file", headers={"Accept": "*/*"})
+    h = owner.last_headers
+    digest = hashlib.sha256(data).hexdigest()
+    check(status == 200 and hashlib.sha256(body).hexdigest() == digest, "the PDF downloads byte-identical")
+    check("no-store" in (h.get("Cache-Control") or "") and h.get("X-Content-Type-Options") == "nosniff",
+          "the PDF is not cached and not sniffed")  # fmt: skip
+    outsider = signed_in("manager")
+    status, _ = outsider.request("GET", f"/api/documents/{doc['id']}/")
+    check(status == 404, "a user outside the project gets 404")
+    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    state["documents"] = {"project": pid, "document": doc["id"], "revision": rev["id"], "sha256": digest}
+    STATE_FILE.write_text(json.dumps(state))
+
+
+def verify_documents(state: dict, write: bool) -> None:
+    owner = signed_in("owner")
+    doc = owner.ok("GET", f"/api/documents/{state['document']}/")
+    check(doc["current_revision"]["id"] == state["revision"], "the published document survived")
+    hits = owner.ok("GET", f"/api/projects/{state['project']}/documents/search/?q={DOC_WORD}")
+    check(hits["count"] == 1, "its page is still found")
+    status, body = owner.request("GET", f"/api/document-revisions/{state['revision']}/file", headers={"Accept": "*/*"})
+    check(status == 200 and hashlib.sha256(body).hexdigest() == state["sha256"], "the stored PDF is intact")
+    if write:
+        owner.ok("POST", f"/api/documents/{state['document']}/withdraw/",
+                 {"row_version": doc["row_version"], "reason": "Smoke test: withdrawn after the restore."})  # fmt: skip
+        hits = owner.ok("GET", f"/api/projects/{state['project']}/documents/search/?q={DOC_WORD}")
+        check(hits["count"] == 0, "the owner withdrew it, and the search no longer finds it (writes work)")
+
+
 def stage_verify(write: bool) -> None:
     state = json.loads(STATE_FILE.read_text())
     manager = signed_in("manager")
@@ -513,6 +612,8 @@ def stage_verify(write: bool) -> None:
         check(manager.ok("GET", f"/api/tasks/{state['task']}/")["status"] == "completed", "the manager sees it completed")
     if "logistics" in state:
         verify_logistics(state["logistics"], write)
+    if "documents" in state:
+        verify_documents(state["documents"], write)
 
 
 def stage_empty() -> None:
@@ -528,6 +629,7 @@ def main(argv: list[str]) -> int:
         "limits": stage_limits,
         "workflow": stage_workflow,
         "logistics": stage_logistics,
+        "documents": stage_documents,
         "verify": lambda: stage_verify("--write" in argv),
         "empty": stage_empty,
     }

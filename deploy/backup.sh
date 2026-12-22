@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Online backup of the database and the IFC file storage into backups/<UTC time>/ (or the directory given).
+# Online backup of the database and the file storage (IFC files and service document PDFs) into
+# backups/<UTC time>/ (or the directory given).
 #
 # Order matters: the database first, then the files. Stored files are content-addressed and only deleted by
-# `manage.py gc_files`, so every file the dump refers to is still there when the storage is copied (files
-# uploaded in between are extra, and harmless). Do not run gc_files during a backup.
+# `manage.py gc_files` (IFC) or `manage.py documents_check --delete` (unreferenced PDFs older than a day), so every
+# file the dump refers to is still there when the storage is copied (files uploaded in between are extra, and
+# harmless). Do not run either of them during a backup.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -14,7 +16,7 @@ mkdir -p "$dest"
 echo "database → $dest/db.dump"
 docker compose exec -T db pg_dump -U bim_platform -d bim_platform --format=custom --compress=6 > "$dest/db.dump"
 
-echo "IFC storage → $dest/storage.tar.gz"
+echo "file storage (IFC, documents) → $dest/storage.tar.gz"
 docker compose run --rm --no-deps -T --entrypoint tar api -C /data/storage -czf - . > "$dest/storage.tar.gz"
 
 {
