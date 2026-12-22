@@ -12,6 +12,8 @@ export ALLOW_SIGNUP=true
 export POSTGRES_DB="${E2E_POSTGRES_DB:-bim_platform_e2e}"
 export STORAGE_ROOT="${E2E_STORAGE_ROOT:-${TMPDIR:-/tmp}/bim-platform-e2e-storage}"
 export THROTTLE_AUTH=1000/min THROTTLE_UPLOAD=1000/hour THROTTLE_ASSISTANT=1000/hour
+# Smaller document limits for this throwaway profile (CP3-D5); the defaults are 100 MB per PDF and 5 GB per project.
+export DOCUMENT_MAX_UPLOAD_MB="${DOCUMENT_MAX_UPLOAD_MB:-25}" DOCUMENT_PROJECT_QUOTA_MB="${DOCUMENT_PROJECT_QUOTA_MB:-1024}"
 # The assistant with the scripted test provider (labelled "not AI"): no model server, no network, reproducible.
 # Projects still need ai_mode=local (manage.py ai_policy), so every other project keeps the assistant off.
 export AI_ENABLED=true AI_PROVIDER=fake

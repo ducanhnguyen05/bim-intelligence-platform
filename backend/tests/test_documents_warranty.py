@@ -139,3 +139,35 @@ def test_a_documents_used_as_warranty_evidence_are_listed_on_the_document(dv):
     set_warranty(dv, source_revision_id=str(cert.current_revision_id))
     body = dv.get("fiona", f"/api/documents/{cert.pk}/").json()
     assert [w["code"] for w in body["warranty_of"]] == ["W-1"]
+
+
+def test_replacing_an_asset_never_carries_its_type_or_warranty_evidence_over(dv):
+    cert = certificate(dv)
+    t = services.create_type(dv.fiona, dv.project.pk, TYPE)
+    dv.asset.refresh_from_db()
+    r = dv.post(
+        "fiona",
+        f"/api/assets/{dv.asset.pk}/equipment-type/",
+        {"row_version": dv.asset.row_version, "equipment_type": str(t.pk)},
+    )
+    assert r.status_code == 200, r.content
+    source = str(cert.current_revision_id)
+    r = set_warranty(dv, warranty_from="2026-01-01", warranty_until="2028-12-31", warranty_contact="x@example.test",
+                     warranty_issuer="Harbour Synthetic", source_revision_id=source)  # fmt: skip
+    assert r.status_code == 200, r.content
+    dv.asset.refresh_from_db()
+    r = dv.post("fiona", f"/api/assets/{dv.asset.pk}/replace/",
+                {"row_version": dv.asset.row_version, "reason": "Exchanged", "code": "W-2", "name": "New unit",
+                 "warranty_source": str(cert.current_revision_id), "equipment_type": str(t.pk)})  # fmt: skip
+    assert r.status_code == 201, r.content
+    new = r.json()
+    assert new["equipment_type"] is None and new["warranty_source"] is None
+    assert (new["warranty_from"], new["warranty_until"], new["warranty_issuer"], new["warranty_contact"]) == (
+        None,
+        None,
+        "",
+        "",
+    )
+    old = dv.get("fiona", f"/api/assets/{dv.asset.pk}/").json()
+    assert old["status"] == "retired" and old["warranty_source"]["revision"] == str(cert.current_revision_id)
+    assert old["equipment_type"]["code"] == "AHU-H"
