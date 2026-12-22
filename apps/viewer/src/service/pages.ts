@@ -9,6 +9,7 @@ import { type Key, t } from "../i18n";
 import { el, link } from "../ui/dom";
 import type { WorkspaceContext } from "../ui/workspacePages";
 import { assetPage, assetsPage, registerPage } from "./assetPages";
+import { documentPage, libraryPage, typePage, typesPage, uploadPage } from "./documentPages";
 import { hasService, managesService } from "./model";
 import { myWorkPage, orderPage, ordersPage } from "./orderPages";
 import { duePage, planPage, plansPage } from "./planPages";
@@ -21,9 +22,18 @@ export interface Ctx extends WorkspaceContext {
   manager: boolean;
 }
 
-type View = "assets" | "due" | "plans" | "orders" | "requests" | "history";
-const MANAGER_VIEWS: [View, Key][] = [["assets", "svc.tab.assets"], ["due", "svc.tab.due"], ["plans", "svc.tab.plans"], ["orders", "svc.tab.orders"], ["requests", "svc.tab.requests"], ["history", "svc.tab.history"]];
-const TECHNICIAN_VIEWS: [View, Key][] = [["orders", "svc.tab.myWork"], ["requests", "svc.tab.myRequests"], ["history", "svc.tab.myHistory"]];
+type View = "assets" | "due" | "plans" | "orders" | "requests" | "history" | "documents" | "types";
+const MANAGER_VIEWS: [View, Key][] = [
+  ["assets", "svc.tab.assets"],
+  ["due", "svc.tab.due"],
+  ["plans", "svc.tab.plans"],
+  ["orders", "svc.tab.orders"],
+  ["requests", "svc.tab.requests"],
+  ["history", "svc.tab.history"],
+  ["documents", "doc.tab.library"],
+  ["types", "doc.tab.types"],
+];
+const TECHNICIAN_VIEWS: [View, Key][] = [["orders", "svc.tab.myWork"], ["requests", "svc.tab.myRequests"], ["history", "svc.tab.myHistory"], ["documents", "doc.tab.mine"]];
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 
 /** Renders the Service tab. `path` is what follows /service/ in the address. Returns a cleanup function. */
@@ -68,7 +78,7 @@ export async function renderService(root: HTMLElement, ctx: WorkspaceContext, pr
   const unsubscribe = ctx.ws.subscribe((event) => {
     if (event === "refresh" && figures.childElementCount) void loadFigures();
   });
-  if (!id && item !== "register") void loadFigures();
+  if (!id && item !== "register" && item !== "upload" && view !== "documents" && view !== "types") void loadFigures();
 
   let cleanup: () => void;
   if (view === "assets") cleanup = item === "register" ? await registerPage(body, c) : id ? await assetPage(body, c, id) : await assetsPage(body, c, item);
@@ -76,6 +86,8 @@ export async function renderService(root: HTMLElement, ctx: WorkspaceContext, pr
   else if (view === "plans") cleanup = id ? await planPage(body, c, id) : await plansPage(body, c);
   else if (view === "orders") cleanup = id ? await orderPage(body, c, id) : manager ? await ordersPage(body, c, item) : await myWorkPage(body, c);
   else if (view === "requests") cleanup = id ? await requestPage(body, c, id) : await requestsPage(body, c);
+  else if (view === "documents") cleanup = id ? await documentPage(body, c, id) : item === "upload" && manager ? await uploadPage(body, c) : await libraryPage(body, c, item);
+  else if (view === "types") cleanup = id ? await typePage(body, c, id) : await typesPage(body, c);
   else cleanup = id ? await recordPage(body, c, id) : await historyPage(body, c);
   return () => {
     stopped = true;

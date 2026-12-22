@@ -3,12 +3,14 @@
  * Managers can register the element here; a technician sees the asset only while they have active work on it.
  */
 import type { StoredElement, Version } from "../api/client";
+import { type DocItem, documents } from "../api/documents";
 import { type Asset, type Plan, type ServicePeople, service, type WorkOrder } from "../api/service";
 import { t } from "../i18n";
 import { formatDate } from "../tasks/model";
 import type { Workspace } from "../tasks/workspace";
 import type { PanelSection } from "../ui/propertyTabs";
 import { el, link } from "../ui/dom";
+import { documentList } from "./documentPages";
 import { assetFields, draftForm } from "./forms";
 import { codePrefix, isPlace, managesService, planNumber } from "./model";
 import { type Live, livePage } from "./page";
@@ -19,6 +21,8 @@ interface Data {
   orders: WorkOrder[];
   people: ServicePeople | null;
   plans: Plan[];
+  /** Published (and, for managers, unpublished) documents of the asset; null when they could not be loaded. */
+  docs: DocItem[] | null;
 }
 
 export function elementService(ws: Workspace, projectId: string, version: Version, globalId: string, stored: StoredElement | null, onCount: (n: number) => void): PanelSection {
@@ -37,7 +41,13 @@ export function elementService(ws: Workspace, projectId: string, version: Versio
     const orders = current ? (await service.orders(projectId, { asset: current.id, active: "1" })).results : [];
     // Plans are for the facility manager and owner only; a technician sees the dates on their own orders.
     const plans = manager && current ? (await service.assetPlans(current.id)).results.filter((p) => p.state === "enabled") : [];
-    return { assets, orders, people: manager && !current ? await service.people(projectId) : null, plans };
+    const docs = current
+      ? await documents
+          .forAsset(current.id)
+          .then((r) => r.documents)
+          .catch(() => null)
+      : null;
+    return { assets, orders, people: manager && !current ? await service.people(projectId) : null, plans, docs };
   };
   const render = (d: Data, live: Live): HTMLElement[] => {
     const current = d.assets.find((a) => a.status !== "retired");
@@ -49,6 +59,7 @@ export function elementService(ws: Workspace, projectId: string, version: Versio
       out.push(p);
     }
     if (current) out.push(...assetSummary(base, current, d.orders, manager, d.plans));
+    if (current && d.docs && (manager || d.docs.length)) out.push(el("h4", t("doc.documents")), documentList({ base, manager }, d.docs, "element-docs"));
     else out.push(el("p", t(manager ? "svc.el.none" : "svc.el.noneOfYours"), "muted"));
     const earlier = d.assets.filter((a) => a.status === "retired");
     if (earlier.length) {

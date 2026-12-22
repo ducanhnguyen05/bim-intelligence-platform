@@ -1,5 +1,6 @@
 /** Assets (managers): the register, registering several elements at once, and the page of one asset. */
 import { api, ApiError, type Page } from "../api/client";
+import { documents } from "../api/documents";
 import { type Asset, type AssetDetail, type BulkResult, type CompletionRecord, type ElementRow, type ServicePeople, service } from "../api/service";
 import { t } from "../i18n";
 import { formatDate } from "../tasks/model";
@@ -7,6 +8,7 @@ import { busy, button, el, labelled, link, select } from "../ui/dom";
 import type { Ctx } from "./pages";
 import { assetFields, draftForm, orderFields, textArea, textInput } from "./forms";
 import { changedFields, codePrefix, suggestItems } from "./model";
+import { assetDocumentSections } from "./documentPages";
 import { show3D } from "./orderPages";
 import { type Live, livePage } from "./page";
 import { assetPlansSection, confirmLocationSection } from "./planPages";
@@ -234,10 +236,21 @@ export async function assetPage(root: HTMLElement, c: Ctx, id: string): Promise<
     c.ws,
     root,
     async () => {
-      const [asset, people] = await Promise.all([service.asset(id), service.people(c.project.id)]);
-      return { asset, people };
+      const [asset, people, docs, types] = await Promise.all([
+        documents.asset(id),
+        service.people(c.project.id),
+        documents.forAsset(id).then((r) => r.documents),
+        c.manager ? documents.types(c.project.id).then((r) => r.equipment_types) : [],
+      ]);
+      return { asset, people, docs, types };
     },
-    ({ asset, people }, live) => assetView(c, asset, people, live),
+    ({ asset, people, docs, types }, live) => {
+      // Type, warranty and documents come right after the asset's facts and plans, before its work orders.
+      const out = assetView(c, asset, people, live);
+      const at = out.findIndex((e) => e.dataset.testid === "asset-orders");
+      out.splice(at < 0 ? out.length : at, 0, ...assetDocumentSections(c, asset, docs, types, live));
+      return out;
+    },
   );
 }
 

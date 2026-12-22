@@ -1,5 +1,6 @@
 /** Work orders: the manager's list and review queue, the technician's "My work", and the page of one order. */
 import type { Page } from "../api/client";
+import { type DocItem, documents } from "../api/documents";
 import { type AssetDetail, type AssetLocation, type HeldReason, type PastWork, requestId, type RequestKind, type ServicePeople, service, type WorkOrder, type WorkOrderDetail } from "../api/service";
 import { t, tv } from "../i18n";
 import { formatDate } from "../tasks/model";
@@ -7,6 +8,7 @@ import { button, el, labelled, link, select } from "../ui/dom";
 import type { Ctx } from "./pages";
 import { askThen, completionForm, draftForm, orderFields, textArea } from "./forms";
 import { changedFields, isEditable, ORDER_KINDS, ORDER_STATUSES, orderNumber, planNumber, workSteps } from "./model";
+import { orderDocumentSection } from "./documentPages";
 import { type Live, livePage } from "./page";
 import { assetBadge, conditionBadge, elementText, eventList, facts, fold, locationWarning, nowrap, orderBadge, orderLink, pager, pastWorkCard, prose, recordCard, row, section, table } from "./views";
 
@@ -250,7 +252,16 @@ interface OrderData {
   order: WorkOrderDetail;
   asset: AssetDetail | null;
   people: ServicePeople | null;
+  /** Documents linked to the order, its asset, the asset's type or the building, as the caller may see them. */
+  docs: DocItem[] | null;
 }
+
+/** The order's documents. A list that cannot be loaded leaves the section out rather than the whole order. */
+const orderDocs = (id: string) =>
+  documents
+    .forOrder(id)
+    .then((r) => r.documents)
+    .catch(() => null);
 
 export async function orderPage(root: HTMLElement, c: Ctx, id: string): Promise<() => void> {
   return livePage(
@@ -258,12 +269,15 @@ export async function orderPage(root: HTMLElement, c: Ctx, id: string): Promise<
     root,
     async (): Promise<OrderData> => {
       const order = await service.order(id);
-      if (c.manager) return { order, asset: null, people: await service.people(c.project.id) };
+      if (c.manager) {
+        const [people, docs] = await Promise.all([service.people(c.project.id), orderDocs(id)]);
+        return { order, asset: null, people, docs };
+      }
       // A technician sees the asset and its earlier work while the order is active, and not afterwards.
-      const asset = order.asset.element ? await service.asset(order.asset.id).catch(() => null) : null;
-      return { order, asset, people: null };
+      const [asset, docs] = await Promise.all([order.asset.element ? service.asset(order.asset.id).catch(() => null) : null, orderDocs(id)]);
+      return { order, asset, people: null, docs };
     },
-    (d, live) => (c.manager ? managerOrder(c, d.order, d.people!, live) : technicianOrder(c, d.order, d.asset, live)),
+    (d, live) => (c.manager ? managerOrder(c, d.order, d.people!, d.docs, live) : technicianOrder(c, d.order, d.asset, d.docs, live)),
   );
 }
 
@@ -309,11 +323,12 @@ function instructions(o: WorkOrderDetail): HTMLElement | null {
   return s;
 }
 
-function managerOrder(c: Ctx, o: WorkOrderDetail, people: ServicePeople, live: Live): HTMLElement[] {
+function managerOrder(c: Ctx, o: WorkOrderDetail, people: ServicePeople, docs: DocItem[] | null, live: Live): HTMLElement[] {
   const out = orderHead(c, o);
   if (o.status === "awaiting_review") out.push(reviewPanel(o, live));
   const plan = instructions(o);
   if (plan) out.push(plan);
+  if (docs) out.push(orderDocumentSection(c, docs));
   const done = submissions(c, o);
   if (done) out.push(done);
   if (isEditable(o.status)) {
@@ -350,7 +365,7 @@ function managerOrder(c: Ctx, o: WorkOrderDetail, people: ServicePeople, live: L
   return out;
 }
 
-function technicianOrder(c: Ctx, o: WorkOrderDetail, asset: AssetDetail | null, live: Live): HTMLElement[] {
+function technicianOrder(c: Ctx, o: WorkOrderDetail, asset: AssetDetail | null, docs: DocItem[] | null, live: Live): HTMLElement[] {
   const out = orderHead(c, o);
   const last = o.records.at(-1);
   if (last?.review === "rejected" && o.status !== "completed") {
@@ -365,6 +380,8 @@ function technicianOrder(c: Ctx, o: WorkOrderDetail, asset: AssetDetail | null, 
   }
   const plan = instructions(o);
   if (plan) out.push(plan);
+  // Published documents for unfinished work only (the server sends none once the work is done).
+  if (docs?.length) out.push(orderDocumentSection(c, docs));
   const err = el("p", undefined, "form-error");
   err.setAttribute("role", "alert");
   out.push(...workControls(o, live, err));
