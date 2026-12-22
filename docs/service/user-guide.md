@@ -1,7 +1,8 @@
 # Service management: short guide
 
-For owners, facility managers and service technicians. Rules behind it: [ADR-006](../adr/006-service-management.md).
-Status: v0.6.0 in development (CP2: recurring maintenance, location confirmation, 3D service colours).
+For owners, facility managers and service technicians. Rules behind it: [ADR-006](../adr/006-service-management.md),
+[ADR-007](../adr/007-service-documents.md) for documents. Status: v0.6.0 in development (CP2: recurring maintenance,
+location confirmation, 3D service colours; CP3.1: service documents).
 
 ## Who does what
 
@@ -73,6 +74,43 @@ three, facility managers and technicians *Service* and *None*. The service colou
 (green), no plan (light grey). Equipment whose location is uncertain is listed, not coloured. *See through other
 elements* draws the building faint so the equipment inside is visible. A selection is always drawn on top.
 
+## Documents (owners and facility managers)
+
+**Service → Documents** holds the building's manuals, data sheets, warranty certificates, inspection records and other
+PDFs. The cards on top count published documents, revisions in review, drafts, and files that need attention.
+
+1. **Upload.** Choose *Upload a document*, pick a PDF (at most 100 MB) and fill in the title, category, language and *Who
+   may see it*. *Also technicians with related work* lets technicians see it once it is published and linked to their
+   work; a combined O&M package is always for owners and facility managers only. The text is read in the background;
+   the page updates itself. Nobody else sees the document yet.
+2. **Link it.** Under *Applies to*, add a link to the whole building, an equipment type, an asset or a work order. Links
+   are always set by a person: nothing is guessed from names or the model.
+3. **Publish.** Open *Publish*, check *I have checked that this document applies to everything it is linked to*, and
+   publish. For a later revision you also confirm that it is the same product. You may instead *Send for review*, so that
+   another owner or facility manager publishes it.
+4. **A new revision** of a document is uploaded on its page (*Upload a new revision*). The published revision stays in
+   force until you publish the new one; the old one is then shown as superseded under *All revisions*.
+5. **Withdraw** removes the current revision from use (copies already downloaded cannot be recalled). **Archive** also
+   freezes the document. Nothing is ever deleted; every step is in the document's history with a reason.
+
+A scanned PDF can be published and opened, but its pages have no searchable text. An encrypted or password-protected
+PDF is refused: upload a copy without protection as a new revision.
+
+**Search** looks through the text of the current published revisions you may see. Every word must be found; codes match
+with or without dashes (`AHU-01`, `ahu01`). Results show the page and the words marked; *Open at page N* opens the PDF in
+the browser at that page, *Show the text* shows what the search read.
+
+**Equipment types** (*Service → Equipment types*) describe one product: manufacturer and model designation as on the
+nameplate. A manual linked to a type applies to every asset of that type. Set an asset's type on its page under
+*Equipment type*, after checking the nameplate.
+
+**Warranty.** On an asset's page, *Change the warranty* records the start and end date, who gives the warranty, the
+contact, and the published warranty certificate it comes from. If that certificate is later superseded, withdrawn or
+unlinked, the asset shows *Check the warranty* with the reason; the dates are not changed until someone does.
+
+Documents of an asset, its type or the building are listed on the asset's page, on its work orders and in the 3D model's
+**Service** tab when the asset is selected.
+
 ## Technicians: the My work tab
 
 1. Open an order and choose *Start work*. *Show in 3D* opens the model at the element and draws the rest see-through;
@@ -82,6 +120,10 @@ elements* draws the building faint so the equipment inside is visible. A selecti
 4. Fill in *Complete and submit the work*: date, work done, condition, checklist. Parts are noted as text and do not change
    the stock.
 5. If the work is sent back, the reason is shown on the order. Submit it again when it is done.
+
+**Documents** lists the published documents for your unfinished work: those linked to the order, its asset, the asset's
+equipment type or the building. They also appear on the order. You can search them, open them and download them. They
+leave the list when the work is done or reassigned.
 
 You see an asset only while you have unfinished work on it. Your own submitted records stay under **My completed records**.
 In the 3D model, *My service work* colours only the equipment of your own unfinished orders.
@@ -94,4 +136,8 @@ In the 3D model, *My service work* colours only the equipment of your own unfini
 | *Location uncertain* | A newer model version removed the element or made it ambiguous. Check on site; work can continue. |
 | *Next date needed* | An *after completion* plan lost its order (cancelled). A manager chooses the next date. |
 | *The maintenance scheduler last ran … Is the worker running?* | No orders are created while the worker is stopped. |
+| *Check the warranty: …* | The certificate the warranty dates came from is no longer in force. Check the dates and choose the current certificate. |
+| *A published document needs at least one link* | Add the right link first, then remove the wrong one; or withdraw the document. |
+| *The PDF is encrypted or password-protected* | Upload a copy without protection as a new revision. |
+| *The server is short of storage (or database) space* | The server keeps a reserve on its disks. Uploads are refused and text reading waits until an administrator frees space. |
 | *This is not available to you* | The work was reassigned, or your role changed. |

@@ -124,6 +124,11 @@ for later checkpoints. Same rules as above: the passwords go to the file (mode 6
 | `LOGISTICS_CURRENCY` | `EUR` | The one currency of delivery unit prices (ex VAT). There is no conversion; another currency in an import is an error. |
 | `LOGISTICS_RISK_DAYS` | `7` | An open task whose materials are not ready is *at risk* when its deadline is at most this many days away (overdue included). |
 | `IMPORT_MAX_ROWS` | `2000` | Data rows per sheet of an Excel import (5,000 in total, fixed). |
+| `DOCUMENT_MAX_UPLOAD_MB`, `DOCUMENT_PROJECT_QUOTA_MB` | `100`, `5120` | Largest PDF, and the documents of one project together (counted per revision, even when the bytes are stored once) (v0.6.0 CP3.1). |
+| `DOCUMENT_MAX_PENDING_PER_USER`, `DOCUMENT_MAX_PENDING_PER_PROJECT` | `10`, `50` | Unpublished revisions waiting for text extraction. |
+| `DOCUMENT_MIN_FREE_STORAGE_MB`, `DOCUMENT_DB_DISK_PATH`, `DOCUMENT_MIN_FREE_DB_MB`, `DOCUMENT_EXTRACT_DB_RESERVE_MB` | `5120`, empty, `3072`, `256` | Free space kept on the storage disk and on the database disk. Set `DOCUMENT_DB_DISK_PATH` to a folder on the PostgreSQL data filesystem; unset, the database disk is not checked (`documents.I001`). Uploads answer `507` and extraction waits when space is short. |
+| `DOCUMENT_EXTRACT_TIMEOUT_SECONDS`, `DOCUMENT_EXTRACT_MEMORY_MB`, `DOCUMENT_MAX_PAGES`, `DOCUMENT_MAX_PAGE_CHARS`, `DOCUMENT_MAX_TOTAL_CHARS` | `120`, `1024`, `2000`, `100000`, `10000000` | Limits of the PDF text extraction process. |
+| `THROTTLE_DOCUMENTS`, `THROTTLE_DOCUMENT_SEARCH` | `60/hour`, `1200/hour` | PDF uploads and full-text searches per user. |
 | `SERVICE_TICK_SECONDS` | `900` | How often the worker runs the maintenance scheduler (v0.6.0 CP2); it also runs at the worker's start. Managers see the scheduler as late after three intervals without a run. |
 | `AI_ENABLED` | `false` | Master switch of the assistant (ADR-005). Projects also need `manage.py ai_policy --mode local`. |
 | `AI_PROVIDER` | `disabled` | `local` (the operator's model server), `fake` (scripted, not AI: tests and demos) or `disabled`. Hosted providers do not exist in v0.5.0; any other value refuses to start. |
@@ -284,6 +289,57 @@ Errors are `{code, detail}`. Conflicts also return the current row as `asset`, `
 | `404` | `version_not_found`, `asset_not_found`, `order_not_found` (an id in the body that the caller cannot use) |
 | `409` | `stale`, `asset_exists`, `code_exists`, `not_current_version`, `items_refused`, `asset_retired`, `open_work_orders`, `open_requests`, `invalid_transition`, `not_assigned`, `work_started`, `not_editable`, `not_under_review`, `not_accepted`, `already_decided`, `already_asked`, `nothing_asked`, `request_id_conflict`; CP2: `plan_retired`, `occurrence_exists`, `order_outstanding`, `element_removed`, `identity_review_needed`, `not_held` |
 
+### Service documents (v0.6.0 CP3.1)
+
+Manuals, data sheets, warranty certificates and other PDFs of the building in operation
+([ADR-007](../docs/adr/007-service-documents.md)). O = owner, F = facility manager: they see and manage every document of
+the project (`documents.manage`). T = service technician: only the **current published revision** of an active document
+whose audience is `technicians`, and only while it is linked to their unfinished assigned work (the order, its asset, the
+asset's verified equipment type, or the building while they have any such order); everything else is `404`. Construction,
+logistics and viewer roles get `403`; non-members `404`.
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/projects/{id}/documents/` | O/F/T | paginated list; filters `category`, `language`, `system_tag`, `asset`, `q` (title, issuer); O/F also `status` (`active` default, `archived`, `all`) and `state` (`published`, `unpublished`, `draft`, `in_review`, `attention`) |
+| `POST /api/projects/{id}/documents/?meta={json}` | O/F | upload a new document: the raw PDF as the body (`Content-Type: application/pdf` or `application/octet-stream`, `X-File-Name` optional), metadata as URL-encoded JSON (`title`, `category`, `language`, `audience`, `system_tag?`, `issuer?`, `original_title?`, `original_reference?`, `issued_on?`, `source_reference?`), at most 8 KB; `201` with the document and its queued draft |
+| `GET /api/projects/{id}/documents/summary/` | O/F | counts, `used_bytes`, `quota_bytes`, `max_upload_bytes` |
+| `GET /api/projects/{id}/documents/search/?q=` | O/F/T | full text of current published pages the caller may see: `{count, page, has_more, markers, results: [{document, title, revision, page, label, snippet}], documents}`; `page` (20 per page, at most 50 pages); filters as the list |
+| `GET/PATCH /api/documents/{id}/` | GET O/F/T · PATCH O/F | one document (O/F: with revisions, links, warranty use); PATCH corrects `{row_version, reason, applies?, title?, …}` |
+| `GET /api/documents/{id}/history/` | O/F | every event with person, time and reason |
+| `POST /api/documents/{id}/revisions/?row_version=&meta=` | O/F | a new draft revision (raw PDF body as above); one unpublished revision at a time |
+| `POST /api/documents/{id}/links/` | O/F | `{row_version, target: {kind: project \| equipment_type \| asset \| work_order, id?}, applies?, reason?}`; on a published document `applies: true` and a reason |
+| `POST /api/document-links/{link}/remove/` | O/F | `{row_version (of the document), reason}`; the last link of a published document stays |
+| `POST /api/documents/{id}/withdraw/`, `…/archive/` | O/F | `{row_version, reason}`: no current revision afterwards; archived documents are frozen |
+| `GET/PATCH /api/document-revisions/{id}/` | GET O/F/T · PATCH O/F | one revision; PATCH edits a draft's metadata |
+| `GET /api/document-revisions/{id}/file` | O/F/T | the PDF, `inline` (or `attachment` with `?download=1`), `Cache-Control: private, no-store`, `nosniff`, a restrictive CSP; `409 not_viewable` for a file that failed or is not supported |
+| `GET /api/document-revisions/{id}/pages/?from=` | O/F/T | extracted text, 20 pages per request |
+| `POST /api/document-revisions/{id}/submit/` | O/F | `{row_version, note?}`: ask another O/F to review |
+| `POST /api/document-revisions/{id}/publish/` | O/F | `{row_version, applies: true, same_product?, reason?}`: needs a readable file, at least one link and the confirmation; a later revision also `same_product: true` |
+| `POST /api/document-revisions/{id}/reject/`, `…/discard/` | O/F | `{row_version, reason}` |
+| `POST /api/document-revisions/{id}/retry/` | O/F | `{row_version}`: queue a failed extraction again |
+| `GET/POST /api/projects/{id}/equipment-types/` | O/F | verified product types: `{code, name, manufacturer, model_designation, notes?}` |
+| `GET/PATCH /api/equipment-types/{id}/` | O/F | one type with its assets, documents and history; PATCH `{row_version, reason?, …}` |
+| `POST /api/assets/{id}/equipment-type/` | O/F | `{row_version, equipment_type: id \| null, confirm_mismatch?, reason?}`: set by a person after checking the nameplate |
+| `POST /api/assets/{id}/warranty/` | O/F | `{row_version, warranty_from?, warranty_until?, warranty_issuer?, warranty_contact?, source_revision_id?, reason?}`: the primary warranty and the certificate revision it comes from |
+| `GET /api/assets/{id}/documents/`, `GET /api/work-orders/{id}/documents/` | O/F/T | the documents linked to the asset, its type, the order or the building, as the caller may see them |
+
+The asset detail adds `equipment_type`, `warranty_from`, and for O/F `warranty_issuer`, `warranty_contact`,
+`warranty_source` and `warranty_evidence` (`current`, or `needs_review` with reasons). An upload into a synthetic demo
+project makes it private, as an IFC upload or an Excel import does (ADR-005).
+
+`manage.py documents_check [--verify] [--delete --min-age-hours N]` compares stored PDFs with their rows (dry run by
+default; exits 1 while anything is inconsistent). `manage.py seed_harbour_documents` adds the synthetic demonstration
+documents to the Harbour demo (needs `ALLOW_DEMO_DATA=true`). The worker reads PDF text between IFC jobs, in a separate
+limited process.
+
+| Status | Codes |
+|---|---|
+| `400` | `row_version_required`, `reason_required`, `reason_invalid`, `missing_title`, `missing_<field>`, `invalid_<field>`, `unknown_field`, `empty`, `invalid_target`, `invalid_type`, `invalid_code`, `invalid_source`, `confirm_applicability`, `package_managers_only`, `warranty_dates` |
+| `403` | `own_report` |
+| `409` | `stale` (with the current row), `pending_revision`, `not_draft`, `not_in_review`, `not_publishable`, `not_published`, `not_failed`, `extraction_<state>`, `no_links`, `last_link`, `already_linked`, `already_removed`, `archived`, `asset_retired`, `code_exists`, `type_mismatch`, `not_viewable`, `has_documents` (deleting a project) |
+| `411`, `413`, `415` | `length_required`; `too_large`, `quota_exceeded`; `unsupported_media_type`, `not_pdf` |
+| `429`, `503`, `507` | `too_many_pending`; `file_unavailable`; `storage_full`, `database_full` |
+
 ### Request bodies
 
 Write requests take a JSON object; anything else is `400`. Malformed bodies, non-text values, NUL characters in
@@ -334,10 +390,12 @@ separate, emptied `bim_platform_e2e` database (create it like the main one, owne
 
 ## Backups
 
-PostgreSQL holds projects, versions and extracted data; `STORAGE_ROOT` holds the original files. Back up both:
-`pg_dump -Fc bim_platform > bim_platform.dump` plus a copy of `STORAGE_ROOT`. Extracted data can always be
-re-derived from the stored files, but projects, members, tasks and their history, and model and version records
-cannot. With Docker Compose, use `deploy/backup.sh` and `deploy/restore.sh`.
+PostgreSQL holds projects, versions and extracted data; `STORAGE_ROOT` holds the original files (IFC files under
+`ifc/`, document PDFs under `documents/`). Back up both: `pg_dump -Fc bim_platform > bim_platform.dump` plus a copy of
+`STORAGE_ROOT`, in that order. Extracted data can always be re-derived from the stored files, but projects, members,
+tasks and their history, documents and their review history, and model and version records cannot. After a restore,
+`manage.py storage_check` and `manage.py documents_check --verify` must both pass. With Docker Compose, use
+`deploy/backup.sh` and `deploy/restore.sh` (which run both).
 
 ## Production notes
 
@@ -436,14 +494,19 @@ Measured on the development VM (container limit 45 GiB and 10 CPUs, PostgreSQL 1
 ### Upgrading from v0.5.0 (v0.6.0 in development)
 
 1. Back up the database and `STORAGE_ROOT`.
-2. Stop the API and the workers, then run `manage.py migrate`. The migrations add the `service` tables and triggers and
-   allow the roles `facility_manager` and `technician`; existing data is unchanged.
-3. Start the API and the workers, and rebuild the viewer from the same version.
+2. Install the requirements again (CP3.1 adds `pypdf`, pinned with hashes). Stop the API and the workers, then run
+   `manage.py migrate`. The migrations add the `service` and `documents` tables and triggers, add the equipment type
+   and warranty source columns to service assets, and allow the roles `facility_manager` and `technician`; existing
+   data is unchanged.
+3. Set `DOCUMENT_DB_DISK_PATH` to a folder on the PostgreSQL data filesystem (see Configuration).
+4. Start the API and the workers, and rebuild the viewer from the same version.
 
 `manage.py migrate` can go back to v0.5.0 only while there are no service assets and no members with the new roles.
 The CP2 migrations (`service` 0003, 0004: maintenance plans, plan links on orders, scheduler state) go back only while
 no plans and no scheduler events exist. The worker now also runs the maintenance scheduler; without a running worker,
-no planned orders are created.
+no planned orders are created. The CP3.1 migrations (`documents` 0001–0002, `service` 0005) were not tested backwards:
+documents are never deleted (CP3-D10), so going back means restoring the backup from step 1. The worker also reads
+document text; without it, uploaded PDFs stay queued and cannot be published.
 
 ### Upgrading from v0.3.0
 

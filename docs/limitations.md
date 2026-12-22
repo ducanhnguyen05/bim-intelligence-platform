@@ -201,7 +201,7 @@ Rules and reasons are in [ADR-006](adr/006-service-management.md).
 - **Reviewed work needs two people.** Nobody approves their own work, owners included. A project with one owner, no
   facility manager and the owner doing the work cannot finish it.
 - **Parts used are text.** They do not change the inventory, and plans do not reserve stock.
-- **No photos, manuals or measurements,** and no export.
+- **No photos or measurements,** and no export. Documents (CP3.1) are listed below.
 - **An IFC download is complete.** Facility managers and technicians can download the original file with everything
   embedded in it.
 - **Free text is not checked** for names or other personal data. Order and plan numbers are sequential, so a technician
@@ -210,6 +210,38 @@ Rules and reasons are in [ADR-006](adr/006-service-management.md).
 - **Languages.** The service pages are in English and Finnish; the Finnish has not been reviewed by a native speaker.
   Server error messages, the Members page, the Materials tab, the construction legend and parts of the project header
   ("Your role", "Signed in as", "Close", "← Projects") are in English only.
+
+### Service documents (CP3.1)
+
+Rules and reasons are in [ADR-007](adr/007-service-documents.md).
+
+- **PDF only, no OCR.** Scanned pages are stored and can be opened, but have no searchable text; they are found by the
+  document's title only. Images and drawings inside PDFs are not indexed.
+- **Encrypted PDFs are refused,** including those that open without a password (owner password only). Upload an
+  unprotected copy.
+- **Search is word-based.** Finnish and English stems and word prefixes as written. A word inside a Finnish compound
+  ("suodatin" inside "tuloilmasuodatin") is not found unless it is the start of the compound or its stem; misspellings
+  are not corrected; there is no ranking by meaning. Codes typed without punctuation ("AHU01") are found but cannot be
+  marked in the snippet.
+- **Nothing is deleted** (CP3-D10): no purge of old revisions, rejected drafts or their files, and a project that has
+  documents cannot be deleted. Storage only grows; the per-project quota (5 GB by default) is the limit.
+- **Quota counts revisions,** not stored bytes: re-uploading the same PDF uses quota again even though it is stored once.
+- **Withdrawal cannot recall copies.** A downloaded or cached PDF stays with whoever downloaded it.
+- **Links are set by people.** Nothing is linked automatically from IFC classes, names or geometry, and an equipment
+  type is assigned to an asset by hand after checking the nameplate.
+- **One building per project and one primary warranty per asset** (CP3-D8, D9). Warranty dates are not read from the
+  certificate; a person enters them.
+- **The extraction process has no network isolation** in the development container (`unshare` is not permitted). It
+  runs with resource limits, a minimal environment and no credentials, but could open a network connection. A
+  production host should run the worker without outbound network access.
+- **The database disk is checked only when `DOCUMENT_DB_DISK_PATH` is set.** In Docker Compose the backend cannot see
+  the database volume; watch that disk separately.
+- **Technician report submission (S8) is not built.** Technicians read documents; they do not upload them.
+- **The browser's PDF viewer is used** (CP3-D7). How it looks and whether *Open at page N* jumps to the page depends on
+  the browser.
+- **Uploads are sent in one piece.** No resumable upload; a dropped connection means starting again.
+- **An upload into a synthetic demo project makes it private,** like an IFC upload (ADR-005). The demonstration
+  documents of Harbour Workshop are added by `seed_harbour_documents` instead.
 
 ### Polish noted for v0.7.0 (CP2 screenshots)
 
