@@ -228,3 +228,26 @@ def test_link_helper_targets(setup):
     assert r.status_code == 200
     kinds = sorted(lk["kind"] for lk in setup.get("tess", f"/api/documents/{setup.doc.pk}/").json()["links"])
     assert kinds == ["asset", "work_order"]
+
+
+def test_access_ends_when_the_order_is_cancelled_and_the_asset_retired(setup):
+    s = surfaces(setup)
+    assert setup.get("tess", s["file"]).status_code == 200
+    w = service_services.change_status(setup.fiona, setup.w.pk, setup.w.row_version, "cancelled", "Not needed")
+    for name in ("detail", "file", "order"):
+        assert setup.get("tess", s[name]).status_code == 404, name
+    assert setup.get("tess", s["list"]).json()["results"] == []
+    setup.asset.refresh_from_db()  # an asset is retired only without open orders: access cannot come back with it
+    service_services.retire_asset(setup.fiona, setup.asset.pk, setup.asset.row_version, "Removed from site")
+    assert setup.get("tess", s["detail"]).status_code == 404
+    assert w.status == "cancelled"
+
+
+def test_access_ends_when_the_audience_becomes_managers(setup):
+    s = surfaces(setup)
+    setup.doc.refresh_from_db()
+    services.correct(setup.fiona, setup.doc.pk, setup.doc.row_version, {"audience": "managers"}, "Internal only")
+    for name in ("detail", "revision", "file", "pages"):
+        assert setup.get("tess", s[name]).status_code == 404, name
+    assert setup.get("tess", s["search"]).json()["count"] == 0
+    assert setup.get("fiona", s["file"]).status_code == 200
