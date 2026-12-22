@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "logistics",
     "assistant",
     "service",
+    "documents",
 ]
 
 MIDDLEWARE = [
@@ -119,6 +120,28 @@ INGEST_ADDRESS_SPACE_LIMIT_MB = env_int("INGEST_ADDRESS_SPACE_LIMIT_MB", 2 * ING
 # Jobs processing at the same time across ALL workers (enforced in the database when claiming).
 INGEST_MAX_CONCURRENT = env_int("INGEST_MAX_CONCURRENT", 1)
 ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", BIM_ENV == "dev")
+
+# --- Operational documents (v0.6.0 CP3.1, ADR-007, CP3-D5) ---------------------------------------------------------
+# PDFs live in STORAGE_ROOT/documents, apart from the IFC files and their clean-up.
+DOCUMENT_MAX_UPLOAD_BYTES = env_int("DOCUMENT_MAX_UPLOAD_MB", 100) * 1024 * 1024
+# The bytes of every retained revision of a project, counted even when identical bytes are stored once.
+DOCUMENT_PROJECT_QUOTA_BYTES = env_int("DOCUMENT_PROJECT_QUOTA_MB", 5120) * 1024 * 1024
+DOCUMENT_MAX_PENDING_PER_USER = env_int("DOCUMENT_MAX_PENDING_PER_USER", 10)  # revisions waiting for extraction
+DOCUMENT_MAX_PENDING_PER_PROJECT = env_int("DOCUMENT_MAX_PENDING_PER_PROJECT", 50)
+# Disk guards. Uploads are refused, and extraction waits ("deferred"), below these. The database guard needs the path
+# of a directory on the database's filesystem (the cluster's data directory); without it the guard cannot check and
+# `manage.py check` warns (documents.W001).
+DOCUMENT_MIN_FREE_STORAGE_BYTES = env_int("DOCUMENT_MIN_FREE_STORAGE_MB", 5120) * 1024 * 1024
+DOCUMENT_DB_DISK_PATH = env_str("DOCUMENT_DB_DISK_PATH", "")
+DOCUMENT_MIN_FREE_DB_BYTES = env_int("DOCUMENT_MIN_FREE_DB_MB", 3072) * 1024 * 1024
+# Extra room one extraction may need in the database (text, search index, write-ahead log), on top of the minimum.
+DOCUMENT_EXTRACT_DB_RESERVE_BYTES = env_int("DOCUMENT_EXTRACT_DB_RESERVE_MB", 256) * 1024 * 1024
+# One extraction: wall time, address space, pages, characters per page and in total (above them: "unsupported").
+DOCUMENT_EXTRACT_TIMEOUT_SECONDS = env_int("DOCUMENT_EXTRACT_TIMEOUT_SECONDS", 120)
+DOCUMENT_EXTRACT_MEMORY_MB = env_int("DOCUMENT_EXTRACT_MEMORY_MB", 1024)
+DOCUMENT_MAX_PAGES = env_int("DOCUMENT_MAX_PAGES", 2000)
+DOCUMENT_MAX_PAGE_CHARS = env_int("DOCUMENT_MAX_PAGE_CHARS", 100_000)
+DOCUMENT_MAX_TOTAL_CHARS = env_int("DOCUMENT_MAX_TOTAL_CHARS", 10_000_000)
 
 # --- Logistics (ADR-004) ------------------------------------------------------------------------
 # The one currency of unit prices (ex VAT). There is no conversion; deliveries in another currency are refused.
@@ -217,6 +240,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": env_str("THROTTLE_AUTH", "20/min"),
         "upload": env_str("THROTTLE_UPLOAD", "60/hour"),
+        "documents": env_str("THROTTLE_DOCUMENTS", "60/hour"),  # PDF uploads (each is parsed by the worker)
+        "document_search": env_str("THROTTLE_DOCUMENT_SEARCH", "1200/hour"),  # full-text queries
         "members": env_str("THROTTLE_MEMBERS", "30/min"),  # adding members reveals whether a username exists
         "import": env_str("THROTTLE_IMPORT", "30/hour"),  # Excel import uploads (parsing costs CPU)
         "assistant": env_str("THROTTLE_ASSISTANT", "30/hour"),  # assistant questions (each can take GPU seconds)

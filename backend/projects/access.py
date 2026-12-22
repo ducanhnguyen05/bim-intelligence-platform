@@ -102,6 +102,11 @@ CAN: dict[str, frozenset[str]] = {
     "service.manage": frozenset({OWNER, FACILITY_MANAGER}),
     "service.review": frozenset({OWNER, FACILITY_MANAGER}),  # never of one's own work (service/services.py)
     "service.work_own": frozenset({TECHNICIAN}),  # carry out assigned orders, send requests
+    # --- operational documents (v0.6.0 CP3.1, ADR-007) ---
+    # any document at all; what a technician sees is narrowed per document (documents/policy.py)
+    "documents.view": frozenset({OWNER, FACILITY_MANAGER, TECHNICIAN}),
+    # the whole library: upload, links, review and publication, history, equipment types, warranty sources
+    "documents.manage": frozenset({OWNER, FACILITY_MANAGER}),
     # who reviewed an element's identity, and their note (construction review data)
     "identity.review_details": frozenset({OWNER, MANAGER, WORKER, LOGISTICS, VIEWER}),
 }
@@ -127,6 +132,8 @@ MESSAGES = {
     "service.manage": "Only owners and facility managers can manage service data.",
     "service.review": "Only owners and facility managers can review service work.",
     "service.work_own": "Only service technicians can send service requests.",
+    "documents.view": "Your role in this project does not include service documents.",
+    "documents.manage": "Only owners and facility managers can manage service documents.",
 }
 
 

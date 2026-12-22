@@ -80,6 +80,18 @@ class ServiceAsset(models.Model):
     criticality = models.CharField(max_length=8, choices=Criticality.choices, default=Criticality.NORMAL)
     responsible = person_key()  # an owner or facility manager
     notes = models.TextField(blank=True, default="")
+    # CP3.1 (ADR-007): the verified product, set explicitly by an owner or facility manager (never from the IFC class)
+    equipment_type = models.ForeignKey(
+        "documents.EquipmentType", null=True, blank=True, on_delete=models.PROTECT, related_name="assets"
+    )
+    # CP3.1 (CP3-D8): one primary warranty. warranty_until stays the canonical end date; the rest says where it is from.
+    warranty_from = models.DateField(null=True, blank=True)
+    warranty_issuer = models.CharField(max_length=200, blank=True, default="")
+    warranty_contact = models.CharField(max_length=300, blank=True, default="")
+    warranty_source = models.ForeignKey(
+        "documents.DocumentRevision", null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+        help_text="The certificate revision an owner or facility manager chose; kept when that revision ends",
+    )  # fmt: skip
     retired_at = models.DateTimeField(null=True, blank=True)
     replaced_by = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.RESTRICT, related_name="replaces"
@@ -116,6 +128,12 @@ class ServiceAsset(models.Model):
                 name="service_asset_retired_at_iff_retired",
             ),
             models.CheckConstraint(condition=~Q(code="") & ~Q(name=""), name="service_asset_named"),
+            models.CheckConstraint(
+                condition=Q(warranty_from__isnull=True)
+                | Q(warranty_until__isnull=True)
+                | Q(warranty_from__lte=F("warranty_until")),
+                name="service_asset_warranty_dates_ordered",
+            ),
             models.CheckConstraint(condition=Q(row_version__gte=1), name="service_asset_row_version_positive"),
         ]
         indexes = [models.Index(fields=["project", "status"], name="idx_service_asset_status")]

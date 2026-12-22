@@ -1,4 +1,4 @@
-"""Row and advisory locks shared by membership, task, identity and logistics operations.
+"""Row and advisory locks shared by membership, task, identity, logistics, service and document operations.
 
 Lock order (ADR-003, extended by ADR-004). Every transaction takes the locks it needs in this order and skips the
 ones it does not:
@@ -22,7 +22,14 @@ ones it does not:
 4e. work_order row: FOR UPDATE for every change of the order and of its completion records; FOR SHARE to report a
     request from it
 4f. service numbering advisory lock: giving a new work order or plan its number
-    No service transaction takes a task, material or stock lock (5-10), and none of those takes 4a-4f
+4g. equipment_type row, FOR UPDATE (v0.6.0 CP3.1, ADR-007): editing a type, assigning it to an asset (after the
+    asset, 4b), linking a document to it
+4h. document row, FOR UPDATE: every change of a document, its links and its revisions (one writer per document)
+4i. document_revision rows, after their document: the revision being changed, then the one it supersedes. The
+    extraction worker locks a running revision only, without 1 or 4h, and only while it owns the claim
+4j. document advisory locks, in this order: project quota, the uploader's pending uploads, then the project-digest
+    lock that installs the stored bytes (documents/storage.py)
+    No service transaction takes a task, material or stock lock (5-10), and none of those takes 4a-4j
  5. material_import row (import confirmation)
  6. material rows, ordered by id: FOR NO KEY UPDATE to edit or archive; FOR SHARE to reference them
  7. Task row: FOR UPDATE for task changes and every operation that writes a TaskEvent; FOR SHARE for reserving
