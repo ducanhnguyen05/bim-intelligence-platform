@@ -8,7 +8,8 @@ with a delivery and a stock count, and maintenance plans in every state the due 
 disabled in the new project.
 
 Accounts get random passwords; --credentials-file writes them to a new private file instead of the terminal. Running it
-again changes nothing. --remove deletes exactly what it created: the project, then its accounts.
+again changes nothing. --remove deletes exactly what it created: the project, then its accounts; it refuses once
+service documents were added (seed_harbour_documents), because documents are never deleted.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from bim.ingest import ingest
@@ -136,11 +138,17 @@ class Command(BaseCommand):
                 "Nothing removed: a harbour.* account is also a member of another project, or the demo project was "
                 "renamed or is no longer marked synthetic (something was uploaded to it). Check it by hand."
             )
-        with transaction.atomic():
-            for p in Project.objects.filter(pk__in=ours):
-                p.delete()
-            accounts = users.count()
-            users.delete()
+        try:
+            with transaction.atomic():
+                for p in Project.objects.filter(pk__in=ours):
+                    p.delete()
+                accounts = users.count()
+                users.delete()
+        except ProtectedError:
+            raise CommandError(
+                "Nothing removed: the demo project has service documents (seed_harbour_documents), which are kept "
+                "with their history and never deleted (CP3-D10)."
+            ) from None
         self.stdout.write(
             f"Removed {len(ours)} project(s) and {accounts} account(s). Their stored files are cleaned up by gc_files."
         )

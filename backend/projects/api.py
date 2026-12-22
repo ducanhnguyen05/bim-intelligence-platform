@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, password_validation
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, ProtectedError
 from django.http import FileResponse, Http404
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -178,7 +178,19 @@ class ProjectDetailView(APIView):
     def delete(self, request, pk):
         project = access.get_project(request.user, pk)
         access.require(request.user, project, "project.delete")
-        project.delete()  # stored files are removed later by `manage.py gc_files`
+        try:
+            with transaction.atomic():
+                project.delete()  # stored files are removed later by `manage.py gc_files`
+        except ProtectedError:
+            # Operational documents and equipment types are kept with their history (CP3-D10): no cascade.
+            return Response(
+                {
+                    "code": "has_documents",
+                    "detail": "This project has service documents or equipment types, which are kept with their "
+                    "history. It cannot be deleted.",
+                },
+                status=409,
+            )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

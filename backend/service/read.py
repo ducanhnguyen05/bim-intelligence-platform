@@ -133,6 +133,9 @@ def asset_detail(user, a: ServiceAsset, role: str) -> dict:
         "warranty_until": day(a.warranty_until),
         "notes": a.notes,
     }
+    from documents.read import asset_additions  # documents depend on service, not the other way round
+
+    item |= asset_additions(a, manager)
     accepted = CompletionRecord.objects.filter(work_order__asset=a, review__in=CompletionRecord.ACCEPTED)
     accepted = accepted.prefetch_related("amendments").order_by("-performed_on", "-submitted_at")
     if not manager:

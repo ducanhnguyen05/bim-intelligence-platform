@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from assistant import api as assistant_api
 from bim import api as bim_api
+from documents import api as documents_api
 from logistics import api as logistics_api
 from projects import api
 from service import api as service_api
@@ -144,6 +145,71 @@ urlpatterns = [
         "api/service-requests/<uuid:pk>/withdraw/",
         service_api.RequestWithdrawView.as_view(),
         name="service-request-withdraw",
+    ),
+    # operational documents (v0.6.0 CP3.1, ADR-007)
+    path("api/projects/<uuid:pk>/documents/", documents_api.DocumentListView.as_view(), name="document-list"),
+    path(
+        "api/projects/<uuid:pk>/documents/summary/",
+        documents_api.DocumentSummaryView.as_view(),
+        name="document-summary",
+    ),
+    path("api/projects/<uuid:pk>/documents/search/", documents_api.SearchView.as_view(), name="document-search"),
+    path("api/projects/<uuid:pk>/equipment-types/", documents_api.TypeListView.as_view(), name="equipment-type-list"),
+    path("api/equipment-types/<uuid:pk>/", documents_api.TypeDetailView.as_view(), name="equipment-type-detail"),
+    path("api/documents/<uuid:pk>/", documents_api.DocumentDetailView.as_view(), name="document-detail"),
+    path("api/documents/<uuid:pk>/history/", documents_api.DocumentHistoryView.as_view(), name="document-history"),
+    path("api/documents/<uuid:pk>/revisions/", documents_api.RevisionUploadView.as_view(), name="document-revisions"),
+    path(
+        "api/documents/<uuid:pk>/links/",
+        documents_api.DocumentActionView.as_view(action="link"),
+        name="document-links",
+    ),
+    path(
+        "api/documents/<uuid:pk>/withdraw/",
+        documents_api.DocumentActionView.as_view(action="withdraw"),
+        name="document-withdraw",
+    ),
+    path(
+        "api/documents/<uuid:pk>/archive/",
+        documents_api.DocumentActionView.as_view(action="archive"),
+        name="document-archive",
+    ),
+    path("api/document-links/<int:pk>/remove/", documents_api.LinkRemoveView.as_view(), name="document-link-remove"),
+    path("api/document-revisions/<uuid:pk>/", documents_api.RevisionDetailView.as_view(), name="revision-detail"),
+    path("api/document-revisions/<uuid:pk>/file", documents_api.RevisionFileView.as_view(), name="revision-file"),
+    path("api/document-revisions/<uuid:pk>/pages/", documents_api.RevisionPagesView.as_view(), name="revision-pages"),
+    path(
+        "api/document-revisions/<uuid:pk>/submit/",
+        documents_api.RevisionActionView.as_view(action="submit"),
+        name="revision-submit",
+    ),
+    path(
+        "api/document-revisions/<uuid:pk>/publish/",
+        documents_api.RevisionActionView.as_view(action="publish"),
+        name="revision-publish",
+    ),
+    path(
+        "api/document-revisions/<uuid:pk>/reject/",
+        documents_api.RevisionActionView.as_view(action="reject"),
+        name="revision-reject",
+    ),
+    path(
+        "api/document-revisions/<uuid:pk>/discard/",
+        documents_api.RevisionActionView.as_view(action="discard"),
+        name="revision-discard",
+    ),
+    path(
+        "api/document-revisions/<uuid:pk>/retry/",
+        documents_api.RevisionActionView.as_view(action="retry"),
+        name="revision-retry",
+    ),
+    path("api/assets/<uuid:pk>/equipment-type/", documents_api.AssetTypeView.as_view(), name="asset-equipment-type"),
+    path("api/assets/<uuid:pk>/warranty/", documents_api.AssetWarrantyView.as_view(), name="asset-warranty"),
+    path("api/assets/<uuid:pk>/documents/", documents_api.AssetDocumentsView.as_view(), name="asset-documents"),
+    path(
+        "api/work-orders/<uuid:pk>/documents/",
+        documents_api.OrderDocumentsView.as_view(),
+        name="work-order-documents",
     ),
     # assistant (v0.5.0, ADR-005)
     path("api/projects/<uuid:pk>/assistant/", assistant_api.AssistantStatusView.as_view(), name="assistant-status"),

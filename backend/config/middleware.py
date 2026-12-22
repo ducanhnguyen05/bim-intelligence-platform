@@ -8,7 +8,8 @@ requests to views protected by csrf_protect. No endpoint here needs those format
 - application/x-www-form-urlencoded is refused under /api/ (the API speaks JSON; the admin keeps its forms,
   bounded by DATA_UPLOAD_MAX_MEMORY_SIZE);
 - other /api/ request bodies are limited to API_MAX_BODY_BYTES by their declared Content-Length, except the
-  upload endpoint, which checks its own limit after authorization (see projects.api.VersionListView).
+  upload endpoints, which check their own limits after authorization (projects.api.VersionListView,
+  documents.api.DocumentListView and RevisionUploadView).
 
 This is application-level protection: it decides from headers, without reading the body. A reverse proxy in
 front must still bound body sizes and slow clients (see backend/README.md).
@@ -19,7 +20,8 @@ import re
 from django.http import JsonResponse
 
 API_MAX_BODY_BYTES = 1024 * 1024
-UPLOAD_PATH = re.compile(r"^/api/models/[^/]+/versions/$")
+# Raw-body uploads that check their own limit after authorization: IFC versions, document PDFs and their revisions.
+UPLOAD_PATH = re.compile(r"^/api/(models/[^/]+/versions|projects/[^/]+/documents|documents/[^/]+/revisions)/$")
 BODY_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
@@ -42,8 +44,8 @@ class RequestBodyPolicy:
                 return JsonResponse(
                     {
                         "code": "unsupported_media_type",
-                        "detail": "Form and multipart requests are not accepted. Send JSON, or upload an IFC file "
-                        "as the raw request body (Content-Type: application/octet-stream).",
+                        "detail": "Form and multipart requests are not accepted. Send JSON, or upload a file as the "
+                        "raw request body (Content-Type: application/octet-stream, or application/pdf).",
                     },
                     status=415,
                 )
